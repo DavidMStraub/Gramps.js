@@ -2,72 +2,137 @@ import {describe, it, expect, afterEach, vi} from 'vitest'
 import {LitElement} from 'lit'
 import {
   getViews,
+  isValidKey,
+  registerPlugin,
   registerView,
   unregisterPlugin,
 } from '../../src/plugins/registry.js'
 import {createHost, PLUGIN_API_VERSION} from '../../src/plugins/host.js'
 import {
-  DEV_PLUGIN_ID,
   isLocalUrl,
   loadDevPlugin,
   loadPlugin,
+  validateManifest,
 } from '../../src/plugins/loader.js'
 import {GrampsjsPluginMixin} from '../../plugins/sdk/index.js'
 
-const PLUGIN_IDS = ['a', 'b', 'broken', DEV_PLUGIN_ID]
+const KEYS = ['a', 'b', 'broken', 'dev']
 
 afterEach(() => {
-  PLUGIN_IDS.forEach(id => unregisterPlugin(id))
+  KEYS.forEach(key => unregisterPlugin(key))
+})
+
+const manifest = (overrides = {}) => ({
+  key: 'a',
+  name: 'A',
+  description: 'A plugin',
+  version: '1.0.0',
+  pluginApi: PLUGIN_API_VERSION,
+  ...overrides,
+})
+
+const deps = ({manifestData = manifest(), module = {}} = {}) => ({
+  fetchManifest: vi.fn(async () => manifestData),
+  importModule: vi.fn(async () => module),
+})
+
+describe('plugin keys', () => {
+  it.each([
+    ['a', true],
+    ['dna-stats', true],
+    ['stats2', true],
+    ['x'.repeat(32), true],
+    ['x'.repeat(33), false],
+    ['Dna', false],
+    ['2dna', false],
+    ['dna--stats', false],
+    ['dna-', false],
+    ['dna_stats', false],
+    ['owner/repo', false],
+    ['grampsjs', false],
+    ['md', false],
+    ['mwc', false],
+    ['wa', false],
+    ['', false],
+    [undefined, false],
+  ])('isValidKey(%j) is %s', (key, expected) => {
+    expect(isValidKey(key)).toBe(expected)
+  })
+
+  it('rejects a key that is already loaded', () => {
+    registerPlugin('a')
+    expect(() => registerPlugin('a')).toThrow(/already loaded/)
+  })
 })
 
 describe('plugin registry', () => {
   it('registers a view and fires plugins:changed', () => {
+    registerPlugin('a')
     const listener = vi.fn()
     window.addEventListener('plugins:changed', listener)
     registerView('a', {name: 'hello', tag: 'a-hello-view'})
     window.removeEventListener('plugins:changed', listener)
-    expect(getViews()).toEqual([
-      {pluginId: 'a', name: 'hello', tag: 'a-hello-view'},
-    ])
+    expect(getViews()).toEqual([{key: 'a', name: 'hello', tag: 'a-hello-view'}])
     expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('rejects a view of a plugin that is not registered', () => {
+    expect(() => registerView('a', {name: 'hello', tag: 'a-hello'})).toThrow(
+      /Unknown plugin/
+    )
   })
 
   it.each([
     [{name: 'Hello', tag: 'a-hello'}],
     [{name: 'hello/x', tag: 'a-hello'}],
     [{name: '', tag: 'a-hello'}],
-    [{name: 'hello', tag: 'nohyphen'}],
+    [{name: 'hello', tag: 'b-hello'}],
+    [{name: 'hello', tag: 'ab-hello'}],
+    [{name: 'hello', tag: 'grampsjs-hello'}],
     [{name: 'hello', tag: 'A-Hello'}],
     [{name: 'hello', tag: 'a-hello><script'}],
     [{name: 'hello'}],
     [undefined],
   ])('rejects the invalid view %j', view => {
+    registerPlugin('a')
     expect(() => registerView('a', view)).toThrow()
     expect(getViews()).toEqual([])
   })
 
-  it('rejects a view name that is already taken', () => {
+  it('lets two plugins use the same view name', () => {
+    registerPlugin('a')
+    registerPlugin('b')
     registerView('a', {name: 'hello', tag: 'a-hello'})
-    expect(() => registerView('b', {name: 'hello', tag: 'b-hello'})).toThrow(
+    registerView('b', {name: 'hello', tag: 'b-hello'})
+    expect(getViews().map(v => v.tag)).toEqual(['a-hello', 'b-hello'])
+  })
+
+  it('rejects a view name the plugin already uses', () => {
+    registerPlugin('a')
+    registerView('a', {name: 'hello', tag: 'a-hello'})
+    expect(() => registerView('a', {name: 'hello', tag: 'a-other'})).toThrow(
       /already registered/
     )
-    expect(getViews().map(v => v.pluginId)).toEqual(['a'])
   })
 
   it('unregisters only the given plugin', () => {
+    registerPlugin('a')
+    registerPlugin('b')
     registerView('a', {name: 'one', tag: 'a-one'})
     registerView('b', {name: 'two', tag: 'b-two'})
     registerView('a', {name: 'three', tag: 'a-three'})
     unregisterPlugin('a')
     expect(getViews().map(v => v.name)).toEqual(['two'])
+    expect(() => registerPlugin('a')).not.toThrow()
   })
 })
 
 describe('plugin host', () => {
-  it('registers views under its plugin ID', () => {
+  it('registers views under its plugin key', () => {
+    registerPlugin('a')
     const host = createHost('a')
     host.registerView({name: 'hello', tag: 'a-hello'})
-    expect(getViews()[0].pluginId).toBe('a')
+    expect(getViews()[0].key).toBe('a')
     expect(host.apiVersion).toBe(PLUGIN_API_VERSION)
   })
 
@@ -83,38 +148,90 @@ describe('plugin host', () => {
   })
 })
 
+describe('plugin manifest', () => {
+  it('accepts a complete manifest', () => {
+    expect(() => validateManifest(manifest())).not.toThrow()
+  })
+
+  it.each([
+    ['key', {key: 'Bad Key'}],
+    ['key', {key: undefined}],
+    ['name', {name: ''}],
+    ['description', {description: undefined}],
+    ['version', {version: 1}],
+    ['plugin API', {pluginApi: PLUGIN_API_VERSION + 1}],
+    ['plugin API', {pluginApi: undefined}],
+  ])('rejects a bad %s', (_, overrides) => {
+    expect(() => validateManifest(manifest(overrides))).toThrow()
+  })
+
+  it('rejects a missing manifest', () => {
+    expect(() => validateManifest(null)).toThrow()
+  })
+})
+
 describe('plugin loader', () => {
-  it('calls register() with a host', async () => {
+  const urls = {url: 'plugin.js', manifestUrl: 'manifest.json'}
+
+  it('registers the plugin under its key and calls register()', async () => {
     const register = vi.fn(host => {
       host.registerView({name: 'hello', tag: 'a-hello'})
     })
-    const result = await loadPlugin('a', 'url', async () => ({register}))
-    expect(result).toEqual({error: null})
+    const d = deps({module: {register}})
+    const result = await loadPlugin(urls, d)
+    expect(result).toEqual({key: 'a', error: null})
+    expect(d.fetchManifest).toHaveBeenCalledWith('manifest.json')
+    expect(d.importModule).toHaveBeenCalledWith('plugin.js')
     expect(register).toHaveBeenCalledTimes(1)
-    expect(getViews().map(v => v.name)).toEqual(['hello'])
+    expect(getViews()).toEqual([{key: 'a', name: 'hello', tag: 'a-hello'}])
+  })
+
+  it('does not import the module when the manifest is invalid', async () => {
+    const d = deps({manifestData: manifest({pluginApi: 99})})
+    const result = await loadPlugin(urls, d)
+    expect(result.error.message).toMatch(/plugin API/)
+    expect(d.importModule).not.toHaveBeenCalled()
+  })
+
+  it('does not import a second plugin with a loaded key', async () => {
+    registerPlugin('a')
+    const d = deps()
+    const result = await loadPlugin(urls, d)
+    expect(result.error.message).toMatch(/already loaded/)
+    expect(d.importModule).not.toHaveBeenCalled()
+    // the plugin that was loaded first keeps its key
+    expect(() => registerPlugin('a')).toThrow()
   })
 
   it('returns the error when the module fails to import', async () => {
-    const result = await loadPlugin('a', 'url', async () => {
-      throw new Error('404')
-    })
+    const d = deps()
+    d.importModule.mockRejectedValue(new Error('404'))
+    const result = await loadPlugin(urls, d)
     expect(result.error.message).toBe('404')
+    expect(() => registerPlugin('a')).not.toThrow()
   })
 
   it('returns an error when there is no register()', async () => {
-    const result = await loadPlugin('a', 'url', async () => ({}))
+    const result = await loadPlugin(urls, deps())
     expect(result.error.message).toMatch(/register\(\)/)
   })
 
   it('leaves nothing registered when register() throws', async () => {
+    registerPlugin('b')
     registerView('b', {name: 'other', tag: 'b-other'})
-    const result = await loadPlugin('broken', 'url', async () => ({
-      register: async host => {
-        host.registerView({name: 'first', tag: 'broken-first'})
-        throw new Error('boom')
-      },
-    }))
-    expect(result.error.message).toBe('boom')
+    const result = await loadPlugin(
+      urls,
+      deps({
+        manifestData: manifest({key: 'broken'}),
+        module: {
+          register: async host => {
+            host.registerView({name: 'first', tag: 'broken-first'})
+            throw new Error('boom')
+          },
+        },
+      })
+    )
+    expect(result).toMatchObject({key: 'broken', error: {message: 'boom'}})
     expect(getViews().map(v => v.name)).toEqual(['other'])
   })
 })
@@ -134,31 +251,40 @@ describe('developer mode', () => {
   })
 
   it('does nothing without pluginDevUrl', async () => {
-    const importModule = vi.fn()
-    expect(await loadDevPlugin({}, importModule)).toBeNull()
-    expect(await loadDevPlugin(undefined, importModule)).toBeNull()
-    expect(importModule).not.toHaveBeenCalled()
+    const d = deps()
+    expect(await loadDevPlugin({}, d)).toBeNull()
+    expect(await loadDevPlugin(undefined, d)).toBeNull()
+    expect(d.fetchManifest).not.toHaveBeenCalled()
   })
 
   it('refuses a URL that is not local', async () => {
-    const importModule = vi.fn()
+    const d = deps()
     const result = await loadDevPlugin(
       {pluginDevUrl: 'https://plugins.example.org/plugin.js'},
-      importModule
+      d
     )
     expect(result.error.message).toMatch(/Not a local plugin URL/)
-    expect(importModule).not.toHaveBeenCalled()
+    expect(d.fetchManifest).not.toHaveBeenCalled()
   })
 
-  it('loads a local URL as the dev plugin', async () => {
-    const url = 'http://localhost:8002/plugin.js'
-    const importModule = vi.fn(async () => ({
-      register: host => host.registerView({name: 'hello', tag: 'dev-hello'}),
-    }))
-    const result = await loadDevPlugin({pluginDevUrl: url}, importModule)
-    expect(result).toEqual({error: null})
-    expect(importModule).toHaveBeenCalledWith(url)
-    expect(getViews()[0].pluginId).toBe(DEV_PLUGIN_ID)
+  it('loads the manifest next to the plugin URL', async () => {
+    const d = deps({
+      manifestData: manifest({key: 'dev'}),
+      module: {
+        register: host => host.registerView({name: 'hello', tag: 'dev-hello'}),
+      },
+    })
+    const result = await loadDevPlugin(
+      {pluginDevUrl: 'http://localhost:8002/dist/plugin.js'},
+      d
+    )
+    expect(result).toEqual({key: 'dev', error: null})
+    expect(d.fetchManifest).toHaveBeenCalledWith(
+      'http://localhost:8002/dist/manifest.json'
+    )
+    expect(d.importModule).toHaveBeenCalledWith(
+      'http://localhost:8002/dist/plugin.js'
+    )
   })
 })
 

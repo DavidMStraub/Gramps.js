@@ -29,10 +29,11 @@ export const PLUGIN_ELEMENTS = [
   'grampsjs-icon',
 ]
 
-export function createHost(pluginId) {
+// `key` is the plugin's key from its manifest
+export function createHost(key) {
   return Object.freeze({
     apiVersion: PLUGIN_API_VERSION,
-    registerView: view => registerView(pluginId, view),
+    registerView: view => registerView(key, view),
     ready: async () => {
       await Promise.all(
         PLUGIN_ELEMENTS.map(tag => window.customElements.whenDefined(tag))
