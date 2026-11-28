@@ -74,11 +74,61 @@ async function importBytes(bytes) {
   }
 }
 
-const defaultDeps = {
+const PLUGIN_CACHE = 'gramps-plugins-v1'
+
+const openCache = async cacheStorage => {
+  try {
+    return (await cacheStorage?.open(PLUGIN_CACHE)) ?? null
+  } catch {
+    return null
+  }
+}
+
+// A published file of a plugin version never changes, so the first copy
+// fetched is kept and used from then on, also offline. Without the Cache
+// API, as outside secure contexts, it is fetched every time.
+export async function fetchPublished(
+  url,
+  {cacheStorage = globalThis.caches, fetchFn = target => fetch(target)} = {}
+) {
+  const cache = await openCache(cacheStorage)
+  const cached = await cache?.match(url)
+  if (cached) {
+    return cached
+  }
+  const response = await fetchFn(url)
+  if (!response.ok) {
+    throw new Error(`Could not load ${url} (${response.status})`)
+  }
+  try {
+    await cache?.put(url, response.clone())
+  } catch {
+    // e.g. storage full; the plugin still loads
+  }
+  return response
+}
+
+// Drops the kept copies, so that the next load fetches them again
+export async function evictPublished(
+  urls,
+  {cacheStorage = globalThis.caches} = {}
+) {
+  const cache = await openCache(cacheStorage)
+  await Promise.all(urls.map(url => cache?.delete(url)))
+}
+
+// Developer mode fetches the current files
+const devDeps = {
   fetchManifest: async url => (await fetchChecked(url)).json(),
-  fetchBytes: async url => (await fetchChecked(url)).arrayBuffer(),
   importModule: importUrl,
+}
+
+// Mirrors serve published versions, which are kept
+const mirrorDeps = {
+  fetchManifest: async url => (await fetchPublished(url)).json(),
+  fetchBytes: async url => (await fetchPublished(url)).arrayBuffer(),
   importBytes,
+  evict: evictPublished,
 }
 
 // Loads and checks the manifest, registers the plugin under its key, then
@@ -112,17 +162,20 @@ async function loadPlugin(manifestUrl, loadModule, deps, expectedKey = null) {
 
 // Loads an installed plugin, `{mirror, id, sha, sha256, key}`, from
 // <mirror>/<id>/<sha>/. The code must match the sha256 taken at install,
-// and the manifest the key.
-export async function loadMirrorPlugin(entry, deps = defaultDeps) {
+// and the manifest the key. After a failure the kept copies of its files
+// are dropped, so a bad copy is not used again.
+export async function loadMirrorPlugin(entry, deps = mirrorDeps) {
   if (!isValidEntry(entry)) {
     return {key: null, error: new Error(`Invalid plugin entry: ${entry?.id}`)}
   }
   const {mirror, id, sha, sha256} = entry
   const base = `${normalizeUrl(mirror)}/${id}/${sha}/`
-  return loadPlugin(
-    `${base}manifest.json`,
+  const manifestUrl = `${base}manifest.json`
+  const codeUrl = `${base}plugin.js`
+  const result = await loadPlugin(
+    manifestUrl,
     async () => {
-      const bytes = await deps.fetchBytes(`${base}plugin.js`)
+      const bytes = await deps.fetchBytes(codeUrl)
       if ((await sha256Hex(bytes)) !== sha256) {
         throw new Error(`${id}: the code does not match its hash`)
       }
@@ -131,13 +184,17 @@ export async function loadMirrorPlugin(entry, deps = defaultDeps) {
     deps,
     entry.key ?? null
   )
+  if (result.error) {
+    await deps.evict?.([manifestUrl, codeUrl])
+  }
+  return result
 }
 
 // Loads an installed plugin if its mirror is trusted
 export async function loadInstalledPlugin(
   entry,
   config = window.grampsjsConfig,
-  deps = defaultDeps
+  deps = mirrorDeps
 ) {
   if (!isTrustedMirror(entry?.mirror, getMirrors(config))) {
     return {
@@ -159,7 +216,7 @@ export function canLoadPlugins(permissions, config = window.grampsjsConfig) {
 // it tried to load.
 export async function loadTreePlugins(
   {treeConfig, permissions, consent, config = window.grampsjsConfig},
-  deps = defaultDeps
+  deps = mirrorDeps
 ) {
   if (!canLoadPlugins(permissions, config)) {
     return []
@@ -181,7 +238,7 @@ export async function loadTreePlugins(
 // local URLs are accepted.
 export async function loadDevPlugin(
   config = window.grampsjsConfig,
-  deps = defaultDeps
+  deps = devDeps
 ) {
   const url = config?.pluginDevUrl
   if (!url) {
