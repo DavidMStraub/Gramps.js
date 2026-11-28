@@ -1,0 +1,9 @@
+{
+  "name": "gramps-web-plugin-mirror",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "dependencies": {
+    "es-module-lexer": "^1.7.0"
+  }
+}

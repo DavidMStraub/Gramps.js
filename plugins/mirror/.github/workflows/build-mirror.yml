@@ -1,0 +1,156 @@
+# Builds a Gramps Web plugin mirror from the caller's listing and publishes
+# it to the caller's gh-pages branch.
+#
+# Plugin code only runs in the build job, which has no token permissions and
+# no secrets. The publish job, which can push, only reads what was built.
+name: Build plugin mirror
+
+on:
+  workflow_call:
+    inputs:
+      listing:
+        description: Path of the listing in the caller's repository
+        type: string
+        default: plugins.yaml
+      allow-refs:
+        description: Accept {repo, ref} entries, resolved to a commit each run
+        type: boolean
+        default: false
+      cname:
+        description: Custom domain of the mirror's GitHub Pages site
+        type: string
+        default: ''
+      tools-ref:
+        description: Version of this repository's scripts; keep it equal to the version of the workflow
+        type: string
+        default: v1
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gramps-project/gramps-web-plugin-mirror
+          ref: ${{ inputs.tools-ref }}
+          path: .mirror-tools
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: plan
+        env:
+          LISTING: ${{ inputs.listing }}
+          ALLOW_REFS: ${{ inputs.allow-refs && '--allow-refs' || '' }}
+        run: |
+          yq -o=json '.' "$LISTING" > "$RUNNER_TEMP/listing.json"
+          matrix=$(node .mirror-tools/plan.mjs "$RUNNER_TEMP/listing.json" $ALLOW_REFS)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: plan
+    if: ${{ fromJSON(needs.plan.outputs.matrix).include[0] != null }}
+    runs-on: ubuntu-latest
+    # plugin code runs here: no token permissions, no secrets
+    permissions: {}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.repo }}
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      # In a container that is gone afterwards, so no process the build
+      # leaves behind can reach the runner, e.g. the token the upload uses
+      - name: Build
+        run: |
+          docker run --rm -v "$PWD:/plugin" -w /plugin node:22 \
+            sh -c 'npm ci && npm run build'
+      - name: Collect the plugin
+        run: |
+          for file in dist/plugin.js manifest.json; do
+            if [ ! -f "$file" ] || [ -L "$file" ]; then
+              echo "$file is missing or not a regular file"
+              exit 1
+            fi
+          done
+          mkdir "$RUNNER_TEMP/plugin"
+          cp dist/plugin.js manifest.json "$RUNNER_TEMP/plugin/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugin-${{ matrix.index }}
+          path: ${{ runner.temp }}/plugin/
+          retention-days: 1
+
+  publish:
+    needs: [plan, build]
+    # publish what built, also when some plugins failed
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: plugin-mirror-publish-${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: gramps-project/gramps-web-plugin-mirror
+          ref: ${{ inputs.tools-ref }}
+          path: .mirror-tools
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix .mirror-tools
+      - name: Check out the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$url" gh-pages > /dev/null; then
+            git clone --branch gh-pages --single-branch "$url" site
+          else
+            git init site
+            git -C site checkout --orphan gh-pages
+            git -C site remote add origin "$url"
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: plugin-*
+          path: artifacts
+      - name: Publish
+        id: publish
+        env:
+          MATRIX: ${{ needs.plan.outputs.matrix }}
+          CNAME: ${{ inputs.cname }}
+        run: |
+          printf '%s' "$MATRIX" > "$RUNNER_TEMP/matrix.json"
+          status=0
+          node .mirror-tools/publish-all.mjs site artifacts "$RUNNER_TEMP/matrix.json" || status=$?
+          touch site/.nojekyll
+          if [ -n "$CNAME" ]; then printf '%s\n' "$CNAME" > site/CNAME; fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Push the site
+        run: |
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing changed"
+          else
+            git commit -m "Publish plugins"
+            git push origin gh-pages
+          fi
+      - name: Report plugins that were left out
+        if: ${{ steps.publish.outputs.status != '0' }}
+        run: exit 1

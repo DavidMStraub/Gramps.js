@@ -13,7 +13,11 @@ import {
   translate,
   unregisterPlugin,
 } from '../../src/plugins/registry.js'
-import {createHost, PLUGIN_API_VERSION} from '../../src/plugins/host.js'
+import {
+  createHost,
+  isCompatibleApi,
+  PLUGIN_API_VERSION,
+} from '../../src/plugins/host.js'
 import {
   evictPublished,
   fetchPublished,
@@ -250,6 +254,30 @@ describe('plugin host', () => {
   })
 })
 
+describe('plugin API versions', () => {
+  it.each([
+    ['1.0', '1.0', true],
+    ['1.0', '1.3', true],
+    ['1.2', '1.3', true],
+    ['1.3', '1.3', true],
+    ['1.10', '1.9', false],
+    ['1.9', '1.10', true],
+    ['1.4', '1.3', false],
+    ['2.0', '1.3', false],
+    ['1.0', '2.0', false],
+    ['1', '1.0', false],
+    [1, '1.0', false],
+    ['1.0.0', '1.0', false],
+    [undefined, '1.0', false],
+  ])('a plugin for %j loads with %s: %s', (version, app, expected) => {
+    expect(isCompatibleApi(version, app)).toBe(expected)
+  })
+
+  it("checks against this app's version by default", () => {
+    expect(isCompatibleApi(PLUGIN_API_VERSION)).toBe(true)
+  })
+})
+
 describe('plugin manifest', () => {
   it('accepts a complete manifest', () => {
     expect(() => validateManifest(manifest())).not.toThrow()
@@ -261,7 +289,9 @@ describe('plugin manifest', () => {
     ['name', {name: ''}],
     ['description', {description: undefined}],
     ['version', {version: 1}],
-    ['plugin API', {pluginApi: PLUGIN_API_VERSION + 1}],
+    ['plugin API', {pluginApi: '2.0'}],
+    ['plugin API', {pluginApi: '1.99'}],
+    ['plugin API', {pluginApi: 1}],
     ['plugin API', {pluginApi: undefined}],
   ])('rejects a bad %s', (_, overrides) => {
     expect(() => validateManifest(manifest(overrides))).toThrow()
@@ -275,6 +305,12 @@ describe('plugin manifest', () => {
 describe('loading from a mirror', () => {
   it('computes the sha256 of the code', async () => {
     expect(await sha256Hex(CODE)).toBe(CODE_SHA256)
+  })
+
+  it('accepts repo names with dots', async () => {
+    const d = deps({module: {register: () => {}}})
+    const result = await loadMirrorPlugin(entry({id: 'owner/.github'}), d)
+    expect(result).toEqual({key: 'a', error: null})
   })
 
   it('loads <mirror>/<id>/<sha>/ and calls register()', async () => {
@@ -302,6 +338,9 @@ describe('loading from a mirror', () => {
   it.each([
     [{id: 'no-slash'}],
     [{id: 'owner/repo/../x'}],
+    [{id: '../repo'}],
+    [{id: 'owner/..'}],
+    [{id: 'owner/.'}],
     [{sha: 'main'}],
     [{sha: 'A'.repeat(40)}],
     [{sha256: 'abc'}],

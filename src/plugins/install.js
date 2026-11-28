@@ -5,11 +5,11 @@ them, which each user consents to for themselves.
 An installed plugin is an entry in the tree config:
 {mirror, id, sha, sha256, key, name, description, version}. The hash and
 the manifest fields are copied from the mirror's index.json at install, so
-the Addons tab can show a plugin before anything is fetched for it.
+the Plugins tab can show a plugin before anything is fetched for it.
 */
 
 import {TREE_CONFIG_PLUGINS, TREE_CONFIG_PLUGIN_MENU} from '../api.js'
-import {PLUGIN_API_VERSION} from './host.js'
+import {isCompatibleApi} from './host.js'
 import {isValidKey} from './registry.js'
 
 export const DEFAULT_PLUGIN_MIRRORS = [
@@ -18,7 +18,9 @@ export const DEFAULT_PLUGIN_MIRRORS = [
 
 const CONSENT_STORAGE_KEY = 'grampsjs_plugin_consent'
 
-const ID_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+// <owner>/<repo> as on GitHub: the owner is letters, digits and hyphens,
+// and the repo cannot be . or .., so an ID is always two path segments
+const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.\.?$)[A-Za-z0-9_.-]+$/
 const SHA_PATTERN = /^[0-9a-f]{40}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
@@ -66,7 +68,7 @@ export function parseIndex(data, mirror) {
       plugin =>
         isValidEntry(plugin) &&
         isValidKey(plugin.key) &&
-        plugin.pluginApi === PLUGIN_API_VERSION &&
+        isCompatibleApi(plugin.pluginApi) &&
         ['name', 'description', 'version'].every(
           field => typeof plugin[field] === 'string'
         )

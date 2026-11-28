@@ -2,7 +2,7 @@
 Loads plugins and calls their register(host)
 */
 
-import {createHost, PLUGIN_API_VERSION} from './host.js'
+import {createHost, isCompatibleApi, PLUGIN_API_VERSION} from './host.js'
 import {isValidKey, registerPlugin, unregisterPlugin} from './registry.js'
 import {
   getInstalled,
@@ -37,7 +37,7 @@ export function validateManifest(manifest) {
       throw new Error(`The plugin manifest has no ${field}`)
     }
   })
-  if (manifest.pluginApi !== PLUGIN_API_VERSION) {
+  if (!isCompatibleApi(manifest.pluginApi)) {
     throw new Error(
       `${manifest.key} needs plugin API ${manifest.pluginApi}, this app has ${PLUGIN_API_VERSION}`
     )
