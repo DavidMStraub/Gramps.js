@@ -7,6 +7,7 @@ import {fireEvent} from '../util.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {getPlugins} from '../plugins/registry.js'
+import {getInstalled} from '../plugins/install.js'
 
 const tabs = {
   people: 'People',
@@ -109,7 +110,7 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
       case 'users':
         return this.appState.permissions.canManageUsers
       case 'plugins':
-        return getPlugins().length > 0
+        return this._canSeePlugins()
       case 'user':
         return true
       case 'info':
@@ -117,6 +118,21 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
       default:
         return false
     }
+  }
+
+  // Shown when plugins are loaded, or enabled and either installed or
+  // installable by this user
+  _canSeePlugins() {
+    if (getPlugins().length > 0) {
+      return true
+    }
+    if (!this.appState.frontendConfig?.pluginsEnabled) {
+      return false
+    }
+    return (
+      this.appState.permissions.canEditTree ||
+      getInstalled(this.appState.treeConfig).length > 0
+    )
   }
 
   _goTo(key) {

@@ -2,19 +2,18 @@
 Loads plugins and calls their register(host)
 */
 
-import {TREE_CONFIG_PLUGINS} from '../api.js'
 import {createHost, PLUGIN_API_VERSION} from './host.js'
 import {isValidKey, registerPlugin, unregisterPlugin} from './registry.js'
-
-export const DEFAULT_PLUGIN_MIRRORS = [
-  {name: 'Gramps Web', url: 'https://plugins.grampsweb.org'},
-]
+import {
+  getInstalled,
+  getMirrors,
+  hasConsent,
+  isTrustedMirror,
+  isValidEntry,
+  normalizeUrl,
+} from './install.js'
 
 const LOCAL_HOSTNAMES = ['localhost', '127.0.0.1', '[::1]']
-
-const ID_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
-const SHA_PATTERN = /^[0-9a-f]{40}$/
-const SHA256_PATTERN = /^[0-9a-f]{64}$/
 
 export function isLocalUrl(url) {
   try {
@@ -26,15 +25,6 @@ export function isLocalUrl(url) {
   } catch {
     return false
   }
-}
-
-const normalizeUrl = url => `${url ?? ''}`.replace(/\/+$/, '')
-
-export function isTrustedMirror(url, mirrors) {
-  return (
-    !!url &&
-    mirrors.some(mirror => normalizeUrl(mirror.url) === normalizeUrl(url))
-  )
 }
 
 // Throws if the manifest lacks a field or targets another plugin API version
@@ -94,11 +84,16 @@ const defaultDeps = {
 // Loads and checks the manifest, registers the plugin under its key, then
 // loads the module with `loadModule()` and calls its register(). A plugin
 // that fails leaves nothing registered and returns the error.
-async function loadPlugin(manifestUrl, loadModule, deps) {
+async function loadPlugin(manifestUrl, loadModule, deps, expectedKey = null) {
   let key = null
   try {
     const manifest = await deps.fetchManifest(manifestUrl)
     validateManifest(manifest)
+    if (expectedKey !== null && manifest.key !== expectedKey) {
+      throw new Error(
+        `The plugin's key is "${manifest.key}", installed as "${expectedKey}"`
+      )
+    }
     registerPlugin(manifest.key, manifest)
     key = manifest.key
     const module = await loadModule()
@@ -115,17 +110,14 @@ async function loadPlugin(manifestUrl, loadModule, deps) {
   }
 }
 
-// Loads a plugin the tree allows, `{mirror, id, sha, sha256}`, from
-// <mirror>/<id>/<sha>/. The code must match the sha256 taken at install.
+// Loads an installed plugin, `{mirror, id, sha, sha256, key}`, from
+// <mirror>/<id>/<sha>/. The code must match the sha256 taken at install,
+// and the manifest the key.
 export async function loadMirrorPlugin(entry, deps = defaultDeps) {
-  const {mirror, id, sha, sha256} = entry ?? {}
-  if (
-    !ID_PATTERN.test(id ?? '') ||
-    !SHA_PATTERN.test(sha ?? '') ||
-    !SHA256_PATTERN.test(sha256 ?? '')
-  ) {
-    return {key: null, error: new Error(`Invalid plugin entry: ${id}`)}
+  if (!isValidEntry(entry)) {
+    return {key: null, error: new Error(`Invalid plugin entry: ${entry?.id}`)}
   }
+  const {mirror, id, sha, sha256} = entry
   const base = `${normalizeUrl(mirror)}/${id}/${sha}/`
   return loadPlugin(
     `${base}manifest.json`,
@@ -136,37 +128,50 @@ export async function loadMirrorPlugin(entry, deps = defaultDeps) {
       }
       return deps.importBytes(bytes)
     },
-    deps
+    deps,
+    entry.key ?? null
   )
 }
 
-// Loads the plugins the tree config lists. Nothing is loaded unless the
-// frontend config enables plugins, nor for roles above owner, and only from
-// trusted mirrors. Returns one result per entry.
-export async function loadTreePlugins(
-  {treeConfig, permissions, config = window.grampsjsConfig},
+// Loads an installed plugin if its mirror is trusted
+export async function loadInstalledPlugin(
+  entry,
+  config = window.grampsjsConfig,
   deps = defaultDeps
 ) {
-  if (!config?.pluginsEnabled || permissions?.canViewOtherTree) {
-    return []
-  }
-  const mirrors = config.pluginMirrors ?? DEFAULT_PLUGIN_MIRRORS
-  const entries = treeConfig?.[TREE_CONFIG_PLUGINS]
-  if (!Array.isArray(entries)) {
-    return []
-  }
-  const results = []
-  for (const entry of entries) {
-    if (!isTrustedMirror(entry?.mirror, mirrors)) {
-      results.push({
-        key: null,
-        error: new Error(`${entry?.id}: not from a trusted mirror`),
-      })
-    } else {
-      // one at a time, so a key conflict always rejects the later entry
-      // eslint-disable-next-line no-await-in-loop
-      results.push(await loadMirrorPlugin(entry, deps))
+  if (!isTrustedMirror(entry?.mirror, getMirrors(config))) {
+    return {
+      key: null,
+      error: new Error(`${entry?.id}: not from a trusted mirror`),
     }
+  }
+  return loadMirrorPlugin(entry, deps)
+}
+
+// Whether this session may load the tree's plugins: the frontend config
+// enables them, and the user's role is not above owner
+export function canLoadPlugins(permissions, config = window.grampsjsConfig) {
+  return !!config?.pluginsEnabled && !permissions?.canViewOtherTree
+}
+
+// Loads the installed plugins the user consented to, `consent` being
+// {<id>: <sha>}, from trusted mirrors only. Returns one result per plugin
+// it tried to load.
+export async function loadTreePlugins(
+  {treeConfig, permissions, consent, config = window.grampsjsConfig},
+  deps = defaultDeps
+) {
+  if (!canLoadPlugins(permissions, config)) {
+    return []
+  }
+  const entries = getInstalled(treeConfig).filter(entry =>
+    hasConsent(entry, consent)
+  )
+  const results = []
+  // one at a time, so a key conflict always rejects the later entry
+  for (const entry of entries) {
+    // eslint-disable-next-line no-await-in-loop
+    results.push(await loadInstalledPlugin(entry, config, deps))
   }
   return results
 }

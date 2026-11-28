@@ -1,4 +1,4 @@
-import {describe, it, expect, afterEach, vi} from 'vitest'
+import {describe, it, expect, afterEach, beforeEach, vi} from 'vitest'
 import {LitElement, html, render} from 'lit'
 import '../../src/components/GrampsjsMainMenu.js'
 import '../../src/components/GrampsjsTabBar.js'
@@ -6,9 +6,15 @@ import '../../src/components/GrampsjsAppBar.js'
 import '../../src/views/GrampsjsViewDashboard.js'
 import '../../src/views/GrampsjsViewSettingsPlugins.js'
 import {getInitialAppState} from '../../src/appState.js'
-import {TREE_CONFIG_PLUGIN_MENU} from '../../src/api.js'
-import {pageTitleParts} from '../../src/routing.js'
 import {
+  TREE_CONFIG_PLUGINS,
+  TREE_CONFIG_PLUGIN_MENU,
+  getTreeId,
+} from '../../src/api.js'
+import {pageTitleParts} from '../../src/routing.js'
+import {getConsent, setConsent} from '../../src/plugins/install.js'
+import {
+  getPlugins,
   registerCard,
   registerPlugin,
   registerView,
@@ -47,7 +53,13 @@ function registerDemo() {
   registerView('demo', {name: 'other', tag: 'demo-other', title: 'Other'})
 }
 
-function appState({path = {}, treeConfig = {}, permissions = {}, lang} = {}) {
+function appState({
+  path = {},
+  treeConfig = {},
+  permissions = {},
+  lang,
+  frontendConfig = {},
+} = {}) {
   const initial = getInitialAppState()
   return {
     ...initial,
@@ -55,7 +67,8 @@ function appState({path = {}, treeConfig = {}, permissions = {}, lang} = {}) {
     treeConfig,
     permissions: {...initial.permissions, ...permissions},
     i18n: {strings: {}, lang: lang ?? 'en'},
-    frontendConfig: {},
+    frontendConfig,
+    auth: {claims: {sub: 'user1'}},
     apiGet: async () => ({data: []}),
   }
 }
@@ -134,11 +147,43 @@ describe('plugin views in the main menu', () => {
   })
 })
 
+const SHA = 'a'.repeat(40)
+const NEW_SHA = 'c'.repeat(40)
+const MIRROR = 'https://mirror.example.org'
+const enabled = {
+  pluginsEnabled: true,
+  pluginMirrors: [{name: 'Test', url: MIRROR}],
+}
+
+const entry = (overrides = {}) => ({
+  mirror: MIRROR,
+  id: 'owner/demo',
+  sha: SHA,
+  sha256: 'b'.repeat(64),
+  key: 'demo',
+  name: 'Demo plugin',
+  description: 'Shows a demo.',
+  version: '1.2.3',
+  ...overrides,
+})
+
+const consent = () => getConsent(getTreeId(), 'user1')
+
 describe('the Addons settings tab', () => {
   const tabLabels = bar =>
     [...bar.shadowRoot.querySelectorAll('md-primary-tab')].map(tab =>
       tab.textContent.trim()
     )
+
+  const labelsFor = async options => {
+    const bar = await mount('grampsjs-tab-bar', {
+      appState: appState({
+        path: {page: 'settings', pageId: 'user'},
+        ...options,
+      }),
+    })
+    return tabLabels(bar)
+  }
 
   it('appears once a plugin has loaded', async () => {
     const bar = await mount('grampsjs-tab-bar', {
@@ -150,6 +195,28 @@ describe('the Addons settings tab', () => {
     expect(tabLabels(bar)).toContain('Addons')
   })
 
+  it('appears for owners and for trees with plugins when enabled', async () => {
+    expect(
+      await labelsFor({
+        frontendConfig: enabled,
+        permissions: {canEditTree: true},
+      })
+    ).toContain('Addons')
+    expect(
+      await labelsFor({
+        frontendConfig: enabled,
+        treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      })
+    ).toContain('Addons')
+    expect(await labelsFor({frontendConfig: enabled})).not.toContain('Addons')
+    expect(
+      await labelsFor({
+        permissions: {canEditTree: true},
+        treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      })
+    ).not.toContain('Addons')
+  })
+
   it('has a page title', () => {
     expect(pageTitleParts({page: 'settings', pageId: 'plugins'})).toEqual([
       {title: 'Settings', href: '/settings/user'},
@@ -159,37 +226,243 @@ describe('the Addons settings tab', () => {
 })
 
 describe('the Addons settings view', () => {
-  const mountView = async ({permissions, treeConfig} = {}) => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  // `available` is what the mirrors offer; loading and reloading are stubbed
+  const mountView = async ({
+    permissions,
+    treeConfig,
+    frontendConfig = enabled,
+    available = [],
+    loadResult = {error: null},
+  } = {}) => {
     const state = appState({
       path: {page: 'settings', pageId: 'plugins'},
       permissions,
       treeConfig,
+      frontendConfig,
     })
-    state.updateTreeConfig = vi.fn(async () => ({}))
-    return mount('grampsjs-view-settings-plugins', {
-      appState: state,
-      active: true,
+    state.updateTreeConfig = vi.fn(async patch => {
+      view.appState = {
+        ...view.appState,
+        treeConfig: {...view.appState.treeConfig, ...patch},
+      }
+      return {}
     })
+    const el = document.createElement('grampsjs-view-settings-plugins')
+    const view = el
+    el._fetchIndex = vi.fn(async () => available)
+    el._loadPlugin = vi.fn(async () => loadResult)
+    el._reload = vi.fn()
+    el.appState = state
+    el.active = true
+    document.body.appendChild(el)
+    await el.updateComplete
+    // the mirrors' index arrives after the first render
+    await new Promise(resolve => setTimeout(resolve))
+    await el.updateComplete
+    return el
   }
 
-  it('lists each plugin with its views', async () => {
+  const text = view => view.shadowRoot.textContent.replace(/\s+/g, ' ')
+  const button = (view, label) =>
+    [
+      ...view.shadowRoot.querySelectorAll(
+        'md-filled-tonal-button, md-text-button'
+      ),
+    ].find(b => b.textContent.trim().startsWith(label))
+  const loadSwitch = view =>
+    [...view.shadowRoot.querySelectorAll('.plugin-header md-switch')][0]
+
+  it('lists installed plugins with their details for every user', async () => {
+    const view = await mountView({
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    expect(text(view)).toContain('Demo plugin')
+    expect(text(view)).toContain('Shows a demo.')
+    expect(text(view)).toContain('1.2.3 · Author: owner · Test')
+    expect(view.shadowRoot.querySelector('.meta a').getAttribute('href')).toBe(
+      'https://github.com/owner/demo'
+    )
+    expect(view.shadowRoot.querySelector('.warning')).not.toBeNull()
+    expect(loadSwitch(view).selected).toBe(false)
+    expect(button(view, 'Remove')).toBeUndefined()
+    expect(view._fetchIndex).not.toHaveBeenCalled()
+  })
+
+  it('shows the switch as on with consent for this version', async () => {
+    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    const view = await mountView({
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    expect(loadSwitch(view).selected).toBe(true)
+  })
+
+  it('has no load switch for roles above owner', async () => {
+    const view = await mountView({
+      permissions: {canViewOtherTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    expect(loadSwitch(view)).toBeUndefined()
+    expect(view.shadowRoot.querySelector('.warning')).toBeNull()
+  })
+
+  it('loads a plugin when the user switches it on', async () => {
+    const view = await mountView({
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    const toggle = loadSwitch(view)
+    toggle.selected = true
+    await view._setLoad(entry(), toggle)
+    expect(consent()).toEqual({'owner/demo': SHA})
+    expect(view._loadPlugin).toHaveBeenCalledWith(entry())
+  })
+
+  it('withdraws consent when the plugin fails to load', async () => {
+    const view = await mountView({
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      loadResult: {error: new Error('hash')},
+    })
+    const listener = vi.fn()
+    view.addEventListener('grampsjs:error', listener)
+    const toggle = loadSwitch(view)
+    toggle.selected = true
+    await view._setLoad(entry(), toggle)
+    expect(consent()).toEqual({})
+    expect(toggle.selected).toBe(false)
+    expect(listener.mock.calls[0][0].detail.message).toBe('hash')
+  })
+
+  it('reloads when the user switches off a loaded plugin', async () => {
+    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    registerDemo()
+    const view = await mountView({
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    const toggle = loadSwitch(view)
+    toggle.selected = false
+    await view._setLoad(entry(), toggle)
+    expect(consent()).toEqual({})
+    expect(view._reload).toHaveBeenCalled()
+  })
+
+  it('does not reload for a plugin that is not loaded', async () => {
+    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    const view = await mountView({
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    const toggle = loadSwitch(view)
+    toggle.selected = false
+    await view._setLoad(entry(), toggle)
+    expect(view._reload).not.toHaveBeenCalled()
+  })
+
+  it("offers owners the mirrors' plugins that are not installed", async () => {
+    const other = entry({id: 'owner/other', key: 'other', name: 'Other'})
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      available: [entry(), other],
+    })
+    expect(view._fetchIndex).toHaveBeenCalledWith(MIRROR)
+    const notInstalled = view.shadowRoot.querySelectorAll('.plugins')[1]
+    expect(notInstalled.textContent).toContain('Other')
+    expect(notInstalled.textContent).not.toContain('Demo plugin')
+  })
+
+  it('installs a plugin and loads it for the owner', async () => {
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      available: [entry()],
+    })
+    button(view, 'Install').click()
+    await vi.waitFor(() => expect(view._loadPlugin).toHaveBeenCalled())
+    expect(view.appState.updateTreeConfig).toHaveBeenCalledWith({
+      [TREE_CONFIG_PLUGINS]: [entry()],
+    })
+    expect(consent()).toEqual({'owner/demo': SHA})
+  })
+
+  it('refuses to install a plugin whose key is taken', async () => {
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      available: [entry({id: 'fork/demo'})],
+    })
+    const listener = vi.fn()
+    view.addEventListener('grampsjs:error', listener)
+    await view._install(entry({id: 'fork/demo'}))
+    expect(listener.mock.calls[0][0].detail.message).toMatch(/already used/)
+    expect(view.appState.updateTreeConfig).not.toHaveBeenCalled()
+  })
+
+  it('updates a loaded plugin and reloads', async () => {
+    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    registerDemo()
+    const update = entry({sha: NEW_SHA, version: '2.0.0'})
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      available: [update],
+    })
+    expect(button(view, 'Update').textContent).toContain('2.0.0')
+    await view._update(update)
+    expect(view.appState.updateTreeConfig).toHaveBeenCalledWith({
+      [TREE_CONFIG_PLUGINS]: [update],
+    })
+    expect(consent()).toEqual({'owner/demo': NEW_SHA})
+    expect(view._reload).toHaveBeenCalled()
+  })
+
+  it('removes a plugin and reloads if it was loaded', async () => {
+    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    registerDemo()
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {
+        [TREE_CONFIG_PLUGINS]: [entry()],
+        [TREE_CONFIG_PLUGIN_MENU]: ['demo/main'],
+      },
+    })
+    button(view, 'Remove').click()
+    await vi.waitFor(() => expect(view._reload).toHaveBeenCalled())
+    expect(view.appState.updateTreeConfig).toHaveBeenCalledWith({
+      [TREE_CONFIG_PLUGINS]: [],
+      [TREE_CONFIG_PLUGIN_MENU]: [],
+    })
+    expect(consent()).toEqual({})
+  })
+
+  it('keeps consent when saving the removal fails', async () => {
+    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    view.appState.updateTreeConfig = vi.fn(async () => ({error: 'failed'}))
+    await view._remove(entry())
+    expect(consent()).toEqual({'owner/demo': SHA})
+    expect(view._reload).not.toHaveBeenCalled()
+  })
+
+  it('lists plugins loaded in developer mode with their views', async () => {
     registerDemo()
     const view = await mountView()
-    const text = view.shadowRoot.textContent
-    expect(text).toContain('Demo plugin')
-    expect(text).toContain('Shows a demo.')
-    expect(text).toContain('1.2.3')
+    expect(text(view)).toContain('Demo plugin')
     expect(
       [...view.shadowRoot.querySelectorAll('.view a')].map(a =>
         a.getAttribute('href')
       )
     ).toEqual(['/plugin/demo/main', '/plugin/demo/other'])
+    expect(getPlugins()).toHaveLength(1)
   })
 
   it('has no menu switches without EditTree', async () => {
     registerDemo()
     const view = await mountView({permissions: {canEditTree: false}})
-    expect(view.shadowRoot.querySelector('md-switch')).toBeNull()
+    expect(view.shadowRoot.querySelector('.view md-switch')).toBeNull()
   })
 
   it('adds and removes a view from the menu list', async () => {
@@ -199,7 +472,7 @@ describe('the Addons settings view', () => {
       treeConfig: {[TREE_CONFIG_PLUGIN_MENU]: ['other/x', 'demo/other']},
     })
     const [mainSwitch, otherSwitch] =
-      view.shadowRoot.querySelectorAll('md-switch')
+      view.shadowRoot.querySelectorAll('.view md-switch')
     expect(mainSwitch.selected).toBe(false)
     expect(otherSwitch.selected).toBe(true)
 
@@ -212,7 +485,7 @@ describe('the Addons settings view', () => {
     otherSwitch.selected = false
     await view._setInMenu('demo/other', otherSwitch)
     expect(view.appState.updateTreeConfig).toHaveBeenLastCalledWith({
-      [TREE_CONFIG_PLUGIN_MENU]: ['other/x'],
+      [TREE_CONFIG_PLUGIN_MENU]: ['other/x', 'demo/main'],
     })
   })
 
@@ -220,7 +493,7 @@ describe('the Addons settings view', () => {
     registerDemo()
     const view = await mountView({permissions: {canEditTree: true}})
     view.appState.updateTreeConfig = vi.fn(async () => ({error: 'failed'}))
-    const toggle = view.shadowRoot.querySelector('md-switch')
+    const toggle = view.shadowRoot.querySelector('.view md-switch')
     toggle.selected = true
     await view._setInMenu('demo/main', toggle)
     expect(toggle.selected).toBe(false)

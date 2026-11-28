@@ -71,6 +71,7 @@ import {sharedStyles} from './SharedStyles.js'
 import {applyScheme, DEFAULT_PRIMARY, DEFAULT_SECONDARY} from './theme.js'
 import {handleOIDCCallback, handleOIDCComplete} from './oidc.js'
 import {loadDevPlugin, loadTreePlugins} from './plugins/loader.js'
+import {getConsent} from './plugins/install.js'
 
 const MINIMUM_API_VERSION = '3.17.0'
 
@@ -933,6 +934,7 @@ export class GrampsJs extends LitElement {
       ...(await loadTreePlugins({
         treeConfig: getTreeConfig(),
         permissions: this.appState.permissions,
+        consent: getConsent(getTreeId(), this.appState.auth.claims.sub),
       })),
     ]
     results
