@@ -1,12 +1,14 @@
 /*
-Example Gramps Web plugin: a view at /plugin/example
+Example Gramps Web plugin: a view at /plugin/example/overview
 */
 
 import {LitElement, css, html} from 'lit'
 import {mdiAccountMultiple} from '@mdi/js'
+// eslint-disable-next-line import/no-unresolved
+import translations from 'virtual:translations'
 import {GrampsjsPluginMixin, fireEvent} from '../../sdk/index.js'
 
-class ExamplePluginView extends GrampsjsPluginMixin(LitElement) {
+class ExampleOverview extends GrampsjsPluginMixin(LitElement) {
   static get properties() {
     return {
       active: {type: Boolean},
@@ -40,12 +42,7 @@ class ExamplePluginView extends GrampsjsPluginMixin(LitElement) {
   }
 
   static get translations() {
-    return {
-      de: {
-        'Plugin example': 'Plugin-Beispiel',
-        'This tree has %s people.': 'Dieser Stammbaum hat %s Personen.',
-      },
-    }
+    return translations
   }
 
   constructor() {
@@ -77,7 +74,7 @@ class ExamplePluginView extends GrampsjsPluginMixin(LitElement) {
 }
 
 export async function register(host) {
-  window.customElements.define('example-plugin-view', ExamplePluginView)
+  window.customElements.define('example-overview', ExampleOverview)
   await host.ready()
-  host.registerView({name: 'example', tag: 'example-plugin-view'})
+  host.registerView({name: 'overview', tag: 'example-overview'})
 }

@@ -111,13 +111,15 @@ class GrampsjsPages extends GrampsjsAppStateMixin(LitElement) {
   // The registry only accepts valid custom element names, so the tag is
   // safe to put into the template
   _renderPluginViews() {
-    const {page, pageId} = this.appState.path
+    const {page, pageId, pageId2} = this.appState.path
     return getViews().map(view => {
       const tag = unsafeStatic(view.tag)
       return staticHtml`
         <${tag}
           class="page"
-          ?active=${page === 'plugin' && pageId === view.name}
+          ?active=${
+            page === 'plugin' && pageId === view.key && pageId2 === view.name
+          }
           .appState="${this.appState}"
         ></${tag}>
       `

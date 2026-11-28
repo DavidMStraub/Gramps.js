@@ -2,7 +2,11 @@ import {describe, it, expect, afterEach} from 'vitest'
 import {LitElement, html} from 'lit'
 import '../../src/components/GrampsjsPages.js'
 import {getInitialAppState} from '../../src/appState.js'
-import {registerView, unregisterPlugin} from '../../src/plugins/registry.js'
+import {
+  registerPlugin,
+  registerView,
+  unregisterPlugin,
+} from '../../src/plugins/registry.js'
 
 class PluginPagesTestView extends LitElement {
   static get properties() {
@@ -27,14 +31,19 @@ async function renderPages(path) {
 }
 
 afterEach(() => {
-  unregisterPlugin('test')
+  unregisterPlugin('plugin')
   document.body.innerHTML = ''
 })
 
 describe('plugin views in GrampsjsPages', () => {
   it('renders a registered view with appState, active on its route', async () => {
-    registerView('test', {name: 'hello', tag: 'plugin-pages-test-view'})
-    const pages = await renderPages({page: 'plugin', pageId: 'hello'})
+    registerPlugin('plugin')
+    registerView('plugin', {name: 'hello', tag: 'plugin-pages-test-view'})
+    const pages = await renderPages({
+      page: 'plugin',
+      pageId: 'plugin',
+      pageId2: 'hello',
+    })
     const view = pages.shadowRoot.querySelector('plugin-pages-test-view')
     expect(view).not.toBeNull()
     expect(view.active).toBe(true)
@@ -43,16 +52,38 @@ describe('plugin views in GrampsjsPages', () => {
   })
 
   it('renders the view inactive on other routes', async () => {
-    registerView('test', {name: 'hello', tag: 'plugin-pages-test-view'})
-    const pages = await renderPages({page: 'plugin', pageId: 'other'})
+    registerPlugin('plugin')
+    registerView('plugin', {name: 'hello', tag: 'plugin-pages-test-view'})
+    const pages = await renderPages({
+      page: 'plugin',
+      pageId: 'plugin',
+      pageId2: 'other',
+    })
+    const view = pages.shadowRoot.querySelector('plugin-pages-test-view')
+    expect(view.hasAttribute('active')).toBe(false)
+  })
+
+  it("renders the view inactive on another plugin's route", async () => {
+    registerPlugin('plugin')
+    registerView('plugin', {name: 'hello', tag: 'plugin-pages-test-view'})
+    const pages = await renderPages({
+      page: 'plugin',
+      pageId: 'other',
+      pageId2: 'hello',
+    })
     const view = pages.shadowRoot.querySelector('plugin-pages-test-view')
     expect(view.hasAttribute('active')).toBe(false)
   })
 
   it('adds a view registered after the first render', async () => {
-    const pages = await renderPages({page: 'plugin', pageId: 'hello'})
+    const pages = await renderPages({
+      page: 'plugin',
+      pageId: 'plugin',
+      pageId2: 'hello',
+    })
     expect(pages.shadowRoot.querySelector('plugin-pages-test-view')).toBeNull()
-    registerView('test', {name: 'hello', tag: 'plugin-pages-test-view'})
+    registerPlugin('plugin')
+    registerView('plugin', {name: 'hello', tag: 'plugin-pages-test-view'})
     await pages.updateComplete
     const view = pages.shadowRoot.querySelector('plugin-pages-test-view')
     expect(view.active).toBe(true)
