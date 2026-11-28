@@ -188,7 +188,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
       ${this._canLoad && installed.length > 0
         ? html`<p class="warning">
             ${this._(
-              'Addons run with your permissions. Load only addons you trust.'
+              'Plugins run with your permissions. Load only plugins you trust.'
             )}
           </p>`
         : ''}

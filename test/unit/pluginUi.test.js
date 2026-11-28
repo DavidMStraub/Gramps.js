@@ -38,7 +38,7 @@ const manifest = {
   name: 'Demo plugin',
   description: 'Shows a demo.',
   version: '1.2.3',
-  pluginApi: 1,
+  pluginApi: '1.0',
 }
 
 function registerDemo() {
@@ -169,7 +169,7 @@ const entry = (overrides = {}) => ({
 
 const consent = () => getConsent(getTreeId(), 'user1')
 
-describe('the Addons settings tab', () => {
+describe('the Plugins settings tab', () => {
   const tabLabels = bar =>
     [...bar.shadowRoot.querySelectorAll('md-primary-tab')].map(tab =>
       tab.textContent.trim()
@@ -189,10 +189,10 @@ describe('the Addons settings tab', () => {
     const bar = await mount('grampsjs-tab-bar', {
       appState: appState({path: {page: 'settings', pageId: 'user'}}),
     })
-    expect(tabLabels(bar)).not.toContain('Addons')
+    expect(tabLabels(bar)).not.toContain('Plugins')
     registerDemo()
     await bar.updateComplete
-    expect(tabLabels(bar)).toContain('Addons')
+    expect(tabLabels(bar)).toContain('Plugins')
   })
 
   it('appears for owners and for trees with plugins when enabled', async () => {
@@ -201,31 +201,31 @@ describe('the Addons settings tab', () => {
         frontendConfig: enabled,
         permissions: {canEditTree: true},
       })
-    ).toContain('Addons')
+    ).toContain('Plugins')
     expect(
       await labelsFor({
         frontendConfig: enabled,
         treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
       })
-    ).toContain('Addons')
-    expect(await labelsFor({frontendConfig: enabled})).not.toContain('Addons')
+    ).toContain('Plugins')
+    expect(await labelsFor({frontendConfig: enabled})).not.toContain('Plugins')
     expect(
       await labelsFor({
         permissions: {canEditTree: true},
         treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
       })
-    ).not.toContain('Addons')
+    ).not.toContain('Plugins')
   })
 
   it('has a page title', () => {
     expect(pageTitleParts({page: 'settings', pageId: 'plugins'})).toEqual([
       {title: 'Settings', href: '/settings/user'},
-      {title: 'Addons'},
+      {title: 'Plugins'},
     ])
   })
 })
 
-describe('the Addons settings view', () => {
+describe('the Plugins settings view', () => {
   beforeEach(() => {
     localStorage.clear()
   })

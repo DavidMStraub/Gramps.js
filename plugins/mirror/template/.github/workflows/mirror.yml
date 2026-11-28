@@ -1,0 +1,19 @@
+name: Mirror
+
+on:
+  push:
+    branches: [main]
+    paths: [plugins.yaml]
+  workflow_dispatch:
+  # lets a plugin repository trigger a rebuild, for entries that follow a ref
+  repository_dispatch:
+    types: [rebuild]
+
+jobs:
+  mirror:
+    uses: gramps-project/gramps-web-plugin-mirror/.github/workflows/build-mirror.yml@v1
+    permissions:
+      contents: write
+    with:
+      allow-refs: false
+      # cname: plugins.example.org

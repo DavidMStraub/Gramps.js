@@ -14,7 +14,24 @@ import '../components/GrampsjsIcon.js'
 
 import {registerCard, registerView, setTranslations} from './registry.js'
 
-export const PLUGIN_API_VERSION = 1
+// <major>.<minor>. A minor version only adds to the API, so a plugin written
+// for 1.2 also loads with 1.3; a new major version breaks plugins.
+export const PLUGIN_API_VERSION = '1.0'
+
+const API_VERSION_PATTERN = /^(\d+)\.(\d+)$/
+
+// Whether a plugin written for `version` loads with `appVersion`
+export function isCompatibleApi(version, appVersion = PLUGIN_API_VERSION) {
+  const plugin = API_VERSION_PATTERN.exec(
+    typeof version === 'string' ? version : ''
+  )
+  const app = API_VERSION_PATTERN.exec(appVersion)
+  return (
+    !!plugin &&
+    Number(plugin[1]) === Number(app[1]) &&
+    Number(plugin[2]) <= Number(app[2])
+  )
+}
 
 // Host elements plugins may use by tag once host.ready() has resolved
 export const PLUGIN_ELEMENTS = [

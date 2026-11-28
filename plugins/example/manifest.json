@@ -3,5 +3,5 @@
   "name": "Example plugin",
   "description": "Shows how a plugin adds a view to Gramps Web.",
   "version": "0.1.0",
-  "pluginApi": 1
+  "pluginApi": "1.0"
 }

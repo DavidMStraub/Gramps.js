@@ -1,0 +1,12 @@
+# The plugins this mirror serves. Each entry is a GitHub repository built
+# from the gramps-web-plugin-template, at a commit:
+#
+#   - repo: owner/repo
+#     sha: 0123456789abcdef0123456789abcdef01234567
+#
+# With allow-refs set in .github/workflows/mirror.yml, an entry can follow a
+# branch or tag instead, built anew on every run:
+#
+#   - repo: owner/repo
+#     ref: main
+plugins: []

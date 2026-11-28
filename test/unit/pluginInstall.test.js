@@ -64,7 +64,8 @@ describe('mirror index', () => {
   })
 
   it.each([
-    [{pluginApi: PLUGIN_API_VERSION + 1}],
+    [{pluginApi: '2.0'}],
+    [{pluginApi: 1}],
     [{key: 'grampsjs'}],
     [{key: 'Bad'}],
     [{sha: 'main'}],

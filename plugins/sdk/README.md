@@ -38,15 +38,18 @@ Next to it, `manifest.json` describes the plugin:
   "name": "DNA statistics",
   "description": "Statistics about the tree's DNA matches.",
   "version": "1.0.0",
-  "pluginApi": 1
+  "pluginApi": "1.0"
 }
 ```
 
 - `key` names the plugin in the app: lowercase words joined by hyphens, at
   most 32 characters. `grampsjs`, `md`, `mwc` and `wa` are taken. A mirror
   lists each key once.
-- `pluginApi` is the version of this API the plugin was written for.
-  Gramps Web loads only plugins for its own version.
+- `pluginApi` is the version of this API the plugin was written for, as
+  `"<major>.<minor>"`. A new minor version only adds to the API, so a
+  plugin for `"1.2"` loads in every Gramps Web with API 1.2 or a later 1.x.
+  A new major version removes or changes something, and plugins written for
+  an earlier one no longer load until they are updated.
 
 ## `host`
 
@@ -102,15 +105,15 @@ language, and bundle them into the plugin.
 
 Treat `appState` as read-only. These fields are stable:
 
-| Field                                      | Description                                                                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `i18n`                                     | `{lang, strings}`: the user's language and the app's translated strings                                                         |
-| `permissions`                              | What the user may do: `canAdd`, `canEdit`, `canViewPrivate`, `canEditTree`, `canManageUsers`, `canImport`, `canUseChat`         |
-| `settings`                                 | The user's settings                                                                                                             |
-| `treeConfig`                               | The tree's configuration                                                                                                        |
-| `dbInfo`                                   | The tree's metadata from `/api/metadata/`, such as `object_counts`                                                              |
-| `path`                                     | The current route: `{page, pageId, pageId2}`; on a plugin view `{page: 'plugin', pageId: <key>, pageId2: <name>}`               |
-| `apiGet`, `apiPost`, `apiPut`, `apiDelete` | Call the Gramps Web API as the user, e.g. `await this.appState.apiGet('/api/people/')`, which resolves to `{data}` or `{error}` |
+| Field                                      | Description                                                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `i18n`                                     | `{lang, strings}`: the user's language and the app's translated strings                                                          |
+| `permissions`                              | What the user may do: `canAdd`, `canEdit`, `canViewPrivate`, `canEditTree`, `canManageUsers`, `canImport`, `canUseChat`          |
+| `settings`                                 | The user's settings                                                                                                              |
+| `treeConfig`                               | The tree's configuration                                                                                                         |
+| `dbInfo`                                   | The response of the Web API's `/api/metadata/`, passed through unchanged; its fields are documented and versioned by the Web API |
+| `path`                                     | The current route: `{page, pageId, pageId2}`; on a plugin view `{page: 'plugin', pageId: <key>, pageId2: <name>}`                |
+| `apiGet`, `apiPost`, `apiPut`, `apiDelete` | Call the Gramps Web API as the user, e.g. `await this.appState.apiGet('/api/people/')`, which resolves to `{data}` or `{error}`  |
 
 A new `appState` object is set whenever something changes, so a Lit element
 re-renders by itself, for example when the user switches language.
