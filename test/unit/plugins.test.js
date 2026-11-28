@@ -15,6 +15,8 @@ import {
 } from '../../src/plugins/registry.js'
 import {createHost, PLUGIN_API_VERSION} from '../../src/plugins/host.js'
 import {
+  evictPublished,
+  fetchPublished,
   isLocalUrl,
   loadDevPlugin,
   loadInstalledPlugin,
@@ -61,7 +63,21 @@ const deps = ({manifestData = manifest(), module = {}, code = CODE} = {}) => ({
   fetchBytes: vi.fn(async () => code.buffer.slice(0)),
   importModule: vi.fn(async () => module),
   importBytes: vi.fn(async () => module),
+  evict: vi.fn(async () => {}),
 })
+
+// A Cache API stand-in holding responses by URL
+function fakeCacheStorage() {
+  const entries = new Map()
+  const cache = {
+    match: vi.fn(async url => entries.get(url)?.clone()),
+    put: vi.fn(async (url, response) => {
+      entries.set(url, response)
+    }),
+    delete: vi.fn(async url => entries.delete(url)),
+  }
+  return {entries, cache, open: vi.fn(async () => cache)}
+}
 
 const view = (name, tag, extra = {}) => ({name, tag, title: 'T', ...extra})
 
@@ -353,6 +369,75 @@ describe('loading from a mirror', () => {
     expect(result).toMatchObject({key: 'a', error: {message: 'boom'}})
     expect(getViews().map(v => v.id)).toEqual(['b/other'])
     expect(getCards()).toEqual([])
+  })
+})
+
+describe('kept copies of published files', () => {
+  const url = `${MIRROR}/owner/repo/${SHA}/plugin.js`
+
+  it('fetches a file once and then uses the kept copy', async () => {
+    const cacheStorage = fakeCacheStorage()
+    const fetchFn = vi.fn(async () => new Response('code'))
+    const first = await fetchPublished(url, {cacheStorage, fetchFn})
+    const second = await fetchPublished(url, {cacheStorage, fetchFn})
+    expect(await first.text()).toBe('code')
+    expect(await second.text()).toBe('code')
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not keep a failed response', async () => {
+    const cacheStorage = fakeCacheStorage()
+    const fetchFn = vi.fn(async () => new Response('', {status: 404}))
+    await expect(fetchPublished(url, {cacheStorage, fetchFn})).rejects.toThrow(
+      /404/
+    )
+    expect(cacheStorage.entries.size).toBe(0)
+  })
+
+  it('fetches every time without the Cache API', async () => {
+    const fetchFn = vi.fn(async () => new Response('code'))
+    await fetchPublished(url, {cacheStorage: undefined, fetchFn})
+    await fetchPublished(url, {cacheStorage: undefined, fetchFn})
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+    await expect(
+      evictPublished([url], {cacheStorage: undefined})
+    ).resolves.toBeUndefined()
+  })
+
+  it('still loads when the cache cannot be opened or written', async () => {
+    const fetchFn = vi.fn(async () => new Response('code'))
+    const broken = {open: vi.fn(async () => Promise.reject(new Error('no')))}
+    const response = await fetchPublished(url, {cacheStorage: broken, fetchFn})
+    expect(await response.text()).toBe('code')
+    const full = fakeCacheStorage()
+    full.cache.put.mockRejectedValue(new Error('quota'))
+    const again = await fetchPublished(url, {cacheStorage: full, fetchFn})
+    expect(await again.text()).toBe('code')
+  })
+
+  it('drops kept copies', async () => {
+    const cacheStorage = fakeCacheStorage()
+    const fetchFn = vi.fn(async () => new Response('code'))
+    await fetchPublished(url, {cacheStorage, fetchFn})
+    await evictPublished([url], {cacheStorage})
+    await fetchPublished(url, {cacheStorage, fetchFn})
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops the copies of a plugin that failed to load', async () => {
+    const d = deps({code: new TextEncoder().encode('alert(1)')})
+    await loadMirrorPlugin(entry(), d)
+    const base = `${MIRROR}/owner/repo/${SHA}/`
+    expect(d.evict).toHaveBeenCalledWith([
+      `${base}manifest.json`,
+      `${base}plugin.js`,
+    ])
+  })
+
+  it('keeps the copies of a plugin that loaded', async () => {
+    const d = deps({module: {register: () => {}}})
+    await loadMirrorPlugin(entry(), d)
+    expect(d.evict).not.toHaveBeenCalled()
   })
 })
 
