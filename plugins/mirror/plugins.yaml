@@ -1,0 +1,8 @@
+# The plugins of the official Gramps Web plugin mirror. To add yours, open a
+# pull request adding an entry with the commit to publish:
+#
+#   - repo: owner/repo
+#     sha: 0123456789abcdef0123456789abcdef01234567
+#
+# A pull request that changes the commit publishes a new version.
+plugins: []

@@ -1,5 +1,5 @@
 {
-  "name": "gramps-web-plugin-mirror",
+  "name": "gramps-web-plugins",
   "private": true,
   "type": "module",
   "license": "MIT",

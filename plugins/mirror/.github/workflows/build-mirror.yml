@@ -20,8 +20,12 @@ on:
         description: Custom domain of the mirror's GitHub Pages site
         type: string
         default: ''
+      tools-repository:
+        description: Repository with this workflow's scripts
+        type: string
+        default: gramps-project/gramps-web-plugins
       tools-ref:
-        description: Version of this repository's scripts; keep it equal to the version of the workflow
+        description: Version of the scripts; keep it equal to the version of this workflow
         type: string
         default: v1
 
@@ -38,7 +42,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: gramps-project/gramps-web-plugin-mirror
+          repository: ${{ inputs.tools-repository }}
           ref: ${{ inputs.tools-ref }}
           path: .mirror-tools
           persist-credentials: false
@@ -103,7 +107,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: gramps-project/gramps-web-plugin-mirror
+          repository: ${{ inputs.tools-repository }}
           ref: ${{ inputs.tools-ref }}
           path: .mirror-tools
           persist-credentials: false

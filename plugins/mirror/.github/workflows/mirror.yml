@@ -1,0 +1,21 @@
+# Builds this repository's mirror from plugins.yaml, with the workflow and
+# scripts of the same commit. Set the repository variable MIRROR_CNAME to
+# the mirror's custom domain; copies for testing leave it unset.
+name: Mirror
+
+on:
+  push:
+    branches: [main]
+    paths: [plugins.yaml]
+  workflow_dispatch:
+
+jobs:
+  mirror:
+    uses: ./.github/workflows/build-mirror.yml
+    permissions:
+      contents: write
+    with:
+      allow-refs: false
+      cname: ${{ vars.MIRROR_CNAME }}
+      tools-repository: ${{ github.repository }}
+      tools-ref: ${{ github.sha }}
