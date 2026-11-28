@@ -1,9 +1,10 @@
 /*
-Example Gramps Web plugin: a view at /plugin/example/overview
+Example Gramps Web plugin: a view at /plugin/example/overview and a
+dashboard card leading to it
 */
 
 import {LitElement, css, html} from 'lit'
-import {mdiAccountMultiple} from '@mdi/js'
+import {mdiAccountMultiple, mdiPuzzle} from '@mdi/js'
 // eslint-disable-next-line import/no-unresolved
 import translations from 'virtual:translations'
 import {GrampsjsPluginMixin, fireEvent} from '../../sdk/index.js'
@@ -73,8 +74,47 @@ class ExampleOverview extends GrampsjsPluginMixin(LitElement) {
   }
 }
 
+class ExampleCard extends GrampsjsPluginMixin(LitElement) {
+  static get styles() {
+    return css`
+      :host {
+        display: block;
+      }
+
+      p {
+        margin: 0 0 16px 0;
+      }
+    `
+  }
+
+  static get translations() {
+    return translations
+  }
+
+  render() {
+    return html`
+      <p>${this._('A card added by the example plugin.')}</p>
+      <md-text-button @click=${this._handleClick}>
+        ${this._('Plugin example')}
+      </md-text-button>
+    `
+  }
+
+  _handleClick() {
+    fireEvent(this, 'nav', {path: 'plugin/example/overview'})
+  }
+}
+
 export async function register(host) {
   window.customElements.define('example-overview', ExampleOverview)
+  window.customElements.define('example-card', ExampleCard)
   await host.ready()
-  host.registerView({name: 'overview', tag: 'example-overview'})
+  host.registerTranslations(translations)
+  host.registerView({
+    name: 'overview',
+    tag: 'example-overview',
+    title: 'Plugin example',
+    icon: mdiPuzzle,
+  })
+  host.registerCard({name: 'card', tag: 'example-card'})
 }

@@ -1,19 +1,29 @@
 import {describe, it, expect, afterEach, vi} from 'vitest'
 import {LitElement} from 'lit'
+import {createHash} from 'node:crypto'
 import {
+  getCards,
+  getPlugins,
   getViews,
   isValidKey,
+  registerCard,
   registerPlugin,
   registerView,
+  setTranslations,
+  translate,
   unregisterPlugin,
 } from '../../src/plugins/registry.js'
 import {createHost, PLUGIN_API_VERSION} from '../../src/plugins/host.js'
 import {
   isLocalUrl,
+  isTrustedMirror,
   loadDevPlugin,
-  loadPlugin,
+  loadMirrorPlugin,
+  loadTreePlugins,
+  sha256Hex,
   validateManifest,
 } from '../../src/plugins/loader.js'
+import {TREE_CONFIG_PLUGINS} from '../../src/api.js'
 import {GrampsjsPluginMixin} from '../../plugins/sdk/index.js'
 
 const KEYS = ['a', 'b', 'broken', 'dev']
@@ -31,10 +41,28 @@ const manifest = (overrides = {}) => ({
   ...overrides,
 })
 
-const deps = ({manifestData = manifest(), module = {}} = {}) => ({
-  fetchManifest: vi.fn(async () => manifestData),
-  importModule: vi.fn(async () => module),
+const CODE = new TextEncoder().encode('export function register() {}')
+const CODE_SHA256 = createHash('sha256').update(CODE).digest('hex')
+const SHA = 'a'.repeat(40)
+const MIRROR = 'https://mirror.example.org'
+
+const entry = (overrides = {}) => ({
+  mirror: MIRROR,
+  id: 'owner/repo',
+  sha: SHA,
+  sha256: CODE_SHA256,
+  ...overrides,
 })
+
+// `module` is what importing the code gives
+const deps = ({manifestData = manifest(), module = {}, code = CODE} = {}) => ({
+  fetchManifest: vi.fn(async () => manifestData),
+  fetchBytes: vi.fn(async () => code.buffer.slice(0)),
+  importModule: vi.fn(async () => module),
+  importBytes: vi.fn(async () => module),
+})
+
+const view = (name, tag, extra = {}) => ({name, tag, title: 'T', ...extra})
 
 describe('plugin keys', () => {
   it.each([
@@ -66,73 +94,130 @@ describe('plugin keys', () => {
 })
 
 describe('plugin registry', () => {
+  it('registers a plugin with its manifest', () => {
+    registerPlugin('a', manifest())
+    expect(getPlugins()).toEqual([{key: 'a', manifest: manifest()}])
+  })
+
   it('registers a view and fires plugins:changed', () => {
     registerPlugin('a')
     const listener = vi.fn()
     window.addEventListener('plugins:changed', listener)
-    registerView('a', {name: 'hello', tag: 'a-hello-view'})
+    registerView('a', view('hello', 'a-hello-view', {icon: 'M0 0'}))
     window.removeEventListener('plugins:changed', listener)
-    expect(getViews()).toEqual([{key: 'a', name: 'hello', tag: 'a-hello-view'}])
+    expect(getViews()).toEqual([
+      {
+        id: 'a/hello',
+        key: 'a',
+        name: 'hello',
+        tag: 'a-hello-view',
+        title: 'T',
+        icon: 'M0 0',
+      },
+    ])
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
   it('rejects a view of a plugin that is not registered', () => {
-    expect(() => registerView('a', {name: 'hello', tag: 'a-hello'})).toThrow(
+    expect(() => registerView('a', view('hello', 'a-hello'))).toThrow(
       /Unknown plugin/
     )
   })
 
   it.each([
-    [{name: 'Hello', tag: 'a-hello'}],
-    [{name: 'hello/x', tag: 'a-hello'}],
-    [{name: '', tag: 'a-hello'}],
-    [{name: 'hello', tag: 'b-hello'}],
-    [{name: 'hello', tag: 'ab-hello'}],
-    [{name: 'hello', tag: 'grampsjs-hello'}],
-    [{name: 'hello', tag: 'A-Hello'}],
-    [{name: 'hello', tag: 'a-hello><script'}],
-    [{name: 'hello'}],
+    [view('Hello', 'a-hello')],
+    [view('hello/x', 'a-hello')],
+    [view('', 'a-hello')],
+    [view('hello', 'b-hello')],
+    [view('hello', 'ab-hello')],
+    [view('hello', 'grampsjs-hello')],
+    [view('hello', 'A-Hello')],
+    [view('hello', 'a-hello><script')],
+    [view('hello', 'a-hello', {title: ''})],
+    [view('hello', 'a-hello', {title: undefined})],
+    [view('hello', 'a-hello', {icon: 5})],
+    [{name: 'hello', title: 'T'}],
     [undefined],
-  ])('rejects the invalid view %j', view => {
+  ])('rejects the invalid view %j', v => {
     registerPlugin('a')
-    expect(() => registerView('a', view)).toThrow()
+    expect(() => registerView('a', v)).toThrow()
     expect(getViews()).toEqual([])
   })
 
   it('lets two plugins use the same view name', () => {
     registerPlugin('a')
     registerPlugin('b')
-    registerView('a', {name: 'hello', tag: 'a-hello'})
-    registerView('b', {name: 'hello', tag: 'b-hello'})
-    expect(getViews().map(v => v.tag)).toEqual(['a-hello', 'b-hello'])
+    registerView('a', view('hello', 'a-hello'))
+    registerView('b', view('hello', 'b-hello'))
+    expect(getViews().map(v => v.id)).toEqual(['a/hello', 'b/hello'])
   })
 
   it('rejects a view name the plugin already uses', () => {
     registerPlugin('a')
-    registerView('a', {name: 'hello', tag: 'a-hello'})
-    expect(() => registerView('a', {name: 'hello', tag: 'a-other'})).toThrow(
+    registerView('a', view('hello', 'a-hello'))
+    expect(() => registerView('a', view('hello', 'a-other'))).toThrow(
       /already registered/
+    )
+  })
+
+  it('registers cards with the same rules as views', () => {
+    registerPlugin('a')
+    registerCard('a', {name: 'stats', tag: 'a-stats'})
+    expect(getCards()).toEqual([
+      {id: 'a/stats', key: 'a', name: 'stats', tag: 'a-stats'},
+    ])
+    expect(() => registerCard('a', {name: 'other', tag: 'b-other'})).toThrow()
+    expect(() => registerCard('a', {name: 'stats', tag: 'a-x'})).toThrow(
+      /already registered/
+    )
+    expect(() => registerCard('b', {name: 'x', tag: 'b-x'})).toThrow(
+      /Unknown plugin/
     )
   })
 
   it('unregisters only the given plugin', () => {
     registerPlugin('a')
     registerPlugin('b')
-    registerView('a', {name: 'one', tag: 'a-one'})
-    registerView('b', {name: 'two', tag: 'b-two'})
-    registerView('a', {name: 'three', tag: 'a-three'})
+    registerView('a', view('one', 'a-one'))
+    registerView('b', view('two', 'b-two'))
+    registerCard('a', {name: 'three', tag: 'a-three'})
+    registerCard('b', {name: 'four', tag: 'b-four'})
     unregisterPlugin('a')
     expect(getViews().map(v => v.name)).toEqual(['two'])
+    expect(getCards().map(c => c.name)).toEqual(['four'])
+    expect(getPlugins().map(p => p.key)).toEqual(['b'])
     expect(() => registerPlugin('a')).not.toThrow()
   })
 })
 
+describe('plugin translations', () => {
+  it("prefers the plugin's strings, then the app's, then the key", () => {
+    registerPlugin('a')
+    setTranslations('a', {de: {Hello: 'Hallo'}})
+    const i18n = {lang: 'de', strings: {Hello: 'App', People: 'Personen'}}
+    expect(translate('a', 'Hello', i18n)).toBe('Hallo')
+    expect(translate('a', 'People', i18n)).toBe('Personen')
+    expect(translate('a', 'Other', i18n)).toBe('Other')
+    expect(translate('a', 'Hello', {lang: 'fr', strings: {}})).toBe('Hello')
+  })
+
+  it('works before translations are registered or i18n is set', () => {
+    registerPlugin('a')
+    expect(translate('a', 'Hello')).toBe('Hello')
+    expect(translate('unknown', '_Hello', {})).toBe('Hello')
+  })
+})
+
 describe('plugin host', () => {
-  it('registers views under its plugin key', () => {
+  it('registers under its plugin key', () => {
     registerPlugin('a')
     const host = createHost('a')
-    host.registerView({name: 'hello', tag: 'a-hello'})
+    host.registerView(view('hello', 'a-hello'))
+    host.registerCard({name: 'card', tag: 'a-card'})
+    host.registerTranslations({de: {T: 'Titel'}})
     expect(getViews()[0].key).toBe('a')
+    expect(getCards()[0].key).toBe('a')
+    expect(translate('a', 'T', {lang: 'de'})).toBe('Titel')
     expect(host.apiVersion).toBe(PLUGIN_API_VERSION)
   })
 
@@ -170,70 +255,199 @@ describe('plugin manifest', () => {
   })
 })
 
-describe('plugin loader', () => {
-  const urls = {url: 'plugin.js', manifestUrl: 'manifest.json'}
+describe('loading from a mirror', () => {
+  it('computes the sha256 of the code', async () => {
+    expect(await sha256Hex(CODE)).toBe(CODE_SHA256)
+  })
 
-  it('registers the plugin under its key and calls register()', async () => {
-    const register = vi.fn(host => {
-      host.registerView({name: 'hello', tag: 'a-hello'})
-    })
+  it('loads <mirror>/<id>/<sha>/ and calls register()', async () => {
+    const register = vi.fn(host => host.registerView(view('hello', 'a-hello')))
     const d = deps({module: {register}})
-    const result = await loadPlugin(urls, d)
+    const result = await loadMirrorPlugin(entry({mirror: `${MIRROR}/`}), d)
     expect(result).toEqual({key: 'a', error: null})
-    expect(d.fetchManifest).toHaveBeenCalledWith('manifest.json')
-    expect(d.importModule).toHaveBeenCalledWith('plugin.js')
+    const base = `${MIRROR}/owner/repo/${SHA}/`
+    expect(d.fetchManifest).toHaveBeenCalledWith(`${base}manifest.json`)
+    expect(d.fetchBytes).toHaveBeenCalledWith(`${base}plugin.js`)
+    expect(new Uint8Array(d.importBytes.mock.calls[0][0])).toEqual(CODE)
     expect(register).toHaveBeenCalledTimes(1)
-    expect(getViews()).toEqual([{key: 'a', name: 'hello', tag: 'a-hello'}])
+    expect(getViews().map(v => v.id)).toEqual(['a/hello'])
+    expect(getPlugins()[0].manifest).toEqual(manifest())
   })
 
-  it('does not import the module when the manifest is invalid', async () => {
+  it('refuses code that does not match the hash', async () => {
+    const d = deps({code: new TextEncoder().encode('alert(1)')})
+    const result = await loadMirrorPlugin(entry(), d)
+    expect(result.error.message).toMatch(/does not match its hash/)
+    expect(d.importBytes).not.toHaveBeenCalled()
+    expect(getPlugins()).toEqual([])
+  })
+
+  it.each([
+    [{id: 'no-slash'}],
+    [{id: 'owner/repo/../x'}],
+    [{sha: 'main'}],
+    [{sha: 'A'.repeat(40)}],
+    [{sha256: 'abc'}],
+    [{sha256: undefined}],
+  ])('refuses the invalid entry %j', async overrides => {
+    const d = deps()
+    const result = await loadMirrorPlugin(entry(overrides), d)
+    expect(result.error.message).toMatch(/Invalid plugin entry/)
+    expect(d.fetchManifest).not.toHaveBeenCalled()
+  })
+
+  it('does not fetch the code when the manifest is invalid', async () => {
     const d = deps({manifestData: manifest({pluginApi: 99})})
-    const result = await loadPlugin(urls, d)
+    const result = await loadMirrorPlugin(entry(), d)
     expect(result.error.message).toMatch(/plugin API/)
-    expect(d.importModule).not.toHaveBeenCalled()
+    expect(d.fetchBytes).not.toHaveBeenCalled()
   })
 
-  it('does not import a second plugin with a loaded key', async () => {
+  it('does not fetch a second plugin with a loaded key', async () => {
     registerPlugin('a')
     const d = deps()
-    const result = await loadPlugin(urls, d)
+    const result = await loadMirrorPlugin(entry(), d)
     expect(result.error.message).toMatch(/already loaded/)
-    expect(d.importModule).not.toHaveBeenCalled()
+    expect(d.fetchBytes).not.toHaveBeenCalled()
     // the plugin that was loaded first keeps its key
     expect(() => registerPlugin('a')).toThrow()
   })
 
-  it('returns the error when the module fails to import', async () => {
+  it('returns the error when the code fails to load', async () => {
     const d = deps()
-    d.importModule.mockRejectedValue(new Error('404'))
-    const result = await loadPlugin(urls, d)
-    expect(result.error.message).toBe('404')
-    expect(() => registerPlugin('a')).not.toThrow()
+    d.fetchBytes.mockRejectedValue(new Error('404'))
+    const result = await loadMirrorPlugin(entry(), d)
+    expect(result).toMatchObject({key: 'a', error: {message: '404'}})
+    expect(getPlugins()).toEqual([])
   })
 
   it('returns an error when there is no register()', async () => {
-    const result = await loadPlugin(urls, deps())
+    const result = await loadMirrorPlugin(entry(), deps())
     expect(result.error.message).toMatch(/register\(\)/)
   })
 
   it('leaves nothing registered when register() throws', async () => {
     registerPlugin('b')
-    registerView('b', {name: 'other', tag: 'b-other'})
-    const result = await loadPlugin(
-      urls,
+    registerView('b', view('other', 'b-other'))
+    const result = await loadMirrorPlugin(
+      entry(),
       deps({
-        manifestData: manifest({key: 'broken'}),
         module: {
           register: async host => {
-            host.registerView({name: 'first', tag: 'broken-first'})
+            host.registerView(view('first', 'a-first'))
+            host.registerCard({name: 'card', tag: 'a-card'})
             throw new Error('boom')
           },
         },
       })
     )
-    expect(result).toMatchObject({key: 'broken', error: {message: 'boom'}})
-    expect(getViews().map(v => v.name)).toEqual(['other'])
+    expect(result).toMatchObject({key: 'a', error: {message: 'boom'}})
+    expect(getViews().map(v => v.id)).toEqual(['b/other'])
+    expect(getCards()).toEqual([])
   })
+})
+
+describe('loading the tree plugins', () => {
+  const config = {pluginsEnabled: true, pluginMirrors: [{url: MIRROR}]}
+  const treeConfig = {[TREE_CONFIG_PLUGINS]: [entry()]}
+  const permissions = {canViewOtherTree: false}
+
+  it.each([
+    [MIRROR, true],
+    [`${MIRROR}/`, true],
+    ['https://other.example.org', false],
+    [`${MIRROR}.evil.example`, false],
+    [undefined, false],
+  ])('isTrustedMirror(%s) is %s', (url, expected) => {
+    expect(isTrustedMirror(url, [{url: `${MIRROR}/`}])).toBe(expected)
+  })
+
+  it('loads the plugins the tree config lists', async () => {
+    const d = deps({module: {register: () => {}}})
+    const results = await loadTreePlugins({treeConfig, permissions, config}, d)
+    expect(results).toEqual([{key: 'a', error: null}])
+  })
+
+  it('loads nothing unless plugins are enabled', async () => {
+    const d = deps()
+    const results = await loadTreePlugins(
+      {treeConfig, permissions, config: {...config, pluginsEnabled: false}},
+      d
+    )
+    expect(results).toEqual([])
+    expect(
+      await loadTreePlugins({treeConfig, permissions, config: {}}, d)
+    ).toEqual([])
+    expect(d.fetchManifest).not.toHaveBeenCalled()
+  })
+
+  it('loads nothing for roles above owner', async () => {
+    const d = deps()
+    const results = await loadTreePlugins(
+      {treeConfig, permissions: {canViewOtherTree: true}, config},
+      d
+    )
+    expect(results).toEqual([])
+    expect(d.fetchManifest).not.toHaveBeenCalled()
+  })
+
+  it('refuses entries from mirrors that are not trusted', async () => {
+    const d = deps()
+    const results = await loadTreePlugins(
+      {
+        treeConfig: {
+          [TREE_CONFIG_PLUGINS]: [entry({mirror: 'https://evil.example'})],
+        },
+        permissions,
+        config,
+      },
+      d
+    )
+    expect(results[0].error.message).toMatch(/not from a trusted mirror/)
+    expect(d.fetchManifest).not.toHaveBeenCalled()
+  })
+
+  it('trusts the official mirror when none are configured', async () => {
+    const d = deps({module: {register: () => {}}})
+    const results = await loadTreePlugins(
+      {
+        treeConfig: {
+          [TREE_CONFIG_PLUGINS]: [
+            entry({mirror: 'https://plugins.grampsweb.org'}),
+          ],
+        },
+        permissions,
+        config: {pluginsEnabled: true},
+      },
+      d
+    )
+    expect(results).toEqual([{key: 'a', error: null}])
+  })
+
+  it('rejects the later of two plugins with the same key', async () => {
+    const d = deps({module: {register: () => {}}})
+    const results = await loadTreePlugins(
+      {
+        treeConfig: {
+          [TREE_CONFIG_PLUGINS]: [entry(), entry({id: 'other/repo'})],
+        },
+        permissions,
+        config,
+      },
+      d
+    )
+    expect(results[0]).toEqual({key: 'a', error: null})
+    expect(results[1].error.message).toMatch(/already loaded/)
+  })
+
+  it.each([[{}], [{[TREE_CONFIG_PLUGINS]: 'x'}], [undefined]])(
+    'loads nothing for the tree config %j',
+    async tc => {
+      expect(
+        await loadTreePlugins({treeConfig: tc, permissions, config}, deps())
+      ).toEqual([])
+    }
+  )
 })
 
 describe('developer mode', () => {
@@ -267,12 +481,10 @@ describe('developer mode', () => {
     expect(d.fetchManifest).not.toHaveBeenCalled()
   })
 
-  it('loads the manifest next to the plugin URL', async () => {
+  it('imports the URL directly, with the manifest next to it', async () => {
     const d = deps({
       manifestData: manifest({key: 'dev'}),
-      module: {
-        register: host => host.registerView({name: 'hello', tag: 'dev-hello'}),
-      },
+      module: {register: host => host.registerView(view('hello', 'dev-hello'))},
     })
     const result = await loadDevPlugin(
       {pluginDevUrl: 'http://localhost:8002/dist/plugin.js'},
@@ -285,6 +497,7 @@ describe('developer mode', () => {
     expect(d.importModule).toHaveBeenCalledWith(
       'http://localhost:8002/dist/plugin.js'
     )
+    expect(d.fetchBytes).not.toHaveBeenCalled()
   })
 })
 

@@ -12,7 +12,7 @@ import '@material/web/dialog/dialog.js'
 import '@material/web/progress/circular-progress.js'
 import '../components/GrampsjsIcon.js'
 
-import {registerView} from './registry.js'
+import {registerCard, registerView, setTranslations} from './registry.js'
 
 export const PLUGIN_API_VERSION = 1
 
@@ -34,6 +34,9 @@ export function createHost(key) {
   return Object.freeze({
     apiVersion: PLUGIN_API_VERSION,
     registerView: view => registerView(key, view),
+    registerCard: card => registerCard(key, card),
+    // {<lang>: {<string>: <translation>}}, used for the plugin's view titles
+    registerTranslations: translations => setTranslations(key, translations),
     ready: async () => {
       await Promise.all(
         PLUGIN_ELEMENTS.map(tag => window.customElements.whenDefined(tag))

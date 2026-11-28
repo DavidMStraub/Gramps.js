@@ -40,6 +40,7 @@ import '../views/GrampsjsViewMedia.js'
 import '../views/GrampsjsViewSearch.js'
 import '../views/GrampsjsViewSettingsUser.js'
 import '../views/GrampsjsViewSysinfo.js'
+import '../views/GrampsjsViewSettingsPlugins.js'
 import '../views/GrampsjsViewAdminSettings.js'
 import '../views/GrampsjsViewUserManagement.js'
 import '../views/GrampsjsViewRecent.js'
@@ -369,6 +370,12 @@ class GrampsjsPages extends GrampsjsAppStateMixin(LitElement) {
             ></grampsjs-view-user-management>
           `
         : ''}
+      <grampsjs-view-settings-plugins
+        class="page"
+        ?active=${this.appState.path.page === 'settings' &&
+        this.appState.path.pageId === 'plugins'}
+        .appState="${this.appState}"
+      ></grampsjs-view-settings-plugins>
       <grampsjs-view-sysinfo
         class="page"
         ?active=${this.appState.path.page === 'settings' &&

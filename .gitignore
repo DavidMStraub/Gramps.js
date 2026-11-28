@@ -23,4 +23,5 @@
 /_site/
 /dist/
 /plugins/*/dist/
+/plugins/mirror/out/
 /out-tsc/

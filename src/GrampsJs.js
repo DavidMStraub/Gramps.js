@@ -70,7 +70,7 @@ import '@material/web/dialog/dialog.js'
 import {sharedStyles} from './SharedStyles.js'
 import {applyScheme, DEFAULT_PRIMARY, DEFAULT_SECONDARY} from './theme.js'
 import {handleOIDCCallback, handleOIDCComplete} from './oidc.js'
-import {loadDevPlugin} from './plugins/loader.js'
+import {loadDevPlugin, loadTreePlugins} from './plugins/loader.js'
 
 const MINIMUM_API_VERSION = '3.17.0'
 
@@ -908,7 +908,6 @@ export class GrampsJs extends LitElement {
     this.progress = false
     this.setPermissions()
     this._loadTreeConfig()
-    this._loadPlugins()
     this.appState.loadActiveTasks()
     // The history endpoints require ViewPrivate.
     if (this.appState.permissions.canViewPrivate) {
@@ -922,16 +921,23 @@ export class GrampsJs extends LitElement {
     })
   }
 
-  // Runs once per page load; a plugin's elements cannot be defined twice
+  // Runs once per page load, after the tree config is loaded; a plugin's
+  // elements cannot be defined twice
   async _loadPlugins() {
     if (this._pluginsLoading) {
       return
     }
     this._pluginsLoading = true
-    const result = await loadDevPlugin()
-    if (result?.error) {
-      this._showError(`Plugin: ${result.error.message}`)
-    }
+    const results = [
+      await loadDevPlugin(),
+      ...(await loadTreePlugins({
+        treeConfig: getTreeConfig(),
+        permissions: this.appState.permissions,
+      })),
+    ]
+    results
+      .filter(result => result?.error)
+      .forEach(result => this._showError(`Plugin: ${result.error.message}`))
   }
 
   _loadTreeConfig() {
@@ -939,6 +945,7 @@ export class GrampsJs extends LitElement {
       if ('data' in data) {
         this.appState.cacheTreeConfig(data.data)
       }
+      this._loadPlugins()
     })
   }
 
