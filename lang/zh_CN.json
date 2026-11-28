@@ -200,5 +200,6 @@
     "Add new DNA match": "添加新的DNA匹配",
     "Paste the raw data in the field above to see the preview.": "粘贴原始数据到上面并预览。",
     "Number of SNPs": "SPN位点总数（衡量遗传变异丰富程度）",
-    "Select theme": "选择主题"
+    "Select theme": "选择主题",
+    "Merge": "合并"
 }
