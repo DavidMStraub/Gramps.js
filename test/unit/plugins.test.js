@@ -16,14 +16,15 @@ import {
 import {createHost, PLUGIN_API_VERSION} from '../../src/plugins/host.js'
 import {
   isLocalUrl,
-  isTrustedMirror,
   loadDevPlugin,
+  loadInstalledPlugin,
   loadMirrorPlugin,
   loadTreePlugins,
   sha256Hex,
   validateManifest,
 } from '../../src/plugins/loader.js'
 import {TREE_CONFIG_PLUGINS} from '../../src/api.js'
+import {isTrustedMirror} from '../../src/plugins/install.js'
 import {GrampsjsPluginMixin} from '../../plugins/sdk/index.js'
 
 const KEYS = ['a', 'b', 'broken', 'dev']
@@ -296,6 +297,14 @@ describe('loading from a mirror', () => {
     expect(d.fetchManifest).not.toHaveBeenCalled()
   })
 
+  it('refuses a manifest whose key differs from the installed one', async () => {
+    const d = deps()
+    const result = await loadMirrorPlugin(entry({key: 'b'}), d)
+    expect(result.error.message).toMatch(/installed as "b"/)
+    expect(d.fetchBytes).not.toHaveBeenCalled()
+    expect(getPlugins()).toEqual([])
+  })
+
   it('does not fetch the code when the manifest is invalid', async () => {
     const d = deps({manifestData: manifest({pluginApi: 99})})
     const result = await loadMirrorPlugin(entry(), d)
@@ -351,6 +360,7 @@ describe('loading the tree plugins', () => {
   const config = {pluginsEnabled: true, pluginMirrors: [{url: MIRROR}]}
   const treeConfig = {[TREE_CONFIG_PLUGINS]: [entry()]}
   const permissions = {canViewOtherTree: false}
+  const consent = {'owner/repo': SHA, 'other/repo': SHA}
 
   it.each([
     [MIRROR, true],
@@ -364,19 +374,27 @@ describe('loading the tree plugins', () => {
 
   it('loads the plugins the tree config lists', async () => {
     const d = deps({module: {register: () => {}}})
-    const results = await loadTreePlugins({treeConfig, permissions, config}, d)
+    const results = await loadTreePlugins(
+      {treeConfig, permissions, consent, config},
+      d
+    )
     expect(results).toEqual([{key: 'a', error: null}])
   })
 
   it('loads nothing unless plugins are enabled', async () => {
     const d = deps()
     const results = await loadTreePlugins(
-      {treeConfig, permissions, config: {...config, pluginsEnabled: false}},
+      {
+        treeConfig,
+        permissions,
+        consent,
+        config: {...config, pluginsEnabled: false},
+      },
       d
     )
     expect(results).toEqual([])
     expect(
-      await loadTreePlugins({treeConfig, permissions, config: {}}, d)
+      await loadTreePlugins({treeConfig, permissions, consent, config: {}}, d)
     ).toEqual([])
     expect(d.fetchManifest).not.toHaveBeenCalled()
   })
@@ -384,7 +402,7 @@ describe('loading the tree plugins', () => {
   it('loads nothing for roles above owner', async () => {
     const d = deps()
     const results = await loadTreePlugins(
-      {treeConfig, permissions: {canViewOtherTree: true}, config},
+      {treeConfig, permissions: {canViewOtherTree: true}, consent, config},
       d
     )
     expect(results).toEqual([])
@@ -399,6 +417,7 @@ describe('loading the tree plugins', () => {
           [TREE_CONFIG_PLUGINS]: [entry({mirror: 'https://evil.example'})],
         },
         permissions,
+        consent,
         config,
       },
       d
@@ -417,6 +436,7 @@ describe('loading the tree plugins', () => {
           ],
         },
         permissions,
+        consent,
         config: {pluginsEnabled: true},
       },
       d
@@ -432,6 +452,7 @@ describe('loading the tree plugins', () => {
           [TREE_CONFIG_PLUGINS]: [entry(), entry({id: 'other/repo'})],
         },
         permissions,
+        consent,
         config,
       },
       d
@@ -440,11 +461,61 @@ describe('loading the tree plugins', () => {
     expect(results[1].error.message).toMatch(/already loaded/)
   })
 
+  it('loads only the plugins the user consented to', async () => {
+    const d = deps({module: {register: () => {}}})
+    const results = await loadTreePlugins(
+      {
+        treeConfig: {
+          [TREE_CONFIG_PLUGINS]: [
+            entry(),
+            entry({id: 'other/repo', sha: 'b'.repeat(40)}),
+            entry({id: 'third/repo'}),
+          ],
+        },
+        permissions,
+        consent,
+        config,
+      },
+      d
+    )
+    // other/repo has consent for another version, third/repo none
+    expect(results).toEqual([{key: 'a', error: null}])
+    expect(d.fetchManifest).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses to load a single plugin from an untrusted mirror', async () => {
+    const d = deps()
+    const result = await loadInstalledPlugin(
+      entry({mirror: 'https://evil.example'}),
+      config,
+      d
+    )
+    expect(result.error.message).toMatch(/not from a trusted mirror/)
+    expect(d.fetchManifest).not.toHaveBeenCalled()
+    const ok = await loadInstalledPlugin(
+      entry(),
+      config,
+      deps({module: {register: () => {}}})
+    )
+    expect(ok).toEqual({key: 'a', error: null})
+  })
+
+  it('loads nothing without consent', async () => {
+    const d = deps()
+    expect(await loadTreePlugins({treeConfig, permissions, config}, d)).toEqual(
+      []
+    )
+    expect(d.fetchManifest).not.toHaveBeenCalled()
+  })
+
   it.each([[{}], [{[TREE_CONFIG_PLUGINS]: 'x'}], [undefined]])(
     'loads nothing for the tree config %j',
     async tc => {
       expect(
-        await loadTreePlugins({treeConfig: tc, permissions, config}, deps())
+        await loadTreePlugins(
+          {treeConfig: tc, permissions, consent, config},
+          deps()
+        )
       ).toEqual([])
     }
   )
