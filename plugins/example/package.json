@@ -1,0 +1,10 @@
+{
+  "name": "gramps-web-plugin-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "rollup -c",
+    "serve": "node serve.mjs",
+    "dev": "node serve.mjs & rollup -c -w"
+  }
+}

@@ -22,4 +22,5 @@
 # build
 /_site/
 /dist/
+/plugins/*/dist/
 /out-tsc/

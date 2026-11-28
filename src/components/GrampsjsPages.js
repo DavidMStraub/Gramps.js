@@ -3,8 +3,10 @@ The dropdown menu for adding objects in the top app bar
 */
 
 import {html, css, LitElement} from 'lit'
+import {html as staticHtml, unsafeStatic} from 'lit/static-html.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
+import {getViews} from '../plugins/registry.js'
 
 import '../views/GrampsjsViewPeople.js'
 import '../views/GrampsjsViewFamilies.js'
@@ -93,6 +95,33 @@ class GrampsjsPages extends GrampsjsAppStateMixin(LitElement) {
     this.homePersonDetails = {}
     this.homePersonMissing = false
     this.dbInfo = {}
+    this._handlePluginsChanged = () => this.requestUpdate()
+  }
+
+  connectedCallback() {
+    super.connectedCallback()
+    window.addEventListener('plugins:changed', this._handlePluginsChanged)
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('plugins:changed', this._handlePluginsChanged)
+    super.disconnectedCallback()
+  }
+
+  // The registry only accepts valid custom element names, so the tag is
+  // safe to put into the template
+  _renderPluginViews() {
+    const {page, pageId} = this.appState.path
+    return getViews().map(view => {
+      const tag = unsafeStatic(view.tag)
+      return staticHtml`
+        <${tag}
+          class="page"
+          ?active=${page === 'plugin' && pageId === view.name}
+          .appState="${this.appState}"
+        ></${tag}>
+      `
+    })
   }
 
   render() {
@@ -432,6 +461,7 @@ class GrampsjsPages extends GrampsjsAppStateMixin(LitElement) {
         ?active=${this.appState.path.page === 'timeline'}
         .appState="${this.appState}"
       ></grampsjs-view-timeline>
+      ${this._renderPluginViews()}
     `
   }
 }
