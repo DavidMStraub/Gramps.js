@@ -163,6 +163,7 @@ export const SETTINGS_TABS = {
   user: 'User settings',
   administration: 'Administration',
   users: 'Manage users',
+  plugins: 'Addons',
   info: 'System Information',
 }
 

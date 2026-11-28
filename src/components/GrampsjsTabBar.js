@@ -6,6 +6,7 @@ import '@material/web/tabs/primary-tab'
 import {fireEvent} from '../util.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
+import {getPlugins} from '../plugins/registry.js'
 
 const tabs = {
   people: 'People',
@@ -20,11 +21,27 @@ const tabs = {
     user: 'User settings',
     administration: 'Administration',
     users: 'Manage users',
+    plugins: 'Addons',
     info: 'System Information',
   },
 }
 
 class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
+  constructor() {
+    super()
+    this._handlePluginsChanged = () => this.requestUpdate()
+  }
+
+  connectedCallback() {
+    super.connectedCallback()
+    window.addEventListener('plugins:changed', this._handlePluginsChanged)
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('plugins:changed', this._handlePluginsChanged)
+    super.disconnectedCallback()
+  }
+
   static get styles() {
     return [
       sharedStyles,
@@ -91,6 +108,8 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
         return this.appState.permissions.canManageUsers
       case 'users':
         return this.appState.permissions.canManageUsers
+      case 'plugins':
+        return getPlugins().length > 0
       case 'user':
         return true
       case 'info':

@@ -108,6 +108,7 @@ export const grampsStrings = [
   'Add an existing repository',
   'Add existing child to family',
   'Add',
+  'Addons',
   'Added',
   'Address Note',
   'Address',

@@ -30,6 +30,7 @@ import './GrampsjsSearchBox.js'
 import {fireEvent} from '../util.js'
 import {getTreeName} from '../api.js'
 import {pageTitleParts, pageTitleDetail} from '../routing.js'
+import {getViews, translate} from '../plugins/registry.js'
 import {sharedStyles, appBarIconButtonStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
@@ -357,9 +358,22 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
   // collapsed, the tree's name comes
   // first, since the drawer then does not show it. Small screens have room
   // for the last part only.
+  // A plugin view is titled by its plugin, already translated
+  _pluginTitleParts({pageId, pageId2}) {
+    const view = getViews().find(v => v.key === pageId && v.name === pageId2)
+    if (!view) {
+      return []
+    }
+    const title = translate(view.key, view.title, this.appState.i18n)
+    return [{title, literal: true}]
+  }
+
   _renderPageTitle() {
     const {path} = this.appState
-    const allParts = pageTitleParts(path, pageTitleDetail(path, this.pageTitle))
+    const allParts =
+      path.page === 'plugin'
+        ? this._pluginTitleParts(path)
+        : pageTitleParts(path, pageTitleDetail(path, this.pageTitle))
     const parts = this._small ? allParts.slice(-1) : allParts
     const treeName = this.showTreeName ? getTreeName(this.appState) : ''
     return html`
@@ -631,11 +645,13 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
     window.addEventListener('edit-mode:on', this._enableEditMode)
     window.addEventListener('edit-mode:off', this._disableEditMode)
     window.addEventListener('edit-mode:close-request', this._handleCloseRequest)
+    window.addEventListener('plugins:changed', this._handlePluginsChanged)
   }
 
   disconnectedCallback() {
     super.disconnectedCallback()
     window.removeEventListener('scroll', this._handleScroll)
+    window.removeEventListener('plugins:changed', this._handlePluginsChanged)
     window.removeEventListener('search:focus', this._focusSearch)
     window.removeEventListener('edit-mode:on', this._enableEditMode)
     window.removeEventListener('edit-mode:off', this._disableEditMode)

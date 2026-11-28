@@ -38,7 +38,11 @@ afterEach(() => {
 describe('plugin views in GrampsjsPages', () => {
   it('renders a registered view with appState, active on its route', async () => {
     registerPlugin('plugin')
-    registerView('plugin', {name: 'hello', tag: 'plugin-pages-test-view'})
+    registerView('plugin', {
+      name: 'hello',
+      tag: 'plugin-pages-test-view',
+      title: 'T',
+    })
     const pages = await renderPages({
       page: 'plugin',
       pageId: 'plugin',
@@ -53,7 +57,11 @@ describe('plugin views in GrampsjsPages', () => {
 
   it('renders the view inactive on other routes', async () => {
     registerPlugin('plugin')
-    registerView('plugin', {name: 'hello', tag: 'plugin-pages-test-view'})
+    registerView('plugin', {
+      name: 'hello',
+      tag: 'plugin-pages-test-view',
+      title: 'T',
+    })
     const pages = await renderPages({
       page: 'plugin',
       pageId: 'plugin',
@@ -65,7 +73,11 @@ describe('plugin views in GrampsjsPages', () => {
 
   it("renders the view inactive on another plugin's route", async () => {
     registerPlugin('plugin')
-    registerView('plugin', {name: 'hello', tag: 'plugin-pages-test-view'})
+    registerView('plugin', {
+      name: 'hello',
+      tag: 'plugin-pages-test-view',
+      title: 'T',
+    })
     const pages = await renderPages({
       page: 'plugin',
       pageId: 'other',
@@ -83,7 +95,11 @@ describe('plugin views in GrampsjsPages', () => {
     })
     expect(pages.shadowRoot.querySelector('plugin-pages-test-view')).toBeNull()
     registerPlugin('plugin')
-    registerView('plugin', {name: 'hello', tag: 'plugin-pages-test-view'})
+    registerView('plugin', {
+      name: 'hello',
+      tag: 'plugin-pages-test-view',
+      title: 'T',
+    })
     await pages.updateComplete
     const view = pages.shadowRoot.querySelector('plugin-pages-test-view')
     expect(view.active).toBe(true)
