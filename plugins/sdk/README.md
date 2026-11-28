@@ -1,5 +1,8 @@
 # Gramps Web plugin SDK
 
+> **Experimental.** No released version of Gramps Web loads plugins yet,
+> and the plugin API can still change before version 1.0 of this package.
+
 A Gramps Web plugin adds views and dashboard cards to Gramps Web. It runs in
 the user's browser with the user's permissions, so it can read and change
 whatever they can.
