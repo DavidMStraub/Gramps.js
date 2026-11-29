@@ -3,9 +3,9 @@
 > **Experimental.** No released version of Gramps Web loads plugins yet,
 > and how plugins are built and published can still change.
 
-The official mirror of Gramps Web plugins, served at
-`https://plugins.grampsweb.org`, and the workflows that build it, which
-anyone can use for a mirror of their own or for their plugin's CI.
+This is where Gramps Web plugins are published. Add your plugin's
+repository to `plugins.yaml`, and each of its releases becomes available to
+install in Gramps Web.
 
 ## Publishing a plugin
 
