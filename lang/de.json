@@ -553,5 +553,8 @@
     "These changes can no longer be applied.": "Diese Änderungen können nicht mehr übernommen werden.",
     "Attach images": "Bilder anhängen",
     "Media files are imported separately, under %s.": "Mediendateien werden separat unter %s importiert.",
-    "Cover image": "Titelbild"
+    "Cover image": "Titelbild",
+    "Merge into…": "Zusammenführen in…",
+    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Der Benutzer „%s“ wird gelöscht. Die mit ihm verknüpften Anmeldemethoden, Zugriffstoken und Bearbeitungsverläufe werden auf den ausgewählten Benutzer übertragen, der seinen eigenen Kalenderlink behält, sofern vorhanden.",
+    "Users merged": "Benutzer zusammengeführt"
 }
