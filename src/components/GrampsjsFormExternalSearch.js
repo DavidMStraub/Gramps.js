@@ -106,6 +106,17 @@ const EXTERNAL_SEARCH_WEBSITES = [
     params:
       '?firstname={{name_given}}&middlename={{name_middle}}&lastname={{name_surname}}&birthyear={{birth_year}}&birthyearfilter=&deathyear={{death_year}}&deathyearfilter=',
   },
+  {
+    key: 'genealogieonlinenl',
+    value: 'GenealogieOnline.nl',
+    websiteCriteria: {
+      reqRegistration: false,
+      reqSubscription: false,
+    },
+    baseUrl: 'https://www.genealogieonline.nl/zoeken/index.php',
+    params:
+      '?vn={{name_given}}&q={{name_surname}}&gv={{birth_year}}&gt={{birth_year}}&ov={{death_year}}&ot={{death_year}}&pn={{place_name}}',
+  },
 ]
 
 class GrampsjsFormExternalSearch extends GrampsjsObjectForm {
