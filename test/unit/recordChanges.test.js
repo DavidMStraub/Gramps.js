@@ -115,17 +115,47 @@ describe('the record changes', () => {
     expect(list._objects.P1.gramps_id).toBe('I0001')
   })
 
-  it('fetches added records only once the changes are applied', async () => {
-    const apiGet = vi.fn().mockResolvedValue({data: []})
-    const list = makeList(apiGet)
-    const changes = [{type: 'add', objClass: 'note', handle: 'N1', rows: []}]
-
-    await list._fetchRecords(changes)
-    expect(apiGet).not.toHaveBeenCalled()
-    list.applied = true
-    await list._fetchRecords(changes)
-    expect(apiGet).toHaveBeenCalledWith(
-      '/api/notes/?handles=N1&profile=self&locale=en'
+  it('links an added record once the changes are applied', async () => {
+    const note = {
+      _class: 'Note',
+      handle: 'N1',
+      gramps_id: 'N0001',
+      text: {string: 'New'},
+    }
+    const apiGet = vi.fn(async url =>
+      url.startsWith('/api/notes/')
+        ? {data: [note]}
+        : {data: [{...person('P1', 'Charles', 'Windsor'), gramps_id: 'I0001'}]}
     )
+    const list = makeList(apiGet, [
+      {type: 'add', _class: 'Note', handle: 'N1', old: null, new: note},
+      {
+        type: 'update',
+        _class: 'Person',
+        handle: 'P1',
+        old: {...person('P1', 'Charles', 'Windsor'), note_list: []},
+        new: {...person('P1', 'Charles', 'Windsor'), note_list: ['N1']},
+      },
+    ])
+    const noteLink = () =>
+      list.shadowRoot.querySelector('a[href="/note/N0001"]')
+    document.body.append(list)
+    try {
+      await list.updateComplete
+      expect(apiGet).toHaveBeenCalledTimes(1)
+      expect(apiGet).not.toHaveBeenCalledWith(
+        expect.stringContaining('/api/notes/')
+      )
+      expect(noteLink()).toBeNull()
+
+      list.applied = true
+      await vi.waitFor(() => expect(noteLink()).not.toBeNull())
+      expect(apiGet).toHaveBeenCalledTimes(2)
+      expect(apiGet).toHaveBeenLastCalledWith(
+        '/api/notes/?handles=N1&profile=self&locale=en'
+      )
+    } finally {
+      list.remove()
+    }
   })
 })

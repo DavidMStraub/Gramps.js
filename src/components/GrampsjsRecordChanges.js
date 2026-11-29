@@ -317,7 +317,7 @@ class GrampsjsRecordChanges extends GrampsjsAppStateMixin(LitElement) {
   }
 
   updated(changed) {
-    if (changed.has('changes')) {
+    if (changed.has('changes') || changed.has('applied')) {
       this._fetchRecords(this.changes ?? [])
     }
   }
