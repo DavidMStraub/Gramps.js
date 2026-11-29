@@ -551,5 +551,8 @@
     "These changes can no longer be applied.": "Tyto změny již nelze aplikovat.",
     "Attach images": "Připojit obrázky",
     "Media files are imported separately, under %s.": "Mediální soubory se importují samostatně pod %s.",
-    "Cover image": "Titulní obrázek"
+    "Cover image": "Titulní obrázek",
+    "Merge into…": "Sloučit do…",
+    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Uživatel „%s“ bude smazán. Jejich propojené metody přihlášení, přístupové tokeny a historie úprav se přesunou k vybranému uživateli, který si ponechá jejich vlastní odkaz na kalendář, pokud ho mají.",
+    "Users merged": "Uživatelé byli sloučeni"
 }
