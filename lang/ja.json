@@ -551,5 +551,8 @@
     "These changes can no longer be applied.": "これらの変更は、もはや適用できません。",
     "Attach images": "画像を添付する",
     "Media files are imported separately, under %s.": "メディアファイルは、%s の下に個別にインポートされます。",
-    "Cover image": "カバー画像"
+    "Cover image": "カバー画像",
+    "Merge into…": "統合先…",
+    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "ユーザー「%s」は削除されます。そのユーザーに関連付けられたサインイン方法、アクセストークン、編集履歴は、選択されたユーザーに引き継がれます。なお、選択されたユーザーがすでにカレンダーリンクを持っている場合は、そのリンクはそのまま維持されます。",
+    "Users merged": "ユーザーが統合されました"
 }
