@@ -132,11 +132,18 @@ export function readListing(listing) {
 //   releases(repo)     -> [{tag_name, draft, prerelease, body, published_at}]
 //   commit(repo, tag)  -> the commit SHA the tag points to
 // Returns {builds: [{repo, repoId, tag, sha, notes, date}], errors}; a
-// repository with a problem is skipped and reported.
+// repository with a problem is skipped and reported. With `requireRelease`,
+// as for a pull request adding a plugin, a listed repository without any
+// version to publish is reported too.
 export async function planReleases(
   listing,
   index,
-  {github, allowPrereleases = false, maxBuilds = MAX_BUILDS}
+  {
+    github,
+    allowPrereleases = false,
+    maxBuilds = MAX_BUILDS,
+    requireRelease = false,
+  }
 ) {
   const repos = readListing(listing)
   const builds = []
@@ -187,6 +194,13 @@ export async function planReleases(
             date: release.published_at,
           })
         }
+      }
+      if (
+        requireRelease &&
+        !known?.versions?.length &&
+        !builds.some(item => item.repo === repo)
+      ) {
+        throw new Error('has no release to publish')
       }
     } catch (error) {
       errors.push(`${repo} ${error.message}`)
