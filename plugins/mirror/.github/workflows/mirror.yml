@@ -1,13 +1,19 @@
-# Builds this repository's mirror from plugins.yaml, with the workflow and
-# scripts of the same commit. Set the repository variable MIRROR_CNAME to
-# the mirror's custom domain; copies for testing leave it unset.
+# Publishes the releases of the plugins in plugins.yaml, with the workflow
+# and scripts of the same commit. Runs hourly to pick up new releases. Set
+# the repository variable MIRROR_CNAME to the mirror's custom domain; copies
+# for testing leave it unset.
 name: Mirror
 
 on:
   push:
     branches: [main]
     paths: [plugins.yaml]
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: mirror
 
 jobs:
   mirror:
@@ -15,7 +21,6 @@ jobs:
     permissions:
       contents: write
     with:
-      allow-refs: false
       cname: ${{ vars.MIRROR_CNAME }}
       tools-repository: ${{ github.repository }}
       tools-ref: ${{ github.sha }}

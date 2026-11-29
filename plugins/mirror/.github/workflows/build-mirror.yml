@@ -1,8 +1,9 @@
-# Builds a Gramps Web plugin mirror from the caller's listing and publishes
-# it to the caller's gh-pages branch.
+# Builds a Gramps Web plugin mirror: every GitHub release of the plugins the
+# caller's listing names, published to the caller's gh-pages branch.
 #
-# Plugin code only runs in the build job, which has no token permissions and
-# no secrets. The publish job, which can push, only reads what was built.
+# Plugin code only runs in the build job, inside a throwaway container,
+# without token permissions or secrets. The publish job, which can push,
+# only reads what was built.
 name: Build plugin mirror
 
 on:
@@ -12,8 +13,12 @@ on:
         description: Path of the listing in the caller's repository
         type: string
         default: plugins.yaml
-      allow-refs:
-        description: Accept {repo, ref} entries, resolved to a commit each run
+      allow-prereleases:
+        description: Also publish releases marked as pre-releases
+        type: boolean
+        default: false
+      dry-run:
+        description: Build and check the new releases without publishing them, e.g. for pull requests
         type: boolean
         default: false
       cname:
@@ -37,27 +42,42 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ inputs.tools-repository }}
           ref: ${{ inputs.tools-ref }}
           path: .mirror-tools
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci --prefix .mirror-tools
+      - name: Read the published index
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/contents/index.json?ref=gh-pages" \
+            -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/index.json" \
+            || rm -f "$RUNNER_TEMP/index.json"
       - id: plan
         env:
           LISTING: ${{ inputs.listing }}
-          ALLOW_REFS: ${{ inputs.allow-refs && '--allow-refs' || '' }}
+          PRERELEASES: ${{ inputs.allow-prereleases && '--allow-prereleases' || '' }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          yq -o=json '.' "$LISTING" > "$RUNNER_TEMP/listing.json"
-          matrix=$(node .mirror-tools/plan.mjs "$RUNNER_TEMP/listing.json" $ALLOW_REFS)
+          mkdir "$RUNNER_TEMP/plan"
+          yq -o=json '.' "$LISTING" > "$RUNNER_TEMP/plan/listing.json"
+          matrix=$(node .mirror-tools/plan.mjs "$RUNNER_TEMP/plan/listing.json" \
+            "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/plan/plan.json" $PRERELEASES)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mirror-plan
+          path: ${{ runner.temp }}/plan/
+          retention-days: 1
 
   build:
     needs: plan
@@ -69,7 +89,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ matrix.repo }}
           ref: ${{ matrix.sha }}
@@ -90,7 +110,7 @@ jobs:
           done
           mkdir "$RUNNER_TEMP/plugin"
           cp dist/plugin.js manifest.json "$RUNNER_TEMP/plugin/"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: plugin-${{ matrix.index }}
           path: ${{ runner.temp }}/plugin/
@@ -98,7 +118,7 @@ jobs:
 
   publish:
     needs: [plan, build]
-    # publish what built, also when some plugins failed
+    # publish what built, also when some releases failed
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
@@ -106,13 +126,13 @@ jobs:
     concurrency:
       group: plugin-mirror-publish-${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: ${{ inputs.tools-repository }}
           ref: ${{ inputs.tools-ref }}
           path: .mirror-tools
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci --prefix .mirror-tools
@@ -128,23 +148,28 @@ jobs:
             git -C site checkout --orphan gh-pages
             git -C site remote add origin "$url"
           fi
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
+        with:
+          name: mirror-plan
+          path: plan
+      - uses: actions/download-artifact@v8
+        # without new releases there is nothing built
+        if: ${{ needs.build.result != 'skipped' }}
         with:
           pattern: plugin-*
           path: artifacts
       - name: Publish
         id: publish
         env:
-          MATRIX: ${{ needs.plan.outputs.matrix }}
           CNAME: ${{ inputs.cname }}
         run: |
-          printf '%s' "$MATRIX" > "$RUNNER_TEMP/matrix.json"
           status=0
-          node .mirror-tools/publish-all.mjs site artifacts "$RUNNER_TEMP/matrix.json" || status=$?
+          node .mirror-tools/publish-all.mjs site artifacts plan/plan.json plan/listing.json || status=$?
           touch site/.nojekyll
           if [ -n "$CNAME" ]; then printf '%s\n' "$CNAME" > site/CNAME; fi
           echo "status=$status" >> "$GITHUB_OUTPUT"
       - name: Push the site
+        if: ${{ !inputs.dry-run }}
         run: |
           cd site
           git config user.name "github-actions[bot]"
@@ -156,6 +181,6 @@ jobs:
             git commit -m "Publish plugins"
             git push origin gh-pages
           fi
-      - name: Report plugins that were left out
+      - name: Report releases that were left out
         if: ${{ steps.publish.outputs.status != '0' }}
         run: exit 1

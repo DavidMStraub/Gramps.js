@@ -23,10 +23,12 @@ import {
   hasConsent,
   installPatch,
   mirrorName,
+  newerReleases,
   removePatch,
   setConsent,
 } from '../plugins/install.js'
 import {fireEvent} from '../util.js'
+import {renderMarkdown} from '../markdown.js'
 
 export class GrampsjsViewSettingsPlugins extends GrampsjsView {
   static get styles() {
@@ -87,6 +89,29 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
           display: flex;
           gap: 8px;
           margin-top: 4px;
+        }
+
+        .release-notes {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          margin-top: 8px;
+          padding: 16px;
+          border-radius: 12px;
+          background-color: var(--md-sys-color-surface-container);
+          max-height: 20em;
+          overflow-y: auto;
+        }
+
+        .release h5 {
+          font-size: 0.9em;
+          font-weight: 500;
+          margin: 0 0 4px;
+        }
+
+        .release p,
+        .release ul {
+          margin: 0 0 8px;
         }
 
         .views {
@@ -271,9 +296,33 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
                   >${this._('Remove')}</md-text-button
                 >
               </div>
+              ${update ? this._renderReleaseNotes(update, entry) : ''}
             `
           : ''}
         ${loaded ? this._renderViews(entry.key) : ''}
+      </div>
+    `
+  }
+
+  // The notes of the releases since the installed version, newest first
+  // eslint-disable-next-line class-methods-use-this
+  _renderReleaseNotes(update, installed) {
+    const releases = newerReleases(update, installed).filter(release =>
+      release.notes.trim()
+    )
+    if (releases.length === 0) {
+      return ''
+    }
+    return html`
+      <div class="release-notes">
+        ${releases.map(
+          release => html`
+            <div class="release">
+              <h5>${release.version}</h5>
+              ${renderMarkdown(release.notes)}
+            </div>
+          `
+        )}
       </div>
     `
   }

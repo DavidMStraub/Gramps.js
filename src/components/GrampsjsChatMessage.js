@@ -1,62 +1,14 @@
 import {html, css, LitElement} from 'lit'
-import {unsafeHTML} from 'lit/directives/unsafe-html.js'
 import {classMap} from 'lit/directives/class-map.js'
 import '@material/web/icon/icon.js'
 import {mdiFamilyTree} from '@mdi/js'
-import {marked} from 'marked'
-import DOMPurify from 'dompurify'
 
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {renderIconSvg} from '../icons.js'
+import {renderMarkdown} from '../markdown.js'
 import './GrampsjsChatToolCalls.js'
 import './GrampsjsChatProposal.js'
-
-marked.use({breaks: true})
-
-const DOMPURIFY_CONFIG = {
-  ALLOWED_TAGS: [
-    'p',
-    'br',
-    'strong',
-    'em',
-    'b',
-    'i',
-    'ul',
-    'ol',
-    'li',
-    'blockquote',
-    'h1',
-    'h2',
-    'h3',
-    'code',
-    'pre',
-    'a',
-    'table',
-    'thead',
-    'tbody',
-    'tr',
-    'th',
-    'td',
-  ],
-  ALLOWED_ATTR: ['href'],
-}
-
-const MARKDOWN_CACHE_MAX = 30
-const markdownCache = new Map()
-
-const renderMarkdown = markdown => {
-  if (!markdownCache.has(markdown)) {
-    if (markdownCache.size >= MARKDOWN_CACHE_MAX) {
-      markdownCache.delete(markdownCache.keys().next().value)
-    }
-    markdownCache.set(
-      markdown,
-      DOMPurify.sanitize(marked.parse(markdown), DOMPURIFY_CONFIG)
-    )
-  }
-  return html`${unsafeHTML(markdownCache.get(markdown))}`
-}
 
 class GrampsjsChatMessage extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
