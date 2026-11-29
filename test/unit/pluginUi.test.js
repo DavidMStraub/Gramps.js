@@ -217,6 +217,23 @@ describe('the Plugins settings tab', () => {
     ).not.toContain('Plugins')
   })
 
+  it('selects its tab when permissions arrive after the first render', async () => {
+    const path = {page: 'settings', pageId: 'plugins'}
+    const bar = await mount('grampsjs-tab-bar', {
+      appState: appState({path, frontendConfig: enabled}),
+    })
+    bar.appState = appState({
+      path,
+      frontendConfig: enabled,
+      permissions: {canEditTree: true, canManageUsers: true},
+    })
+    await bar.updateComplete
+    // the tab is selected once the new tabs have rendered
+    await new Promise(resolve => setTimeout(resolve))
+    const tabsElement = bar.shadowRoot.querySelector('md-tabs')
+    expect(tabLabels(bar)[tabsElement.activeTabIndex]).toBe('Plugins')
+  })
+
   it('has a page title', () => {
     expect(pageTitleParts({page: 'settings', pageId: 'plugins'})).toEqual([
       {title: 'Settings', href: '/settings/user'},
@@ -357,6 +374,24 @@ describe('the Plugins settings view', () => {
     toggle.selected = false
     await view._setLoad(entry(), toggle)
     expect(view._reload).not.toHaveBeenCalled()
+  })
+
+  it('fetches what the mirrors offer once the user may install', async () => {
+    const view = await mountView({available: [entry()]})
+    expect(view._fetchIndex).not.toHaveBeenCalled()
+    view.appState = {
+      ...view.appState,
+      permissions: {...view.appState.permissions, canEditTree: true},
+    }
+    await view.updateComplete
+    await new Promise(resolve => setTimeout(resolve))
+    await view.updateComplete
+    expect(view._fetchIndex).toHaveBeenCalledTimes(1)
+    expect(text(view)).toContain('Not installed')
+    // a further update while shown does not fetch again
+    view.appState = {...view.appState}
+    await view.updateComplete
+    expect(view._fetchIndex).toHaveBeenCalledTimes(1)
   })
 
   it("offers owners the mirrors' plugins that are not installed", async () => {

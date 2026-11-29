@@ -86,8 +86,9 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
     const filteredTabKeys = Object.keys(currentTabs).filter(key =>
       this._permissionToSeeTab(this.appState.path.page, key)
     )
+    this._activeTabIndex = filteredTabKeys.indexOf(currentKey)
     return html`
-      <md-tabs .activeTabIndex=${filteredTabKeys.indexOf(currentKey)}>
+      <md-tabs>
         ${filteredTabKeys.map(
           key =>
             html`
@@ -98,6 +99,25 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
         )}
       </md-tabs>
     `
+  }
+
+  // The active tab is set once the tabs have rendered. md-tabs only counts
+  // children that carry the md-tab attribute, which a tab sets in its own
+  // first render, so a binding would come too early for tabs that appear in
+  // the same render, such as the ones permissions show.
+  updated(changed) {
+    super.updated(changed)
+    this._selectActiveTab()
+  }
+
+  async _selectActiveTab() {
+    const tabElements = [...this.renderRoot.querySelectorAll('md-primary-tab')]
+    await Promise.all(tabElements.map(tab => tab.updateComplete))
+    const tabBar = this.renderRoot.querySelector('md-tabs')
+    const index = this._activeTabIndex
+    if (tabBar && index >= 0 && tabBar.activeTabIndex !== index) {
+      tabBar.activeTabIndex = index
+    }
   }
 
   _permissionToSeeTab(page, key) {

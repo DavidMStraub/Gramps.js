@@ -141,9 +141,16 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     super.disconnectedCallback()
   }
 
+  // Fetches what the mirrors offer each time the view is shown, once the
+  // user may install: after a reload, permissions only arrive after the view
+  // became active
   updated(changed) {
     super.updated(changed)
-    if (changed.has('active') && this.active && this._canInstall) {
+    if (changed.has('active') && this.active) {
+      this._availableRequested = false
+    }
+    if (this.active && this._canInstall && !this._availableRequested) {
+      this._availableRequested = true
       this._refreshAvailable()
     }
   }
