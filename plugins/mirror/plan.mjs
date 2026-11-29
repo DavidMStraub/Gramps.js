@@ -1,7 +1,7 @@
 // Finds the releases to build and prints the build matrix.
 //
 // Usage: node plan.mjs <listing.json> <index.json> <plan.json>
-//          [--allow-prereleases]
+//          [--allow-prereleases] [--require-release]
 //
 // Reads the GitHub API with the token in GITHUB_TOKEN, writes the plan to
 // <plan.json> for the publish job, and prints {include: [{index, repo, sha}]}.
@@ -17,6 +17,7 @@ try {
   const plan = await planReleases(listing, index, {
     github: githubApi(process.env.GITHUB_TOKEN),
     allowPrereleases: flags.includes('--allow-prereleases'),
+    requireRelease: flags.includes('--require-release'),
   })
   writeFileSync(planPath, JSON.stringify(plan))
   plan.errors.forEach(message => console.error(`Error: ${message}`))

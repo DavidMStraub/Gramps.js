@@ -307,6 +307,24 @@ describe('planning the builds', () => {
     ])
   })
 
+  it('requires a release for a new plugin where asked', async () => {
+    const options = {github: github({releases: []}), requireRelease: true}
+    const plan = await planReleases(listing, empty, options)
+    expect(plan.errors).toEqual(['owner/repo has no release to publish'])
+    // a plugin with published versions needs no new release
+    const published = await planReleases(
+      listing,
+      {plugins: [{id: 'owner/repo', repoId: 42, versions: [{tag: 'v1'}]}]},
+      options
+    )
+    expect(published.errors).toEqual([])
+    // without the option, a repository without releases is no error
+    const lenient = await planReleases(listing, empty, {
+      github: github({releases: []}),
+    })
+    expect(lenient.errors).toEqual([])
+  })
+
   it('does not try a rejected release again', async () => {
     const plan = await planReleases(
       listing,

@@ -66,12 +66,15 @@ jobs:
         env:
           LISTING: ${{ inputs.listing }}
           PRERELEASES: ${{ inputs.allow-prereleases && '--allow-prereleases' || '' }}
+          # a pull request adding a plugin must bring a release to check
+          REQUIRE_RELEASE: ${{ inputs.dry-run && '--require-release' || '' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir "$RUNNER_TEMP/plan"
           yq -o=json '.' "$LISTING" > "$RUNNER_TEMP/plan/listing.json"
           matrix=$(node .mirror-tools/plan.mjs "$RUNNER_TEMP/plan/listing.json" \
-            "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/plan/plan.json" $PRERELEASES)
+            "$RUNNER_TEMP/index.json" "$RUNNER_TEMP/plan/plan.json" \
+            $PRERELEASES $REQUIRE_RELEASE)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
