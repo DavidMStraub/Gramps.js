@@ -41,6 +41,29 @@ const EXTERNAL_SEARCH_WEBSITES = [
     params: '?lastname={{name_surname}}&placename={{place_name}}',
   },
   {
+    key: 'wikitree',
+    value: 'WikiTree',
+    websiteCriteria: {
+      reqRegistration: false,
+      reqSubscription: false,
+    },
+    baseUrl:
+      'https://plus.wikitree.com/function/WTWebProfileSearch/Profiles.htm',
+    params:
+      '?Query={{name_given}}+{{name_surname}}&MaxProfiles=500&SortOrder=Default&PageSize=10',
+  },
+  {
+    key: 'humanlineage',
+    value: 'Human Lineage',
+    websiteCriteria: {
+      reqRegistration: false,
+      reqSubscription: false,
+    },
+    baseUrl: 'https://humanlineage.org/search',
+    params:
+      '?given={{name_given}}&surname={{name_surname}}&birthYearFrom={{birth_year}}&birthYearTo={{birth_year}}&birthPlace={{place_name}}',
+  },
+  {
     key: 'familySearch',
     value: 'FamilySearch',
     websiteCriteria: {
@@ -74,28 +97,6 @@ const EXTERNAL_SEARCH_WEBSITES = [
       '?formId=master&formMode=1&action=query&qname=Name+fn.{{name_given}}+ln.{{name_surname}}&qevents-event1=Event+et.birth+ey.{{birth_year}}+ep.{{place_name}}&qevents-any/1event_2=Event+et.death+ey.{{death_year}}&qevents=List',
   },
   {
-    key: 'geneanet',
-    value: 'Geneanet',
-    websiteCriteria: {
-      reqRegistration: false,
-      reqSubscription: true,
-    },
-    baseUrl: 'https://en.geneanet.org/fonds/individus/',
-    params: '?size=10&nom={{name_surname}}&prenom={{name_given}}',
-  },
-  {
-    key: 'wikitree',
-    value: 'WikiTree',
-    websiteCriteria: {
-      reqRegistration: false,
-      reqSubscription: false,
-    },
-    baseUrl:
-      'https://plus.wikitree.com/function/WTWebProfileSearch/Profiles.htm',
-    params:
-      '?Query={{name_given}}+{{name_surname}}&MaxProfiles=500&SortOrder=Default&PageSize=10',
-  },
-  {
     key: 'findagrave',
     value: 'Find A Grave',
     websiteCriteria: {
@@ -116,6 +117,16 @@ const EXTERNAL_SEARCH_WEBSITES = [
     baseUrl: 'https://www.genealogieonline.nl/zoeken/index.php',
     params:
       '?vn={{name_given}}&q={{name_surname}}&gv={{birth_year}}&gt={{birth_year}}&ov={{death_year}}&ot={{death_year}}&pn={{place_name}}',
+  },
+  {
+    key: 'geneanet',
+    value: 'Geneanet',
+    websiteCriteria: {
+      reqRegistration: false,
+      reqSubscription: true,
+    },
+    baseUrl: 'https://en.geneanet.org/fonds/individus/',
+    params: '?size=10&nom={{name_surname}}&prenom={{name_given}}',
   },
 ]
 
