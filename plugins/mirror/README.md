@@ -58,8 +58,9 @@ The checks:
 - A repository that is renamed or transferred, or replaced by another one
   under the same name, is not published until the listing is updated.
 
-A release that fails to build or does not pass the checks is left out, and
-the workflow run fails so the maintainers notice.
+A release that fails to build or does not pass the checks is left out and
+not tried again; the workflow run fails once so the maintainers notice. To
+fix it, the author publishes a new release.
 
 Plugin code only runs in the build job, inside a throwaway container,
 without token permissions or secrets. The job that publishes only reads

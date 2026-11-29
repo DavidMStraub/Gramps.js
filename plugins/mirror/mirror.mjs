@@ -165,8 +165,11 @@ export async function planReleases(
         .reverse()
       for (const release of releases) {
         const tag = release.tag_name
-        const published = known?.versions?.some(v => v.tag === tag)
-        if (!published && builds.length < maxBuilds) {
+        // a release that failed is not tried again
+        const done =
+          known?.versions?.some(v => v.tag === tag) ||
+          known?.rejected?.some(r => r.tag === tag)
+        if (!done && builds.length < maxBuilds) {
           if (!TAG_PATTERN.test(tag)) {
             throw new Error(`has a release with an invalid tag: ${tag}`)
           }
@@ -229,7 +232,8 @@ export async function publishRelease({
     }
     return sameTag
   }
-  if (plugin && plugin.key !== manifest.key) {
+  // a plugin has no key yet while all its releases were rejected
+  if (plugin?.key && plugin.key !== manifest.key) {
     throw new Error(
       `${id} ${tag}: the key "${manifest.key}" differs from the plugin's key "${plugin.key}"`
     )
@@ -271,7 +275,7 @@ export async function publishRelease({
     `${b.date}`.localeCompare(`${a.date}`)
   )
   // the plugin is described by its newest release
-  const newest = versions[0] === version ? manifest : plugin
+  const newest = versions[0] === version || !plugin?.name ? manifest : plugin
   const entry = {
     id,
     repoId: plugin?.repoId ?? repoId,
@@ -279,10 +283,26 @@ export async function publishRelease({
     name: newest.name,
     description: newest.description,
     versions,
+    ...(plugin?.rejected ? {rejected: plugin.rejected} : {}),
   }
   index.plugins = [...index.plugins.filter(p => p.id !== id), entry]
   writeIndex(mirrorDir, index)
   return version
+}
+
+// Records in index.json that a release failed, so that it is not tried
+// again; the author fixes it with a new release
+export function rejectRelease(mirrorDir, build, reason) {
+  const index = readIndex(mirrorDir)
+  const plugin = index.plugins.find(p => p.id === build.repo) ?? {
+    id: build.repo,
+    repoId: build.repoId,
+    versions: [],
+  }
+  const rejected = (plugin.rejected ?? []).filter(r => r.tag !== build.tag)
+  plugin.rejected = [...rejected, {tag: build.tag, sha: build.sha, reason}]
+  index.plugins = [...index.plugins.filter(p => p.id !== build.repo), plugin]
+  writeIndex(mirrorDir, index)
 }
 
 // Lists in index.json only the plugins in `ids`; their files stay
@@ -295,8 +315,8 @@ export function pruneIndex(mirrorDir, ids) {
 // Publishes the releases the build jobs produced, build <i> of the plan in
 // <artifacts>/plugin-<i>/{plugin.js,manifest.json}, after dropping plugins
 // the listing no longer names from the index. A release that failed to
-// build or does not pass the checks is left out. Returns the errors,
-// including those of the plan.
+// build or does not pass the checks is left out and recorded as rejected.
+// Returns the errors, including those of the plan.
 export async function publishAll({mirrorDir, artifactsDir, plan, listed}) {
   mkdirSync(mirrorDir, {recursive: true})
   // first, so that a key a removed plugin used is free again
@@ -316,6 +336,7 @@ export async function publishAll({mirrorDir, artifactsDir, plan, listed}) {
         build,
       })
     } catch (error) {
+      rejectRelease(mirrorDir, build, error.message)
       errors.push(error.message)
     }
   }
