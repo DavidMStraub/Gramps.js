@@ -10,7 +10,7 @@ anyone can use for a mirror of their own or for their plugin's CI.
 ## Publishing a plugin
 
 1. Start from the
-   [plugin template](https://github.com/gramps-project/gramps-web-plugin-template).
+   [plugin template](https://github.com/DavidMStraub/gramps-web-plugin-template).
    Its CI runs the same checks as the mirror.
 2. Publish a GitHub release whose tag is the manifest's `version`, such as
    `1.0.0` or `v1.0.0`.
@@ -84,7 +84,7 @@ concurrency:
   group: mirror
 jobs:
   mirror:
-    uses: gramps-project/gramps-web-plugins/.github/workflows/build-mirror.yml@v1
+    uses: DavidMStraub/gramps-web-plugins/.github/workflows/build-mirror.yml@v1
     permissions:
       contents: write
     with:

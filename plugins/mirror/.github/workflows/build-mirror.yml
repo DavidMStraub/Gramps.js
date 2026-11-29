@@ -28,7 +28,7 @@ on:
       tools-repository:
         description: Repository with this workflow's scripts
         type: string
-        default: gramps-project/gramps-web-plugins
+        default: DavidMStraub/gramps-web-plugins
       tools-ref:
         description: Version of the scripts; keep it equal to the version of this workflow
         type: string

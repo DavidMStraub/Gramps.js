@@ -8,7 +8,7 @@ on:
       tools-repository:
         description: Repository with the mirror's scripts
         type: string
-        default: gramps-project/gramps-web-plugins
+        default: DavidMStraub/gramps-web-plugins
       tools-ref:
         description: Version of the scripts; keep it equal to the version of this workflow
         type: string

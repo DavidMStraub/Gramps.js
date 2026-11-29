@@ -49,7 +49,7 @@ every push.
    are shown to owners when they update.
 2. To publish on the official mirror, open a pull request once that adds
    your repository to `plugins.yaml` in
-   [gramps-web-plugins](https://github.com/gramps-project/gramps-web-plugins).
+   [gramps-web-plugins](https://github.com/DavidMStraub/gramps-web-plugins).
    After a maintainer has reviewed and merged it, every later release is
    published there automatically.
 
