@@ -20,6 +20,7 @@ import {
   pruneIndex,
   readIndex,
   readListing,
+  rejectRelease,
   tagMatchesVersion,
 } from '../../plugins/mirror/mirror.mjs'
 
@@ -306,6 +307,24 @@ describe('planning the builds', () => {
     ])
   })
 
+  it('does not try a rejected release again', async () => {
+    const plan = await planReleases(
+      listing,
+      {
+        plugins: [
+          {
+            id: 'owner/repo',
+            repoId: 42,
+            versions: [],
+            rejected: [{tag: 'v1.0.0', sha: SHA, reason: 'x'}],
+          },
+        ],
+      },
+      {github: github({releases: [release('v1.0.0'), release('v2.0.0')]})}
+    )
+    expect(plan.builds.map(b => b.tag)).toEqual(['v2.0.0'])
+  })
+
   it('skips drafts, and pre-releases unless allowed', async () => {
     const releases = [
       release('v1.0.0', {draft: true}),
@@ -420,7 +439,54 @@ describe('publishing a run', () => {
     expect(errors).toHaveLength(3)
     expect(errors[0]).toMatch(/d\/four/)
     expect(errors[1]).toMatch(/b\/two v1.0.0: no build/)
-    expect(readIndex(mirror()).plugins.map(p => p.id)).toEqual(['a/one'])
+    const published = readIndex(mirror()).plugins.filter(
+      p => p.versions.length > 0
+    )
+    expect(published.map(p => p.id)).toEqual(['a/one'])
+  })
+
+  it('records the releases that failed', async () => {
+    built('artifacts/plugin-0', {manifestData: manifest({key: 'one'})})
+    await publishAll({
+      mirrorDir: mirror(),
+      artifactsDir: join(root, 'artifacts'),
+      plan,
+      listed,
+    })
+    const plugins = readIndex(mirror()).plugins
+    expect(plugins.find(p => p.id === 'b/two')).toEqual({
+      id: 'b/two',
+      repoId: 42,
+      versions: [],
+      rejected: [{tag: 'v1.0.0', sha: SHA, reason: 'b/two v1.0.0: no build'}],
+    })
+    expect(plugins.find(p => p.id === 'a/one').rejected).toBeUndefined()
+  })
+
+  it('publishes a later release after a rejected first one', async () => {
+    mkdirSync(mirror())
+    rejectRelease(mirror(), build({tag: 'v0.9.0'}), 'broken')
+    await publish('p')
+    const [plugin] = readIndex(mirror()).plugins
+    expect(plugin.key).toBe('demo')
+    expect(plugin.name).toBe('Demo')
+    expect(plugin.versions.map(v => v.tag)).toEqual(['v1.0.0'])
+    expect(plugin.rejected).toEqual([
+      {tag: 'v0.9.0', sha: SHA, reason: 'broken'},
+    ])
+  })
+
+  it('keeps the rejections when a release is published', async () => {
+    await publish('p1')
+    rejectRelease(mirror(), build({tag: 'v1.5.0', sha: SHA2}), 'broken')
+    await publish(
+      'p2',
+      {code: `${CODE}// 2\n`, manifestData: manifest({version: '2.0.0'})},
+      {tag: 'v2.0.0', sha: SHA3, date: '2026-02-01T00:00:00Z'}
+    )
+    const [plugin] = readIndex(mirror()).plugins
+    expect(plugin.rejected.map(r => r.tag)).toEqual(['v1.5.0'])
+    expect(plugin.versions.map(v => v.tag)).toEqual(['v2.0.0', 'v1.0.0'])
   })
 
   it('drops plugins no longer listed, freeing their key', async () => {
