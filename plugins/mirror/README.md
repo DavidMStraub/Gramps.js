@@ -9,9 +9,9 @@ install in Gramps Web.
 
 ## Publishing a plugin
 
-1. Start from the
-   [plugin template](https://github.com/DavidMStraub/gramps-web-plugin-template).
-   Its CI runs the same checks as the mirror.
+1. Create your plugin's repository from the
+   [plugin template](https://github.com/DavidMStraub/gramps-web-plugin-template),
+   then develop and test your plugin as its README describes.
 2. Publish a GitHub release whose tag is the manifest's `version`, such as
    `1.0.0` or `v1.0.0`.
 3. Open a pull request adding your repository to `plugins.yaml`:
@@ -21,8 +21,8 @@ install in Gramps Web.
      - repo: owner/repo
    ```
 
-   A check builds your releases and runs the mirror's checks on them. A
-   maintainer reviews the plugin once and merges the pull request.
+   A check builds and checks your release, and a maintainer reviews the
+   plugin once and merges the pull request.
 
 From then on, each new release is published within an hour, with its
 release notes. Gramps Web offers it as an update, which owners install
