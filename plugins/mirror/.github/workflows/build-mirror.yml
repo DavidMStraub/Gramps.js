@@ -49,6 +49,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --prefix .mirror-tools
       - id: plan
         env:
           LISTING: ${{ inputs.listing }}
