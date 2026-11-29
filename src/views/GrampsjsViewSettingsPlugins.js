@@ -8,7 +8,8 @@ import {html, css} from 'lit'
 import '@material/web/switch/switch.js'
 import '@material/web/button/filled-tonal-button.js'
 import '@material/web/button/text-button.js'
-import {mdiPuzzleOutline} from '@mdi/js'
+import '@material/web/dialog/dialog.js'
+import {mdiInformationOutline, mdiPuzzleOutline} from '@mdi/js'
 
 import {GrampsjsView} from './GrampsjsView.js'
 import '../components/GrampsjsIcon.js'
@@ -36,8 +37,9 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
       super.styles,
       css`
         h3 {
-          font-size: 1.1em;
-          font-weight: 500;
+          font-family: var(--grampsjs-heading-font-family);
+          font-size: 1.3em;
+          font-weight: 400;
           margin: 2em 0 1em;
         }
 
@@ -47,7 +49,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
         }
 
         h4 {
-          font-size: 1em;
+          font-size: 1.1em;
           font-weight: 500;
           margin: 0;
         }
@@ -57,7 +59,15 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
         }
 
         .warning {
-          margin-bottom: 24px;
+          display: flex;
+          align-items: flex-start;
+          gap: 12px;
+          max-width: 36em;
+          margin-bottom: 32px;
+        }
+
+        .warning grampsjs-icon {
+          flex: none;
         }
 
         .plugins {
@@ -95,18 +105,19 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
           display: flex;
           flex-direction: column;
           gap: 16px;
-          margin-top: 8px;
-          padding: 16px;
+          margin-top: 4px;
+          padding: 16px 20px;
+          border: 1px solid var(--md-sys-color-outline-variant);
           border-radius: 12px;
-          background-color: var(--md-sys-color-surface-container);
+          background-color: var(--md-sys-color-surface-container-low);
           max-height: 20em;
           overflow-y: auto;
         }
 
         .release h5 {
-          font-size: 0.9em;
+          font-size: 1em;
           font-weight: 500;
-          margin: 0 0 4px;
+          margin: 0 0 8px;
         }
 
         .release p,
@@ -147,12 +158,14 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
   static get properties() {
     return {
       _available: {state: true},
+      _pendingRemoval: {state: true},
     }
   }
 
   constructor() {
     super()
     this._available = []
+    this._pendingRemoval = null
     this._handlePluginsChanged = () => this.requestUpdate()
   }
 
@@ -219,9 +232,15 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     return html`
       ${this._canLoad && installed.length > 0
         ? html`<p class="warning">
-            ${this._(
-              'Plugins run with your permissions. Load only plugins you trust.'
-            )}
+            <grampsjs-icon
+              path="${mdiInformationOutline}"
+              color="var(--md-sys-color-on-surface-variant)"
+            ></grampsjs-icon>
+            <span
+              >${this._(
+                'Plugins run with your permissions. Load only plugins you trust.'
+              )}</span
+            >
           </p>`
         : ''}
       ${installed.length + others.length > 0
@@ -237,10 +256,13 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
         ? html`
             <h3>${this._('Not installed')}</h3>
             <div class="plugins">
-              ${notInstalled.map(plugin => this._renderAvailable(plugin))}
+              ${notInstalled.map(plugin =>
+                this._renderAvailable(plugin, installed)
+              )}
             </div>
           `
         : ''}
+      ${this._pendingRemoval ? this._renderRemovalDialog() : ''}
     `
   }
 
@@ -248,8 +270,8 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     const mirrors = getMirrors(this._config)
     return html`
       <p class="meta">
-        ${version} · ${this._('Author')}: ${id.split('/')[0]} ·
-        ${mirrorName(mirror, mirrors)} ·
+        ${this._('Version')} ${version} · ${this._('Author')}:
+        ${id.split('/')[0]} · ${mirrorName(mirror, mirrors)} ·
         <a href="https://github.com/${id}" target="_blank" rel="noopener"
           >${this._('Project')}</a
         >
@@ -279,7 +301,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
             : ''}
         </div>
         <p>${entry.description}</p>
-        ${this._renderMeta(entry)}
+        ${this._renderMeta(entry)} ${loaded ? this._renderViews(entry.key) : ''}
         ${this.appState.permissions.canEditTree
           ? html`
               <div class="actions">
@@ -292,20 +314,21 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
                       >
                     `
                   : ''}
-                <md-text-button @click="${() => this._remove(entry)}"
+                <md-text-button
+                  @click="${() => {
+                    this._pendingRemoval = entry
+                  }}"
                   >${this._('Remove')}</md-text-button
                 >
               </div>
               ${update ? this._renderReleaseNotes(update, entry) : ''}
             `
           : ''}
-        ${loaded ? this._renderViews(entry.key) : ''}
       </div>
     `
   }
 
   // The notes of the releases since the installed version, newest first
-  // eslint-disable-next-line class-methods-use-this
   _renderReleaseNotes(update, installed) {
     const releases = newerReleases(update, installed).filter(release =>
       release.notes.trim()
@@ -318,7 +341,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
         ${releases.map(
           release => html`
             <div class="release">
-              <h5>${release.version}</h5>
+              <h5>${this._('Version')} ${release.version}</h5>
               ${renderMarkdown(release.notes)}
             </div>
           `
@@ -338,19 +361,67 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     `
   }
 
-  _renderAvailable(plugin) {
+  // A plugin whose key an installed one has cannot be installed besides it
+  _renderAvailable(plugin, installed) {
+    const conflict = installed.find(
+      entry => entry.key === plugin.key && entry.id !== plugin.id
+    )
     return html`
       <div class="plugin">
         <div class="plugin-header">
           <h4>${plugin.name}</h4>
-          <md-filled-tonal-button @click="${() => this._install(plugin)}"
+          <md-filled-tonal-button
+            ?disabled="${!!conflict}"
+            @click="${() => this._install(plugin)}"
             >${this._('Install')}</md-filled-tonal-button
           >
         </div>
         <p>${plugin.description}</p>
         ${this._renderMeta(plugin)}
+        ${conflict
+          ? html`<p class="meta">
+              ${this._('Conflicts with %s', conflict.name)}
+            </p>`
+          : ''}
       </div>
     `
+  }
+
+  _renderRemovalDialog() {
+    return html`
+      <md-dialog open @closed="${this._cancelRemoval}">
+        <span slot="headline"
+          >${this._('Remove %s?', this._pendingRemoval.name)}</span
+        >
+        <div slot="content">
+          <p>${this._('It is removed for everyone in this tree.')}</p>
+        </div>
+        <div slot="actions">
+          <md-text-button @click="${this._cancelRemoval}"
+            >${this._('Cancel')}</md-text-button
+          >
+          <md-text-button @click="${this._confirmRemoval}"
+            >${this._('Remove')}</md-text-button
+          >
+        </div>
+      </md-dialog>
+    `
+  }
+
+  _cancelRemoval() {
+    this._pendingRemoval = null
+  }
+
+  // Removes the installed plugin as it is now, by its ID
+  async _confirmRemoval() {
+    const id = this._pendingRemoval?.id
+    this._pendingRemoval = null
+    const entry = getInstalled(this.appState.treeConfig).find(
+      installed => installed.id === id
+    )
+    if (entry) {
+      await this._remove(entry)
+    }
   }
 
   _renderViews(key) {

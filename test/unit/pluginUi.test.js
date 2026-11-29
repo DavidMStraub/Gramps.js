@@ -290,6 +290,10 @@ describe('the Plugins settings view', () => {
         'md-filled-tonal-button, md-text-button'
       ),
     ].find(b => b.textContent.trim().startsWith(label))
+  const dialogButton = (view, label) =>
+    [...view.shadowRoot.querySelectorAll('md-dialog md-text-button')].find(
+      b => b.textContent.trim() === label
+    )
   const loadSwitch = view =>
     [...view.shadowRoot.querySelectorAll('.plugin-header md-switch')][0]
 
@@ -299,7 +303,7 @@ describe('the Plugins settings view', () => {
     })
     expect(text(view)).toContain('Demo plugin')
     expect(text(view)).toContain('Shows a demo.')
-    expect(text(view)).toContain('1.2.3 · Author: owner · Test')
+    expect(text(view)).toContain('Version 1.2.3 · Author: owner · Test')
     expect(view.shadowRoot.querySelector('.meta a').getAttribute('href')).toBe(
       'https://github.com/owner/demo'
     )
@@ -456,8 +460,8 @@ describe('the Plugins settings view', () => {
     const notes = view.shadowRoot.querySelector('.release-notes')
     // releases without notes are left out
     expect([...notes.querySelectorAll('h5')].map(h => h.textContent)).toEqual([
-      '3.0.0',
-      '1.2.0',
+      'Version 3.0.0',
+      'Version 1.2.0',
     ])
     expect(notes.querySelector('strong').textContent).toBe('Faster')
     expect(notes.querySelector('li').textContent).toBe('Fixed it')
@@ -508,12 +512,70 @@ describe('the Plugins settings view', () => {
       },
     })
     button(view, 'Remove').click()
+    await view.updateComplete
+    const dialog = view.shadowRoot.querySelector('md-dialog')
+    expect(dialog.querySelector('[slot="headline"]').textContent).toBe(
+      'Remove Demo plugin?'
+    )
+    expect(view.appState.updateTreeConfig).not.toHaveBeenCalled()
+    dialogButton(view, 'Remove').click()
     await vi.waitFor(() => expect(view._reload).toHaveBeenCalled())
+    expect(view.shadowRoot.querySelector('md-dialog')).toBeNull()
     expect(view.appState.updateTreeConfig).toHaveBeenCalledWith({
       [TREE_CONFIG_PLUGINS]: [],
       [TREE_CONFIG_PLUGIN_MENU]: [],
     })
     expect(consent()).toEqual({})
+  })
+
+  it('removes nothing when the removal is cancelled', async () => {
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    button(view, 'Remove').click()
+    await view.updateComplete
+    dialogButton(view, 'Cancel').click()
+    await view.updateComplete
+    expect(view.shadowRoot.querySelector('md-dialog')).toBeNull()
+    expect(view.appState.updateTreeConfig).not.toHaveBeenCalled()
+  })
+
+  it('removes the plugin as it is installed when confirmed', async () => {
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    view._pendingRemoval = entry()
+    // the plugin was removed elsewhere while the dialog was open
+    view.appState = {...view.appState, treeConfig: {}}
+    await view._confirmRemoval()
+    expect(view.appState.updateTreeConfig).not.toHaveBeenCalled()
+  })
+
+  it('offers a plugin whose key is taken as not installable', async () => {
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      available: [entry({id: 'fork/demo', name: 'Demo fork'})],
+    })
+    const notInstalled = view.shadowRoot.querySelectorAll('.plugins')[1]
+    expect(notInstalled.querySelector('md-filled-tonal-button').disabled).toBe(
+      true
+    )
+    expect(notInstalled.textContent).toContain('Conflicts with Demo plugin')
+  })
+
+  it("lists a loaded plugin's views before its actions", async () => {
+    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    registerDemo()
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+    })
+    const plugin = view.shadowRoot.querySelector('.plugin')
+    const children = [...plugin.children].map(child => child.className)
+    expect(children.indexOf('views')).toBeLessThan(children.indexOf('actions'))
   })
 
   it('keeps consent when saving the removal fails', async () => {
