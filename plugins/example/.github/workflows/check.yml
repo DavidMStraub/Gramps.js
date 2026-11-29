@@ -7,4 +7,4 @@ on:
 
 jobs:
   check:
-    uses: gramps-project/gramps-web-plugins/.github/workflows/check-plugin.yml@v1
+    uses: DavidMStraub/gramps-web-plugins/.github/workflows/check-plugin.yml@v1
