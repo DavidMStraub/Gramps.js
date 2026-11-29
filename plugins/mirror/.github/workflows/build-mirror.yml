@@ -108,12 +108,15 @@ jobs:
               exit 1
             fi
           done
-          mkdir "$RUNNER_TEMP/plugin"
-          cp dist/plugin.js manifest.json "$RUNNER_TEMP/plugin/"
+          # the artifact holds the folder, so that the publish job finds
+          # each build in it however many there are
+          dir="$RUNNER_TEMP/out/plugin-${{ matrix.index }}"
+          mkdir -p "$dir"
+          cp dist/plugin.js manifest.json "$dir/"
       - uses: actions/upload-artifact@v7
         with:
           name: plugin-${{ matrix.index }}
-          path: ${{ runner.temp }}/plugin/
+          path: ${{ runner.temp }}/out/
           retention-days: 1
 
   publish:
@@ -158,6 +161,7 @@ jobs:
         with:
           pattern: plugin-*
           path: artifacts
+          merge-multiple: true
       - name: Publish
         id: publish
         env:
