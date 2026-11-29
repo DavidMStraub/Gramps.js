@@ -9,6 +9,7 @@ import {
   hasConsent,
   installPatch,
   mirrorName,
+  newerReleases,
   parseIndex,
   removePatch,
   setConsent,
@@ -16,10 +17,38 @@ import {
 import {PLUGIN_API_VERSION} from '../../src/plugins/host.js'
 
 const SHA = 'a'.repeat(40)
+const SHA2 = 'c'.repeat(40)
+const SHA3 = 'e'.repeat(40)
 const SHA256 = 'b'.repeat(64)
 const MIRROR = 'https://mirror.example.org'
 
-const indexEntry = (overrides = {}) => ({
+const DATE = '2026-01-01T00:00:00Z'
+
+// a version as the mirror's index.json lists it
+const indexVersion = (overrides = {}) => ({
+  version: '1.0.0',
+  tag: 'v1.0.0',
+  sha: SHA,
+  sha256: SHA256,
+  pluginApi: PLUGIN_API_VERSION,
+  date: DATE,
+  notes: 'First release',
+  ...overrides,
+})
+
+const indexPlugin = (overrides = {}, versions = [indexVersion()]) => ({
+  id: 'owner/repo',
+  repoId: 1,
+  key: 'demo',
+  name: 'Demo',
+  description: 'A demo',
+  versions,
+  ...overrides,
+})
+
+// a plugin as the tree config keeps it
+const installed = (overrides = {}) => ({
+  mirror: MIRROR,
   id: 'owner/repo',
   sha: SHA,
   sha256: SHA256,
@@ -27,14 +56,15 @@ const indexEntry = (overrides = {}) => ({
   name: 'Demo',
   description: 'A demo',
   version: '1.0.0',
-  pluginApi: PLUGIN_API_VERSION,
   ...overrides,
 })
 
-const installed = (overrides = {}) => {
-  const {pluginApi, ...entry} = indexEntry(overrides)
-  return {mirror: MIRROR, ...entry}
-}
+const release = (version, sha, notes = '') => ({
+  version,
+  sha,
+  date: DATE,
+  notes,
+})
 
 describe('mirrors', () => {
   it('defaults to the official mirror', () => {
@@ -55,26 +85,72 @@ describe('mirrors', () => {
 })
 
 describe('mirror index', () => {
-  it('keeps the plugins this app can load, with their mirror', () => {
-    const plugins = parseIndex(
-      {plugins: [indexEntry({extra: 'dropped'})]},
+  it('offers the newest version this app can load, with its releases', () => {
+    const [plugin] = parseIndex(
+      {
+        plugins: [
+          indexPlugin({extra: 'dropped'}, [
+            indexVersion({version: '3.0.0', sha: SHA3, pluginApi: '2.0'}),
+            indexVersion({version: '2.0.0', sha: SHA2, notes: 'Second'}),
+            indexVersion(),
+          ]),
+        ],
+      },
       `${MIRROR}/`
     )
-    expect(plugins).toEqual([installed()])
+    expect(plugin).toEqual({
+      ...installed({sha: SHA2, version: '2.0.0'}),
+      releases: [
+        release('2.0.0', SHA2, 'Second'),
+        release('1.0.0', SHA, 'First release'),
+      ],
+    })
   })
 
   it.each([
     [{pluginApi: '2.0'}],
     [{pluginApi: 1}],
-    [{key: 'grampsjs'}],
-    [{key: 'Bad'}],
     [{sha: 'main'}],
     [{sha256: 'x'}],
+    [{version: 1}],
+  ])('drops the version %j', overrides => {
+    const [plugin] = parseIndex(
+      {
+        plugins: [
+          indexPlugin({}, [
+            indexVersion({version: '2.0.0', sha: SHA2, ...overrides}),
+            indexVersion(),
+          ]),
+        ],
+      },
+      MIRROR
+    )
+    expect(plugin.version).toBe('1.0.0')
+    expect(plugin.releases).toHaveLength(1)
+  })
+
+  it.each([
+    [{key: 'grampsjs'}],
+    [{key: 'Bad'}],
     [{id: 'norepo'}],
+    [{id: '../x'}],
     [{name: 5}],
     [{description: undefined}],
+    [{versions: []}],
+    [{versions: 'x'}],
+    [{versions: [indexVersion({pluginApi: '2.0'})]}],
   ])('drops the plugin %j', overrides => {
-    expect(parseIndex({plugins: [indexEntry(overrides)]}, MIRROR)).toEqual([])
+    expect(parseIndex({plugins: [indexPlugin(overrides)]}, MIRROR)).toEqual([])
+  })
+
+  it('keeps notes and dates as text', () => {
+    const [plugin] = parseIndex(
+      {plugins: [indexPlugin({}, [indexVersion({notes: 5, date: null})])]},
+      MIRROR
+    )
+    expect(plugin.releases).toEqual([
+      {version: '1.0.0', sha: SHA, date: '', notes: ''},
+    ])
   })
 
   it.each([[null], [{}], [{plugins: 'x'}]])(
@@ -85,9 +161,39 @@ describe('mirror index', () => {
   )
 
   it("fetches the mirror's index.json", async () => {
-    const fetchJson = vi.fn(async () => ({plugins: [indexEntry()]}))
-    expect(await fetchIndex(`${MIRROR}/`, fetchJson)).toEqual([installed()])
+    const fetchJson = vi.fn(async () => ({plugins: [indexPlugin()]}))
+    const [plugin] = await fetchIndex(`${MIRROR}/`, fetchJson)
+    expect(plugin.sha).toBe(SHA)
     expect(fetchJson).toHaveBeenCalledWith(`${MIRROR}/index.json`)
+  })
+})
+
+describe('newer releases', () => {
+  const plugin = {
+    releases: [
+      release('3.0.0', SHA3),
+      release('2.0.0', SHA2),
+      release('1.0.0', SHA),
+    ],
+  }
+
+  it('are the ones after the installed version', () => {
+    expect(newerReleases(plugin, installed()).map(r => r.version)).toEqual([
+      '3.0.0',
+      '2.0.0',
+    ])
+    expect(
+      newerReleases(plugin, installed({sha: SHA3})).map(r => r.version)
+    ).toEqual([])
+  })
+
+  it('are just the newest when the installed version is not listed', () => {
+    expect(
+      newerReleases(plugin, installed({sha: 'd'.repeat(40)})).map(
+        r => r.version
+      )
+    ).toEqual(['3.0.0'])
+    expect(newerReleases({}, installed())).toEqual([])
   })
 })
 
@@ -114,6 +220,13 @@ describe('installing', () => {
     expect(
       installPatch({[TREE_CONFIG_PLUGINS]: [installed(), other]}, update)
     ).toEqual({[TREE_CONFIG_PLUGINS]: [update, other]})
+  })
+
+  it('keeps the plugin without its releases', () => {
+    const offered = {...installed(), releases: [release('1.0.0', SHA, 'x')]}
+    expect(installPatch({}, offered)).toEqual({
+      [TREE_CONFIG_PLUGINS]: [installed()],
+    })
   })
 
   it('refuses a key another installed plugin has', () => {

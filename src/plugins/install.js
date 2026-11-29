@@ -60,29 +60,61 @@ export function getInstalled(treeConfig) {
   return Array.isArray(entries) ? entries.filter(isValidEntry) : []
 }
 
-// The plugins a mirror's index.json offers that this app can load
+const RELEASE_LIMIT = 20
+
+// The plugins a mirror's index.json offers, each at the newest version this
+// app can load, with `releases`: the versions it can load, newest first,
+// with their release notes
 export function parseIndex(data, mirror) {
   const plugins = Array.isArray(data?.plugins) ? data.plugins : []
   return plugins
     .filter(
       plugin =>
-        isValidEntry(plugin) &&
+        ID_PATTERN.test(plugin?.id ?? '') &&
         isValidKey(plugin.key) &&
-        isCompatibleApi(plugin.pluginApi) &&
-        ['name', 'description', 'version'].every(
+        ['name', 'description'].every(
           field => typeof plugin[field] === 'string'
         )
     )
-    .map(({id, sha, sha256, key, name, description, version}) => ({
-      mirror: normalizeUrl(mirror),
-      id,
-      sha,
-      sha256,
-      key,
-      name,
-      description,
-      version,
-    }))
+    .map(plugin => {
+      const releases = (Array.isArray(plugin.versions) ? plugin.versions : [])
+        .filter(
+          version =>
+            isValidEntry({id: plugin.id, ...version}) &&
+            typeof version.version === 'string' &&
+            isCompatibleApi(version.pluginApi)
+        )
+        .slice(0, RELEASE_LIMIT)
+      if (releases.length === 0) {
+        return null
+      }
+      const [newest] = releases
+      return {
+        mirror: normalizeUrl(mirror),
+        id: plugin.id,
+        sha: newest.sha,
+        sha256: newest.sha256,
+        key: plugin.key,
+        name: plugin.name,
+        description: plugin.description,
+        version: newest.version,
+        releases: releases.map(({version, sha, date, notes}) => ({
+          version,
+          sha,
+          date: typeof date === 'string' ? date : '',
+          notes: typeof notes === 'string' ? notes : '',
+        })),
+      }
+    })
+    .filter(plugin => plugin !== null)
+}
+
+// The releases of `plugin` newer than the version `installed` has, newest
+// first; just the newest when the installed one is not among them
+export function newerReleases(plugin, installed) {
+  const releases = plugin?.releases ?? []
+  const index = releases.findIndex(release => release.sha === installed?.sha)
+  return index === -1 ? releases.slice(0, 1) : releases.slice(0, index)
 }
 
 export async function fetchIndex(mirror, fetchJson = defaultFetchJson) {
@@ -102,7 +134,9 @@ async function defaultFetchJson(url) {
 
 // The tree config change that installs `plugin`, or replaces the installed
 // version of it. Throws if another installed plugin has its key.
-export function installPatch(treeConfig, plugin) {
+export function installPatch(treeConfig, available) {
+  const {mirror, id, sha, sha256, key, name, description, version} = available
+  const plugin = {mirror, id, sha, sha256, key, name, description, version}
   const installed = getInstalled(treeConfig)
   const conflict = installed.find(
     entry => entry.key === plugin.key && entry.id !== plugin.id

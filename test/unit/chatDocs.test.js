@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import '../../src/components/GrampsjsChat.js'
-import {openExternalLinkInNewTab} from '../../src/components/GrampsjsChatMessage.js'
+import {openExternalLinkInNewTab} from '../../src/markdown.js'
 import {apiPutPostDelete} from '../../src/api.js'
 import {APP_VERSION} from '../../src/version.js'
 

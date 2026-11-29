@@ -40,10 +40,19 @@ language. They are bundled into the plugin when it is built.
 ## Publishing
 
 `npm run build` must produce `dist/plugin.js` as a single file without
-`import` statements or `import()`, which the Rollup config here does.
+`import` statements or `import()`, which the Rollup config here does. The
+CI in `.github/workflows/check.yml` runs the checks of the plugin mirror on
+every push.
 
-To publish on the official mirror, open a pull request adding your
-repository and the commit to `plugins.yaml` in
-[gramps-web-plugins](https://github.com/gramps-project/gramps-web-plugins).
-The mirror builds the plugin itself from that commit with
-`npm ci && npm run build`, so commit `package-lock.json`.
+1. Raise `version` in `manifest.json`, commit, and publish a GitHub release
+   whose tag is that version, such as `1.0.0` or `v1.0.0`. Its release notes
+   are shown to owners when they update.
+2. To publish on the official mirror, open a pull request once that adds
+   your repository to `plugins.yaml` in
+   [gramps-web-plugins](https://github.com/gramps-project/gramps-web-plugins).
+   After a maintainer has reviewed and merged it, every later release is
+   published there automatically.
+
+The mirror builds each release itself with `npm ci && npm run build`, so
+commit `package-lock.json`. Releases marked as pre-releases are not
+published on the official mirror.

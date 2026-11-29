@@ -1,0 +1,10 @@
+# Checks that the plugin builds and passes the checks of the plugin mirror
+name: Check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    uses: gramps-project/gramps-web-plugins/.github/workflows/check-plugin.yml@v1

@@ -1,0 +1,19 @@
+# Checks a pull request that adds a plugin: builds the plugin's releases
+# and runs the mirror's checks on them, without publishing.
+name: Check listing
+
+on:
+  pull_request:
+    paths: [plugins.yaml]
+
+jobs:
+  check:
+    uses: ./.github/workflows/build-mirror.yml
+    # the publish job asks for write access; for pull requests from forks
+    # GitHub only grants read access, and a dry run pushes nothing
+    permissions:
+      contents: write
+    with:
+      dry-run: true
+      tools-repository: ${{ github.repository }}
+      tools-ref: ${{ github.sha }}

@@ -433,6 +433,52 @@ describe('the Plugins settings view', () => {
     expect(view.appState.updateTreeConfig).not.toHaveBeenCalled()
   })
 
+  it('shows owners the notes of the releases since the installed one', async () => {
+    const update = {
+      ...entry({sha: NEW_SHA, version: '3.0.0'}),
+      releases: [
+        {
+          version: '3.0.0',
+          sha: NEW_SHA,
+          date: '',
+          notes: '**Faster**',
+        },
+        {version: '2.0.0', sha: 'd'.repeat(40), date: '', notes: ''},
+        {version: '1.2.0', sha: 'e'.repeat(40), date: '', notes: '- Fixed it'},
+        {version: '1.2.3', sha: SHA, date: '', notes: 'Installed'},
+      ],
+    }
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      available: [update],
+    })
+    const notes = view.shadowRoot.querySelector('.release-notes')
+    // releases without notes are left out
+    expect([...notes.querySelectorAll('h5')].map(h => h.textContent)).toEqual([
+      '3.0.0',
+      '1.2.0',
+    ])
+    expect(notes.querySelector('strong').textContent).toBe('Faster')
+    expect(notes.querySelector('li').textContent).toBe('Fixed it')
+    // Sanitising is DOMPurify's, with the chat's configuration; it cannot
+    // be tested here, since DOMPurify misreads happy-dom's DOM
+    expect(notes.textContent).not.toContain('Installed')
+  })
+
+  it('shows no release notes without EditTree', async () => {
+    const view = await mountView({
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      available: [
+        {
+          ...entry({sha: NEW_SHA}),
+          releases: [{version: '2.0.0', sha: NEW_SHA, date: '', notes: 'x'}],
+        },
+      ],
+    })
+    expect(view.shadowRoot.querySelector('.release-notes')).toBeNull()
+  })
+
   it('updates a loaded plugin and reloads', async () => {
     setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
     registerDemo()
