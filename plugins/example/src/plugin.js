@@ -7,7 +7,7 @@ import {LitElement, css, html} from 'lit'
 import {mdiAccountMultiple, mdiPuzzle} from '@mdi/js'
 // eslint-disable-next-line import/no-unresolved
 import translations from 'virtual:translations'
-import {GrampsjsPluginMixin, fireEvent} from '../../sdk/index.js'
+import {GrampsjsPluginMixin, fireEvent} from '@gramps-web/plugin-sdk'
 
 class ExampleOverview extends GrampsjsPluginMixin(LitElement) {
   static get properties() {
