@@ -552,5 +552,8 @@
     "These changes can no longer be applied.": "Dessa ändringar kan inte längre tillämpas.",
     "Attach images": "Bifoga bilder",
     "Media files are imported separately, under %s.": "Mediefiler importeras separat, under %s.",
-    "Cover image": "Omslagsbild"
+    "Cover image": "Omslagsbild",
+    "Merge into…": "Slå ihop med…",
+    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Användare \"%s\" kommer att raderas. Deras kopplade inloggningsmetoder, åtkomsttokens och redigeringshistorik flyttas till den valda användaren, som behåller sin egen kalenderlänk om en sådan finns.",
+    "Users merged": "Användare sammanslagna"
 }
