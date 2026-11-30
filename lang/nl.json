@@ -552,5 +552,8 @@
     "These changes can no longer be applied.": "Deze wijzigingen kunnen niet meer worden toegepast.",
     "Attach images": "Afbeeldingen bijsluiten",
     "Media files are imported separately, under %s.": "Mediabestanden worden afzonderlijk geïmporteerd onder %s.",
-    "Cover image": "Omslagafbeelding"
+    "Cover image": "Omslagafbeelding",
+    "Merge into…": "Samenvoegen naar…",
+    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Gebruiker \"%s\" wordt verwijderd. Hun gekoppelde aanmeldingsmethoden, toegangstokens en bewerkingsgeschiedenis worden overgezet naar de geselecteerde gebruiker, die, indien van toepassing, de eigen agendalink behoudt.",
+    "Users merged": "Gebruikers samengevoegd"
 }
