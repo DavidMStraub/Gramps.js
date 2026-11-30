@@ -552,5 +552,8 @@
     "These changes can no longer be applied.": "Ní féidir na hathruithe seo a chur i bhfeidhm a thuilleadh.",
     "Attach images": "Ceangail íomhánna",
     "Media files are imported separately, under %s.": "Déantar comhaid mheán a allmhairiú ar leithligh, faoi %s.",
-    "Cover image": "Íomhá chlúdaigh"
+    "Cover image": "Íomhá chlúdaigh",
+    "Merge into…": "Cumaisc isteach i…",
+    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Scriosfar an t-úsáideoir \"%s\". Aistreofar na modhanna logáil isteach atá nasctha leis, na comharthaí rochtana agus an stair eagarthóireachta chuig an úsáideoir roghnaithe; coimeádfaidh an t-úsáideoir sin a nasc féilire féin, má tá ceann aige.",
+    "Users merged": "Úsáideoirí cumaiscthe"
 }
