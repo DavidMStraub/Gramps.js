@@ -42,6 +42,34 @@ const DOMPURIFY_CONFIG = {
   ALLOWED_ATTR: ['href'],
 }
 
+// Links to other sites, such as the documentation, open in a new tab so the
+// app stays open; links to pages of the app are left to the router.
+export function openExternalLinkInNewTab(node) {
+  if (node.tagName !== 'A' || !node.hasAttribute('href')) {
+    return
+  }
+  let url
+  try {
+    url = new URL(node.getAttribute('href'), window.location.href)
+  } catch {
+    return
+  }
+  if (
+    ['http:', 'https:'].includes(url.protocol) &&
+    url.origin !== window.location.origin
+  ) {
+    node.setAttribute('target', '_blank')
+    node.setAttribute('rel', 'noopener noreferrer')
+  }
+}
+
+// own instance, so the hook applies to chat messages only
+const purify = DOMPurify(window)
+purify.addHook('afterSanitizeAttributes', openExternalLinkInNewTab)
+
+const markdownToHtml = markdown =>
+  purify.sanitize(marked.parse(markdown), DOMPURIFY_CONFIG)
+
 const MARKDOWN_CACHE_MAX = 30
 const markdownCache = new Map()
 
@@ -50,10 +78,7 @@ const renderMarkdown = markdown => {
     if (markdownCache.size >= MARKDOWN_CACHE_MAX) {
       markdownCache.delete(markdownCache.keys().next().value)
     }
-    markdownCache.set(
-      markdown,
-      DOMPurify.sanitize(marked.parse(markdown), DOMPURIFY_CONFIG)
-    )
+    markdownCache.set(markdown, markdownToHtml(markdown))
   }
   return html`${unsafeHTML(markdownCache.get(markdown))}`
 }

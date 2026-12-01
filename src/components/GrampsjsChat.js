@@ -19,6 +19,7 @@ import {stripChatHistoryRaw} from '../chatHistory.js'
 import {chatVisionAvailable} from '../chatImages.js'
 import {markProposalsReported, previousProposalStatus} from '../chatProposal.js'
 import {fireEvent, makeHandle, taskErrorMessage} from '../util.js'
+import {APP_VERSION} from '../version.js'
 
 function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -385,6 +386,8 @@ class GrampsjsChat extends GrampsjsAppStateMixin(LitElement) {
       {
         dbChanged: false,
         saving: false,
+        // tells the assistant which features of the app are available
+        headers: {'Gramps-Client': `Gramps Web/${APP_VERSION}`},
       }
     )
     const fireError = (msg, detail = {}) =>

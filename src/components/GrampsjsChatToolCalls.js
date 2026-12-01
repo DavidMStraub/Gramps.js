@@ -9,6 +9,7 @@ import {
   mdiFilter,
   mdiPencil,
   mdiDelete,
+  mdiBookOpenVariant,
 } from '@mdi/js'
 
 import {sharedStyles} from '../SharedStyles.js'
@@ -24,6 +25,7 @@ const TOOL_ICONS = {
   filter_families: mdiFilter,
   propose_change: mdiPencil,
   propose_delete: mdiDelete,
+  get_documentation: mdiBookOpenVariant,
 }
 
 const toolIcon = name => TOOL_ICONS[name] ?? mdiWrench
