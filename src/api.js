@@ -1224,12 +1224,13 @@ export async function apiPutPostDelete(
     requireFresh = false,
     skipAuth = false,
     onUploadProgress = null,
+    headers: extraHeaders = {},
   } = {}
 ) {
   let resJson
   let status
   try {
-    let headers = {}
+    let headers = {...extraHeaders}
     if (!skipAuth) {
       try {
         const accessToken = await auth.getValidAccessToken()

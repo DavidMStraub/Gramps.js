@@ -2,6 +2,7 @@ import {css, html, LitElement} from 'lit'
 
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {sharedStyles} from '../SharedStyles.js'
+import {APP_VERSION} from '../version.js'
 import './GrampsjsTooltip.js'
 import './GrampsjsIcon.js'
 import '@material/web/iconbutton/icon-button.js'
@@ -31,7 +32,6 @@ export class GrampsjsSysinfo extends GrampsjsAppStateMixin(LitElement) {
   }
 
   render() {
-    const version = '[VI]{version}[/VI]'
     const data = this.appState.dbInfo
     return html`
       <div class="copy">
@@ -51,7 +51,7 @@ export class GrampsjsSysinfo extends GrampsjsAppStateMixin(LitElement) {
         <span id="copy">
           Gramps ${data?.gramps?.version || '?'}<br />
           Gramps Web API ${data?.gramps_webapi?.version || '?'}<br />
-          Gramps Web Frontend ${version}<br />
+          Gramps Web Frontend ${APP_VERSION}<br />
           locale: ${data?.locale?.language}<br />
           multi-tree: ${data?.server?.multi_tree}<br />
           task queue: ${data?.server?.task_queue}<br />
