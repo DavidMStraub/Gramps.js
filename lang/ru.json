@@ -550,5 +550,8 @@
     "Changes applied": "Изменения внесены",
     "These changes can no longer be applied.": "Эти изменения больше не могут быть применены.",
     "Attach images": "Прикрепить изображения",
-    "Media files are imported separately, under %s.": "Медиафайлы импортируются отдельно, в разделе %s."
+    "Media files are imported separately, under %s.": "Медиафайлы импортируются отдельно, в разделе %s.",
+    "Merge into…": "Слияние с…",
+    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Пользователь \"%s\" будет удален. Связанные способы входа, токены доступа и история правок перейдут к выбранному пользователю, который сохранит собственную ссылку календаря (при наличии).",
+    "Users merged": "Слияние пользователей выполнено"
 }
