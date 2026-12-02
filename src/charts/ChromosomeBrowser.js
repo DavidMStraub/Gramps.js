@@ -221,6 +221,7 @@ export function ChromosomeBrowser(
   const height = y
 
   const svg = create('svg')
+    .attr('direction', 'ltr')
     .attr('width', width + margin.left + margin.right)
     .attr('height', height + margin.top + margin.bottom)
     .attr('style', 'max-width: 100%; height: auto;')

@@ -1355,6 +1355,25 @@ export function intlLocale(lang) {
   return locale
 }
 
+const RTL_LANGUAGES = new Set([
+  'ar',
+  'ckb',
+  'dv',
+  'fa',
+  'he',
+  'ps',
+  'sd',
+  'ug',
+  'ur',
+  'yi',
+])
+
+// Text direction of a language code such as "he" or "pt_BR"
+export function textDirection(lang) {
+  const base = (lang || '').split(/[-_]/)[0].toLowerCase()
+  return RTL_LANGUAGES.has(base) ? 'rtl' : 'ltr'
+}
+
 // Formats a number of bytes with a decimal prefix, e.g. "1.5 MB".
 export function formatBytes(bytes) {
   if (bytes === null) {

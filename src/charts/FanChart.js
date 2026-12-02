@@ -284,6 +284,7 @@ function arcShape(layout, padding) {
 export class FanChart {
   constructor() {
     this._svg = create('svg')
+      .attr('direction', 'ltr')
       .attr('font-family', 'Inter var')
       .attr('font-size', 12)
       .attr('text-anchor', 'middle')

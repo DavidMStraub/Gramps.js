@@ -33,6 +33,7 @@ import {
   fileWithMimeType,
   toWritableObject,
   taskErrorMessage,
+  textDirection,
 } from '../../src/util.js'
 
 // Helpers
@@ -890,5 +891,25 @@ describe('personAndFamilyEventHandles', () => {
       personAndFamilyEventHandles({event_ref_list: [{ref: 'E1'}]})
     ).toEqual(['E1'])
     expect(personAndFamilyEventHandles(null)).toEqual([])
+  })
+})
+
+describe('textDirection', () => {
+  it('is right to left for Hebrew and Arabic', () => {
+    expect(textDirection('he')).toBe('rtl')
+    expect(textDirection('ar')).toBe('rtl')
+  })
+
+  it('ignores the region part of the code', () => {
+    expect(textDirection('fa_IR')).toBe('rtl')
+    expect(textDirection('ar-EG')).toBe('rtl')
+    expect(textDirection('pt_BR')).toBe('ltr')
+  })
+
+  it('is left to right for other and missing languages', () => {
+    expect(textDirection('en')).toBe('ltr')
+    expect(textDirection('de_AT')).toBe('ltr')
+    expect(textDirection('')).toBe('ltr')
+    expect(textDirection(undefined)).toBe('ltr')
   })
 })

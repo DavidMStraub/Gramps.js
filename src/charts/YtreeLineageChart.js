@@ -57,6 +57,7 @@ export function YtreeLineageChart(chartData, options = {}) {
     chartData.length > 0 ? boxY.at(-1) + boxHeight + padding : 2 * padding
 
   const svg = create('svg')
+    .attr('direction', 'ltr')
     .attr('width', svgWidth)
     .attr('height', svgHeight)
     .attr('viewBox', `0 0 ${svgWidth} ${svgHeight}`)

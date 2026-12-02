@@ -33,9 +33,12 @@ export class GrampsjsGoqlInput extends MdOutlinedTextField {
           --md-outlined-text-field-error-focus-caret-color: var(--goql-text);
         }
 
+        /* queries are code and read left to right, also on right-to-left
+           pages; the highlight overlay relies on the same scroll direction */
         .goql-stack {
           display: grid;
           grid-template-columns: minmax(0, 1fr);
+          direction: ltr;
         }
 
         .goql-stack > * {
