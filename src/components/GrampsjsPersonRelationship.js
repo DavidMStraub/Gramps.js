@@ -4,6 +4,25 @@ Component showing the relationship string for two people by handle
 
 import {html} from 'lit'
 import {GrampsjsConnectedComponent} from './GrampsjsConnectedComponent.js'
+import {apiVersionAtLeast} from '../util.js'
+
+// The chains of family links between two people are available from Gramps
+// Web API 3.26 on
+export function supportsRelationPaths(dbInfo) {
+  return apiVersionAtLeast(dbInfo, 3, 26)
+}
+
+// The relationship of the last person on the first chain that has one, such
+// as "sister-in-law", or '' if no chain has one. Chains run shortest first.
+export function connectionLabel(paths) {
+  for (const path of paths ?? []) {
+    const label = path.steps?.at(-1)?.relationship_string
+    if (label) {
+      return label
+    }
+  }
+  return ''
+}
 
 export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
   static get properties() {
@@ -23,6 +42,31 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
     return `/api/relations/${this.person1}/${this.person2}?depth=20&locale=${
       this.appState.i18n.lang || 'en'
     }`
+  }
+
+  // Without a blood relationship, the people may still be related through
+  // a marriage, such as a sister-in-law
+  async _updateGetData(url) {
+    await super._updateGetData(url)
+    if (
+      this.getUrl() !== url ||
+      this.person1 === this.person2 ||
+      this._data?.data?.relationship_string !== '' ||
+      !supportsRelationPaths(this.appState?.dbInfo)
+    ) {
+      return
+    }
+    const data = await this.appState.apiGet(
+      `/api/relations/${this.person1}/${this.person2}/paths?max=5&locale=${
+        this.appState.i18n.lang || 'en'
+      }`
+    )
+    const label = connectionLabel(data.data)
+    // the people may have changed while the chains were loading
+    if (!label || this.getUrl() !== url) {
+      return
+    }
+    this._data = {data: {...this._data.data, relationship_string: label}}
   }
 
   // eslint-disable-next-line class-methods-use-this
