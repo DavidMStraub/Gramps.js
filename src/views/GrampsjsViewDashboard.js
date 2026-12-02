@@ -41,25 +41,77 @@ export class GrampsjsViewDashboard extends GrampsjsView {
     return [
       super.styles,
       css`
+        /* the column count follows the width beside the navigation */
+        .dashboard-container {
+          container-type: inline-size;
+        }
+
         .dashboard {
           max-width: 1200px;
         }
 
-        .dashboard::after {
-          content: '';
-          display: block;
-          clear: both;
+        /* two columns: the first column on the start side, the second and
+           third stacked on the end side. The first column spans both rows,
+           and the 1fr row lets the third column follow the second directly */
+        .columns {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          grid-template-rows: auto 1fr;
+          column-gap: 24px;
+          align-items: start;
         }
 
         .column {
-          float: left;
-          width: 50%;
-          box-sizing: border-box;
           overflow-x: hidden;
         }
 
-        .column.start {
-          padding-right: 24px;
+        .column.first {
+          grid-column: 1;
+          grid-row: 1 / span 2;
+        }
+
+        .column.second {
+          grid-column: 2;
+          grid-row: 1;
+        }
+
+        .column.third {
+          grid-column: 2;
+          grid-row: 2;
+        }
+
+        /* three columns, each at most 560px wide */
+        @container (min-width: 1500px) {
+          .dashboard {
+            max-width: calc(3 * 560px + 2 * 24px);
+          }
+
+          .columns {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-rows: auto;
+          }
+
+          .column.first,
+          .column.second,
+          .column.third {
+            grid-column: auto;
+            grid-row: auto;
+          }
+        }
+
+        /* one column once two would be narrower than 360px each */
+        @container (max-width: 743px) {
+          .columns {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto;
+          }
+
+          .column.first,
+          .column.second,
+          .column.third {
+            grid-column: auto;
+            grid-row: auto;
+          }
         }
 
         /* each block on a panel in the light primary tint */
@@ -147,14 +199,6 @@ export class GrampsjsViewDashboard extends GrampsjsView {
 
           .welcome h2 {
             margin-bottom: 0;
-          }
-        }
-
-        @media screen and (max-width: 768px) {
-          .column,
-          .column.start {
-            width: 100%;
-            padding-right: 0;
           }
         }
       `,
@@ -245,68 +289,74 @@ export class GrampsjsViewDashboard extends GrampsjsView {
   renderContent() {
     const treeName = getTreeName(this.appState)
     return html`
-      <div class="dashboard">
-        ${this._renderWelcome(treeName)}
-        <div class="column start">
-          ${this._renderGetStarted()}
-          ${this.appState.dbInfo?.object_counts?.people ||
-          this.homePersonGrampsId
-            ? html`
-                <div>
-                  <grampsjs-home-person
-                    id="homeperson"
-                    .appState="${this.appState}"
-                    .homePersonDetails=${this.homePersonDetails}
-                    .homePersonMissing=${this.homePersonMissing}
-                    .homePersonGrampsId=${this.homePersonGrampsId}
-                  >
-                  </grampsjs-home-person>
-                </div>
-              `
-            : ''}
-          ${this.appState.dbInfo?.object_counts?.events
-            ? html`
-                <div>
-                  <grampsjs-view-anniversaries
-                    id="anniversaries"
-                    .appState="${this.appState}"
-                  >
-                  </grampsjs-view-anniversaries>
-                </div>
-              `
-            : ''}
-          ${this._treeIsEmpty
-            ? ''
-            : html`
-                <div>
-                  <grampsjs-view-recently-changed
-                    id="recently-changed"
-                    .appState="${this.appState}"
-                  >
-                  </grampsjs-view-recently-changed>
-                </div>
-              `}
-        </div>
-        <div class="column">
-          ${this._treeIsEmpty
-            ? ''
-            : html`
-                <div>
-                  <grampsjs-view-recent-blog-posts
-                    id="recent-blog"
-                    .appState="${this.appState}"
-                  >
-                  </grampsjs-view-recent-blog-posts>
-                </div>
-                <div>
-                  <grampsjs-statistics
-                    .data="${this.dbInfo?.object_counts || {}}"
-                    id="statistics"
-                    .appState="${this.appState}"
-                  >
-                  </grampsjs-statistics>
-                </div>
-              `}
+      <div class="dashboard-container">
+        <div class="dashboard">
+          ${this._renderWelcome(treeName)}
+          <div class="columns">
+            <div class="column first">
+              ${this._renderGetStarted()}
+              ${this.appState.dbInfo?.object_counts?.people ||
+              this.homePersonGrampsId
+                ? html`
+                    <div>
+                      <grampsjs-home-person
+                        id="homeperson"
+                        .appState="${this.appState}"
+                        .homePersonDetails=${this.homePersonDetails}
+                        .homePersonMissing=${this.homePersonMissing}
+                        .homePersonGrampsId=${this.homePersonGrampsId}
+                      >
+                      </grampsjs-home-person>
+                    </div>
+                  `
+                : ''}
+              ${this.appState.dbInfo?.object_counts?.events
+                ? html`
+                    <div>
+                      <grampsjs-view-anniversaries
+                        id="anniversaries"
+                        .appState="${this.appState}"
+                      >
+                      </grampsjs-view-anniversaries>
+                    </div>
+                  `
+                : ''}
+            </div>
+            <div class="column second">
+              ${this._treeIsEmpty
+                ? ''
+                : html`
+                    <div>
+                      <grampsjs-view-recently-changed
+                        id="recently-changed"
+                        .appState="${this.appState}"
+                      >
+                      </grampsjs-view-recently-changed>
+                    </div>
+                  `}
+            </div>
+            <div class="column third">
+              ${this._treeIsEmpty
+                ? ''
+                : html`
+                    <div>
+                      <grampsjs-view-recent-blog-posts
+                        id="recent-blog"
+                        .appState="${this.appState}"
+                      >
+                      </grampsjs-view-recent-blog-posts>
+                    </div>
+                    <div>
+                      <grampsjs-statistics
+                        .data="${this.dbInfo?.object_counts || {}}"
+                        id="statistics"
+                        .appState="${this.appState}"
+                      >
+                      </grampsjs-statistics>
+                    </div>
+                  `}
+            </div>
+          </div>
         </div>
       </div>
     `
