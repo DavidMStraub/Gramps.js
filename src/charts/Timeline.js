@@ -204,6 +204,7 @@ export function Timeline(
     .tickFormat(date => tickLabel(date, formatters))
 
   const svg = create('svg')
+    .attr('direction', 'ltr')
     .attr('width', width)
     .attr('height', height)
     .attr('style', 'display: block; user-select: none;')

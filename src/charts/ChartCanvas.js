@@ -47,7 +47,10 @@ export const place = node => [node.x, node.y]
 //   with their nodes.
 export class ChartCanvas {
   constructor() {
+    // chart coordinates and text anchors assume left to right, also on
+    // right-to-left pages
     this._svg = create('svg')
+      .attr('direction', 'ltr')
       .attr('font-family', "'Inter var', 'Gramps Symbols', sans-serif")
       .attr('font-size', 13)
     const content = this._svg.append('g').attr('id', 'chart-content')

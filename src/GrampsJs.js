@@ -27,7 +27,9 @@ import {
   fireEvent,
   getBrowserLanguage,
   apiVersionAtLeast,
+  intlLocale,
   isKeyEventInInput,
+  textDirection,
 } from './util.js'
 
 import {appStateUpdatePermissions, getInitialAppState} from './appState.js'
@@ -1085,6 +1087,9 @@ export class GrampsJs extends LitElement {
   }
 
   updated(changed) {
+    if (changed.has('appState')) {
+      this._applyDocumentLanguage()
+    }
     if (
       changed.has('appState') &&
       this.loadingState > LOADING_STATE_UNAUTHORIZED_NOCONNECTION
@@ -1107,6 +1112,18 @@ export class GrampsJs extends LitElement {
         this._updateTitle()
       }
     }
+  }
+
+  // The language and text direction of the whole page follow the
+  // language setting
+  _applyDocumentLanguage() {
+    const {lang} = this.appState.settings
+    if (!lang) return
+    const root = document.documentElement
+    const locale = intlLocale(lang)
+    const dir = textDirection(lang)
+    if (root.lang !== locale) root.lang = locale
+    if (root.dir !== dir) root.dir = dir
   }
 
   _backendStringsLoaded() {
