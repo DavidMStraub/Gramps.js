@@ -31,6 +31,7 @@ export class GrampsjsViewNewBlogPost extends GrampsjsView {
   static get properties() {
     return {
       _blogTagHandle: {type: String},
+      _defaultAuthor: {type: String},
       _isSaving: {type: Boolean},
       _isFormValid: {type: Boolean},
     }
@@ -39,6 +40,7 @@ export class GrampsjsViewNewBlogPost extends GrampsjsView {
   constructor() {
     super()
     this._blogTagHandle = ''
+    this._defaultAuthor = ''
     this._isSaving = false
     this._isFormValid = false
   }
@@ -48,6 +50,7 @@ export class GrampsjsViewNewBlogPost extends GrampsjsView {
       <h2>${this._('New Blog Post')}</h2>
       <grampsjs-blog-post-form
         .appState="${this.appState}"
+        .defaultAuthor="${this._defaultAuthor}"
         @blog-post-form:changed="${this._handleFormChanged}"
       ></grampsjs-blog-post-form>
       ${this._isSaving
@@ -119,9 +122,18 @@ export class GrampsjsViewNewBlogPost extends GrampsjsView {
     return this._blogTagHandle ? '' : this._('Failed to fetch the Blog tag')
   }
 
+  // The author is only a convenience, so a failure to get the name of the
+  // user leaves the field empty without an error. Without a full name, the
+  // username is no better than nothing as the author of a source.
+  async _fetchDefaultAuthor() {
+    const res = await this.appState.apiGet('/api/users/-/')
+    this._defaultAuthor = res.data?.full_name?.trim() ?? ''
+  }
+
   firstUpdated() {
     super.firstUpdated()
     this._fetchBlogTagHandle()
+    this._fetchDefaultAuthor()
   }
 
   // Saves the media objects whose privacy was changed in the form, and

@@ -104,6 +104,68 @@ describe('blog post form: initial values', () => {
   })
 })
 
+describe('blog post form: default author', () => {
+  // the name of the user arrives after the form was made
+  const setDefaultAuthor = (form, name) => {
+    form.defaultAuthor = name
+    form.willUpdate(new Map([['defaultAuthor', '']]))
+  }
+
+  it('starts a new post with the author given', () => {
+    const form = new GrampsjsBlogPostForm()
+    form.defaultAuthor = 'Ada Lovelace'
+    form.source = null
+    form.willUpdate(new Map([['source', undefined]]))
+    expect(form.data.author).toBe('Ada Lovelace')
+  })
+
+  it('fills in the author when the name arrives later', () => {
+    const form = makeForm(null)
+    const changed = vi.fn()
+    form.addEventListener('blog-post-form:changed', changed)
+
+    setDefaultAuthor(form, 'Ada Lovelace')
+
+    expect(form.data.author).toBe('Ada Lovelace')
+    expect(changed).toHaveBeenCalledOnce()
+  })
+
+  it('keeps an author that was entered before the name arrived', () => {
+    const form = makeForm(null)
+    form._handleFormData(formDataEvent('author', {data: 'A relative'}))
+
+    setDefaultAuthor(form, 'Ada Lovelace')
+
+    expect(form.data.author).toBe('A relative')
+  })
+
+  it('leaves the author of an existing post alone', () => {
+    const form = makeForm(source({author: ''}))
+
+    setDefaultAuthor(form, 'Ada Lovelace')
+
+    expect(form.data.author).toBe('')
+  })
+
+  it('does not change the author of an existing post when it starts', () => {
+    const form = new GrampsjsBlogPostForm()
+    form.defaultAuthor = 'Ada Lovelace'
+    form.source = source({author: 'Me'})
+    form.willUpdate(new Map([['source', null]]))
+    expect(form.data.author).toBe('Me')
+  })
+
+  it('starts afresh with the author given after a reset', () => {
+    const form = makeForm(null)
+    setDefaultAuthor(form, 'Ada Lovelace')
+    form._handleFormData(formDataEvent('author', {data: 'A relative'}))
+
+    form.reset()
+
+    expect(form.data.author).toBe('Ada Lovelace')
+  })
+})
+
 describe('blog post form: changes', () => {
   it('needs a title and a valid date', () => {
     const form = makeForm(source())

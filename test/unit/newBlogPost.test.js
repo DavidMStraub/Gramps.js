@@ -40,6 +40,34 @@ describe('new blog post: form validity', () => {
   })
 })
 
+describe('new blog post: default author', () => {
+  const withUser = res => {
+    const element = makeElement()
+    element.appState = {apiGet: vi.fn().mockResolvedValue(res)}
+    return element
+  }
+
+  it('is the full name of the user', async () => {
+    const element = withUser({data: {name: 'ada', full_name: 'Ada Lovelace'}})
+    await element._fetchDefaultAuthor()
+    expect(element._defaultAuthor).toBe('Ada Lovelace')
+    expect(element.appState.apiGet).toHaveBeenCalledWith('/api/users/-/')
+  })
+
+  it('is empty for a user without a full name, not the username', async () => {
+    const element = withUser({data: {name: 'ada', full_name: '  '}})
+    await element._fetchDefaultAuthor()
+    expect(element._defaultAuthor).toBe('')
+  })
+
+  it('is empty, without an error, when the user cannot be fetched', async () => {
+    const element = withUser({error: 'Nope'})
+    await element._fetchDefaultAuthor()
+    expect(element._defaultAuthor).toBe('')
+    expect(element.error).toBeFalsy()
+  })
+})
+
 describe('new blog post: Blog tag handling', () => {
   beforeEach(() => {
     clearTagCache()

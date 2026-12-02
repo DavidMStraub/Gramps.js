@@ -30,12 +30,13 @@ export const EMPTY_TEXT = {_class: 'StyledText', string: '', tags: []}
 // the Blog tag makes a source a blog post, and saving always keeps it
 const BLOG_HIDDEN_TAGS = ['Blog']
 
-// The values of the form for a post, or for a new post without one
-function initialData(source) {
+// The values of the form for a post, or for a new post without one, which
+// starts with the given author
+function initialData(source, defaultAuthor = '') {
   if (!source) {
     return {
       title: '',
-      author: '',
+      author: defaultAuthor,
       date: localIsoDate(),
       text: EMPTY_TEXT,
       media_list: [],
@@ -62,8 +63,10 @@ function initialData(source) {
 // objects of the post with a changed privacy; it fires
 // `blog-post-form:changed` when they change. The form starts with the values
 // of `source`, a post with its extended notes and media, or empty without
-// one. The text is saved by the page holding the form, which saves the other
-// values too.
+// one. A new post starts with `defaultAuthor`, the name of the user writing
+// it, which stays editable: a post is a source that outlives the user
+// account, and may be written by someone else. The text is saved by the page
+// holding the form, which saves the other values too.
 export class GrampsjsBlogPostForm extends GrampsjsNewObjectTagsMixin(
   GrampsjsAppStateMixin(LitElement)
 ) {
@@ -89,6 +92,7 @@ export class GrampsjsBlogPostForm extends GrampsjsNewObjectTagsMixin(
   static get properties() {
     return {
       source: {type: Object},
+      defaultAuthor: {type: String},
       data: {type: Object},
       // the media objects of the post by handle, as saved
       _media: {type: Object},
@@ -98,6 +102,7 @@ export class GrampsjsBlogPostForm extends GrampsjsNewObjectTagsMixin(
   constructor() {
     super()
     this.source = null
+    this.defaultAuthor = ''
     this.data = initialData(null)
     this._media = {}
     // changes when the form starts afresh, so the fields are created anew
@@ -112,6 +117,8 @@ export class GrampsjsBlogPostForm extends GrampsjsNewObjectTagsMixin(
   willUpdate(changed) {
     if (changed.has('source')) {
       this._start()
+    } else if (changed.has('defaultAuthor') && !this.source) {
+      this._fillAuthor()
     }
   }
 
@@ -214,9 +221,17 @@ export class GrampsjsBlogPostForm extends GrampsjsNewObjectTagsMixin(
     })
   }
 
+  // The name of the user usually arrives after the form is shown, so it only
+  // fills the author while nothing was entered there
+  _fillAuthor() {
+    if (!this.data.author && this.defaultAuthor) {
+      this._set({author: this.defaultAuthor})
+    }
+  }
+
   // Starts afresh with the values of the source
   _start() {
-    this.data = initialData(this.source)
+    this.data = initialData(this.source, this.defaultAuthor)
     this._media = Object.fromEntries(
       (this.source?.extended?.media ?? [])
         .filter(Boolean)
