@@ -553,5 +553,6 @@
     "Media files are imported separately, under %s.": "Медиафайлы импортируются отдельно, в разделе %s.",
     "Merge into…": "Слияние с…",
     "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Пользователь \"%s\" будет удален. Связанные способы входа, токены доступа и история правок перейдут к выбранному пользователю, который сохранит собственную ссылку календаря (при наличии).",
-    "Users merged": "Слияние пользователей выполнено"
+    "Users merged": "Слияние пользователей выполнено",
+    "Cover image": "Заглавное изображение"
 }
