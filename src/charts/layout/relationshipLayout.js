@@ -20,7 +20,9 @@ export const relationshipLayoutDefaults = {
   boxHeight: 90,
 }
 
-// Space left and right of each card, and between adjacent cards, in pixels
+// Space left and right of each card, and between adjacent cards, in pixels.
+// Separate partner groups are kept `gapWidth` apart too, so that cards in
+// different groups line up with partners in one group
 const cardPadding = 5
 const gapWidth = 30
 
@@ -453,7 +455,9 @@ export function relationshipDot(model, options = relationshipLayoutDefaults) {
     const {tail, head} = edgeEnds(model, edge, options)
     statements.push(`${tail} -> ${head} [id="e${i}"]`)
   })
-  return `digraph gramps {ranksep=0.9 nodesep=0.5 pad=2 splines=polyline nslimit=2.0 charset="UTF-8" node [shape=plain] edge [arrowhead=none] ${statements.join(
+  return `digraph gramps {ranksep=0.9 nodesep=${
+    gapWidth / 72
+  } pad=2 splines=polyline nslimit=2.0 charset="UTF-8" node [shape=plain] edge [arrowhead=none] ${statements.join(
     ' '
   )}}`
 }

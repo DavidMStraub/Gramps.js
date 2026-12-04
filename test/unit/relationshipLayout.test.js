@@ -686,6 +686,30 @@ describe('right-angled routes', () => {
     }
   })
 
+  it('draws the links from the single parents of a couple straight down', async () => {
+    // H and W are a couple; H's father PH and W's mother PW are each the
+    // only known parent and sit in separate groups above them
+    const fPH = family('fPH', 'PH', undefined, [childRef('H')])
+    const fPW = family('fPW', undefined, 'PW', [childRef('W')])
+    const fHW = family('fHW', 'H', 'W')
+    const layout = await layoutRelationships(
+      new FamilyGraph([
+        person('PH', {families: [fPH]}),
+        person('PW', {families: [fPW]}),
+        person('H', {primary_parent_family: fPH, families: [fHW]}),
+        person('W', {primary_parent_family: fPW, families: [fHW]}),
+      ]),
+      'H'
+    )
+    expect(layout.links).toHaveLength(2)
+    for (const link of layout.links) {
+      expect(link.source.x).toBe(link.target.x)
+      expect(new Set(link.points.map(([x]) => x))).toEqual(
+        new Set([link.target.x])
+      )
+    }
+  })
+
   it('shares one bar among the children of a family', async () => {
     const layout = await layoutRelationships(graph, 'R')
     const bars = layout.links
