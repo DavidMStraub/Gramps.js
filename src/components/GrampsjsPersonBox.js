@@ -38,12 +38,19 @@ export class GrampsjsPersonBox extends GrampsjsConnectedComponent {
           font-size: 16px;
         }
 
-        .right {
-          text-align: right;
+        .actions {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 8px;
           position: sticky;
           bottom: 0;
           background: var(--md-sys-color-surface-container-high);
           margin-top: 4px;
+        }
+
+        .actions md-text-button {
+          margin-inline-start: auto;
         }
 
         p {
@@ -142,7 +149,8 @@ export class GrampsjsPersonBox extends GrampsjsConnectedComponent {
             ></grampsjs-events>
           `
         : ''}
-      <div class="right">
+      <div class="actions">
+        <slot name="actions"></slot>
         <md-text-button href="/person/${person.gramps_id}"
           >${this._('Show Details')}</md-text-button
         >

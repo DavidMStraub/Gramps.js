@@ -73,6 +73,7 @@ export class GrampsjsPlaceBox extends GrampsjsConnectedComponent {
     return {
       handle: {type: String},
       name: {type: String},
+      eventHandles: {attribute: false},
     }
   }
 
@@ -80,6 +81,7 @@ export class GrampsjsPlaceBox extends GrampsjsConnectedComponent {
     super()
     this.handle = ''
     this.name = ''
+    this.eventHandles = null
   }
 
   getUrl() {
@@ -103,6 +105,12 @@ export class GrampsjsPlaceBox extends GrampsjsConnectedComponent {
   renderContent() {
     const place = this._data?.data
     if (!place) return ''
+    const events = place.extended?.backlinks?.event ?? []
+    const profiles = place.profile?.references?.event ?? []
+    const {events: shownEvents, profiles: shownProfiles} = this._placeEvents(
+      events,
+      profiles
+    )
     const lat = place.lat
     const long = place.long
     const hasCoords =
@@ -134,7 +142,7 @@ export class GrampsjsPlaceBox extends GrampsjsConnectedComponent {
             ></grampsjs-gallery>
           `
         : ''}
-      ${place.extended?.backlinks?.event?.length
+      ${shownEvents.length
         ? html`
             <h3>${this._('Events')}</h3>
             <grampsjs-events
@@ -142,8 +150,8 @@ export class GrampsjsPlaceBox extends GrampsjsConnectedComponent {
               sorted
               hideAge
               .appState="${this.appState}"
-              .data="${place.extended.backlinks.event}"
-              .profile="${place.profile?.references?.event || []}"
+              .data="${shownEvents}"
+              .profile="${shownProfiles}"
             ></grampsjs-events>
           `
         : ''}
@@ -153,6 +161,19 @@ export class GrampsjsPlaceBox extends GrampsjsConnectedComponent {
         >
       </div>
     `
+  }
+
+  _placeEvents(events, profiles) {
+    if (this.eventHandles == null) return {events, profiles}
+    const shownEvents = []
+    const shownProfiles = []
+    events.forEach((event, index) => {
+      if (this.eventHandles.has(event?.handle)) {
+        shownEvents.push(event)
+        shownProfiles.push(profiles[index])
+      }
+    })
+    return {events: shownEvents, profiles: shownProfiles}
   }
 
   renderLoading() {

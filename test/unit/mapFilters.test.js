@@ -69,22 +69,83 @@ describe('eventMatches', () => {
 })
 
 describe('filterPlaces', () => {
-  const places = [{handle: 'P1'}, {handle: 'P2'}]
-  const eventsByPlace = new Map([['P1', [{type: 'Birth', date: date(1900)}]]])
+  const places = [{handle: 'P2'}, {handle: 'P1'}, {handle: 'P3'}]
+  const birth = {handle: 'E1', type: 'Birth', date: date(1900)}
+  const eventsByPlace = new Map([
+    ['P1', [birth, birth, {handle: 'E2', type: 'Death', date: date(1900)}]],
+    [
+      'P2',
+      [
+        {handle: 'E3', type: 'Birth', date: date(1900)},
+        {handle: 'E4', type: 'Marriage', date: date(1900)},
+        {handle: 'E5', type: 'Birth', date: date(1830)},
+      ],
+    ],
+  ])
+  const years = {min: 1890, max: 1910}
 
   it('returns all places, including those without events, without filters', () => {
-    expect(
-      filterPlaces(places, eventsByPlace, {years: null, eventTypes: []})
-    ).to.equal(places)
+    const result = filterPlaces(places, eventsByPlace, {
+      years: null,
+      eventTypes: [],
+    })
+    expect(result.places).to.equal(places)
+    expect(result.eventHandlesByPlace.size).to.equal(0)
   })
 
-  it('drops places without a matching event', () => {
+  it('groups unique matches by type in place order', () => {
+    const result = filterPlaces(places, eventsByPlace, {
+      years: null,
+      eventTypes: ['Birth'],
+    })
+    expect(result.places.map(place => place.handle)).to.deep.equal(['P2', 'P1'])
+    expect(result.eventHandlesByPlace).to.deep.equal(
+      new Map([
+        ['P2', new Set(['E3', 'E5'])],
+        ['P1', new Set(['E1'])],
+      ])
+    )
+  })
+
+  it('groups matches by year across event types', () => {
+    const result = filterPlaces(places, eventsByPlace, {years, eventTypes: []})
+    expect(result.eventHandlesByPlace).to.deep.equal(
+      new Map([
+        ['P2', new Set(['E3', 'E4'])],
+        ['P1', new Set(['E1', 'E2'])],
+      ])
+    )
+  })
+
+  it('uses the event handles alone and treats an empty set as restrictive', () => {
+    const result = filterPlaces(places, eventsByPlace, {
+      years: null,
+      eventTypes: [],
+      eventHandles: new Set(['E2']),
+    })
+    expect(result.places).to.deep.equal([{handle: 'P1'}])
+    expect(result.eventHandlesByPlace).to.deep.equal(
+      new Map([['P1', new Set(['E2'])]])
+    )
     expect(
       filterPlaces(places, eventsByPlace, {
         years: null,
-        eventTypes: ['Birth'],
-      }).map(p => p.handle)
-    ).to.deep.equal(['P1'])
+        eventTypes: [],
+        eventHandles: new Set(),
+      })
+    ).to.deep.equal({places: [], eventHandlesByPlace: new Map()})
+  })
+
+  it('requires the handle, year and type to match the same event', () => {
+    const result = filterPlaces(places, eventsByPlace, {
+      years,
+      eventTypes: ['Birth'],
+      eventHandles: new Set(['E1', 'E4', 'E5']),
+    })
+    expect(result.places).to.deep.equal([{handle: 'P1'}])
+    expect(result.eventHandlesByPlace).to.deep.equal(
+      new Map([['P1', new Set(['E1'])]])
+    )
   })
 })
 

@@ -1,5 +1,5 @@
 /*
-Filters for the places on the map view: by time and by event type.
+Filters for the places on the map view: by time, event type and event handles.
 A place is shown if one of its events matches all active filters.
 */
 
@@ -31,16 +31,35 @@ export function eventMatches(event, {years, eventTypes}) {
   return true
 }
 
-// Places with at least one event matching all filters. Without active
-// filters, all places, including those without events.
-export function filterPlaces(places, eventsByPlace, {years, eventTypes}) {
-  const types = new Set(eventTypes)
-  if (!years && types.size === 0) return places
-  return places.filter(place =>
-    (eventsByPlace.get(place.handle) ?? []).some(event =>
-      eventMatches(event, {years, eventTypes: types})
-    )
-  )
+// Match each event once so the markers and place details can use the same result.
+export function filterPlaces(
+  places,
+  eventsByPlace,
+  {years, eventTypes, eventHandles}
+) {
+  const eventHandlesByPlace = new Map()
+  const filters = {years, eventTypes: new Set(eventTypes)}
+  if (!years && filters.eventTypes.size === 0 && eventHandles == null) {
+    return {places, eventHandlesByPlace}
+  }
+
+  const matchingPlaces = []
+  for (const place of places) {
+    const handles = new Set()
+    for (const event of eventsByPlace.get(place.handle) ?? []) {
+      if (
+        (eventHandles == null || eventHandles.has(event.handle)) &&
+        eventMatches(event, filters)
+      ) {
+        handles.add(event.handle)
+      }
+    }
+    if (handles.size > 0) {
+      matchingPlaces.push(place)
+      eventHandlesByPlace.set(place.handle, handles)
+    }
+  }
+  return {places: matchingPlaces, eventHandlesByPlace}
 }
 
 // The event types occurring in the events, most frequent first.

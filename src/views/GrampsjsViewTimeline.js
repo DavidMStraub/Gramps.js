@@ -7,6 +7,7 @@ import {GrampsjsView} from './GrampsjsView.js'
 import {GrampsjsStaleDataMixin} from '../mixins/GrampsjsStaleDataMixin.js'
 import {sdnToJsDate} from '../gcalendar.js'
 import {fireEvent, personAndFamilyEventHandles} from '../util.js'
+import {personEventsUrl} from '../personEventFilters.js'
 import '../components/GrampsjsTimeline.js'
 import '../components/GrampsjsFormSelectObject.js'
 
@@ -161,23 +162,8 @@ export class GrampsjsViewTimeline extends GrampsjsStaleDataMixin(GrampsjsView) {
     const mode = this._personFilterMode
     this._relSeq = (this._relSeq ?? 0) + 1
     const seq = this._relSeq
-    const query = 'keys=handle,event_ref_list,extended&extend=family_list'
-    let url
-    if (mode === 'self') {
-      if (!person?.handle) return
-      url = `/api/people/${person.handle}?${query}`
-    } else {
-      if (!person?.gramps_id) return
-      const ruleName =
-        mode === 'ancestors'
-          ? 'IsLessThanNthGenerationAncestorOf'
-          : 'IsLessThanNthGenerationDescendantOf'
-      // depth 100 is intentionally large; actual results are bounded by tree size
-      const rules = {rules: [{name: ruleName, values: [person.gramps_id, 100]}]}
-      url = `/api/people/?rules=${encodeURIComponent(
-        JSON.stringify(rules)
-      )}&${query}`
-    }
+    const url = personEventsUrl(person, mode)
+    if (!url) return
     const result = await this.appState.apiGet(url)
     if (seq !== this._relSeq) return
     if ('data' in result) {
