@@ -98,6 +98,53 @@ describe('new media form: validity', () => {
   })
 })
 
+describe('new media form: upload', () => {
+  const makeForm = (apiPost, apiPut) => {
+    const form = makeElement(new GrampsjsFormNewMedia())
+    form.appState = {apiPost, apiPut}
+    const upload = document.createElement('div')
+    upload.id = 'upload'
+    upload.file = new File(['x'], 'photo.jpg', {type: 'image/jpeg'})
+    form.shadowRoot.appendChild(upload)
+    return {form, upload}
+  }
+
+  const created = {_class: 'Media', handle: 'h1', gramps_id: 'O0001'}
+
+  it('retries a failed metadata save without uploading again', async () => {
+    const apiPost = vi.fn(async () => ({data: [{new: created}]}))
+    const apiPut = vi
+      .fn()
+      .mockResolvedValueOnce({error: 'timeout'})
+      .mockResolvedValueOnce({data: []})
+    const {form} = makeForm(apiPost, apiPut)
+
+    expect(await form.upload({desc: 'Wedding'})).toEqual({error: 'timeout'})
+    expect(await form.upload({desc: 'Wedding'})).toEqual({
+      data: {...created, desc: 'Wedding'},
+    })
+
+    expect(apiPost).toHaveBeenCalledOnce()
+    expect(apiPut).toHaveBeenCalledTimes(2)
+    expect(apiPut.mock.calls[1][0]).toBe('/api/media/h1')
+  })
+
+  it('uploads again when another file was chosen', async () => {
+    const apiPost = vi.fn(async () => ({data: [{new: created}]}))
+    const apiPut = vi
+      .fn()
+      .mockResolvedValueOnce({error: 'timeout'})
+      .mockResolvedValueOnce({data: []})
+    const {form, upload} = makeForm(apiPost, apiPut)
+
+    await form.upload({desc: 'Wedding'})
+    upload.file = new File(['y'], 'other.jpg', {type: 'image/jpeg'})
+    await form.upload({desc: 'Wedding'})
+
+    expect(apiPost).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('object selector: new media', () => {
   const saveEvent = data => ({
     detail: {data},
@@ -110,7 +157,7 @@ describe('object selector: new media', () => {
     element.objectType = 'media'
     element.multiple = true
     element.allowNew = true
-    element.appState = {permissions: {canAdd: true}}
+    element.appState = {permissions: {canAdd: true, canEdit: true}}
     // The save bails out when the selector was removed during the request.
     Object.defineProperty(element, 'isConnected', {value: true})
     Object.defineProperty(element, 'renderRoot', {
@@ -120,10 +167,16 @@ describe('object selector: new media', () => {
     return element
   }
 
-  it('offers creating media only with add permission', () => {
+  it('offers creating media only with add and edit permission', () => {
     const selector = makeSelector()
     expect(selector._canCreate()).toBe(true)
     selector.appState = {permissions: {canAdd: false}}
+    expect(selector._canCreate()).toBe(false)
+  })
+
+  it('does not offer creating media to contributors', () => {
+    const selector = makeSelector()
+    selector.appState = {permissions: {canAdd: true, canEdit: false}}
     expect(selector._canCreate()).toBe(false)
   })
 

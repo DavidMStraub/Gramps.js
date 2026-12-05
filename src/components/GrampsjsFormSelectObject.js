@@ -175,12 +175,16 @@ class GrampsjsFormSelectObject extends GrampsjsAppStateMixin(LitElement) {
     `
   }
 
+  // A new media object needs edit permission as well: the file is uploaded
+  // first, and its metadata is saved by updating the created object.
   _canCreate() {
+    const permissions = this.appState?.permissions ?? {}
     return (
       this.allowNew &&
       !this.hideButton &&
       this.objectType in newBtnLabel &&
-      !!this.appState?.permissions?.canAdd
+      !!permissions.canAdd &&
+      (this.objectType !== 'media' || !!permissions.canEdit)
     )
   }
 
