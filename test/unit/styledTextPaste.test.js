@@ -348,9 +348,9 @@ describe('parseHtmlToStyledText', () => {
   // ── lists ─────────────────────────────────────────────────────────────────
 
   describe('lists', () => {
-    it('renders <ul> items with bullet markers', () => {
+    it('renders <ul> items with dash markers', () => {
       const r = parseHtmlToStyledText('<ul><li>one</li><li>two</li></ul>')
-      expect(r.string).toBe('• one\n• two')
+      expect(r.string).toBe('- one\n- two')
     })
 
     it('renders <ol> items with incrementing numbers', () => {
@@ -362,21 +362,35 @@ describe('parseHtmlToStyledText', () => {
       const r = parseHtmlToStyledText(
         '<p>intro</p><ul><li>item</li></ul><p>outro</p>'
       )
-      expect(r.string).toBe('intro\n\n• item\n\noutro')
+      expect(r.string).toBe('intro\n\n- item\n\noutro')
     })
 
-    it('indents nested list items by two spaces per level', () => {
+    it('indents nested list items by a tab per level', () => {
       const r = parseHtmlToStyledText(
         '<ul><li>a<ul><li>a1</li><li>a2</li></ul></li><li>b</li></ul>'
       )
-      expect(r.string).toBe('• a\n  • a1\n  • a2\n• b')
+      expect(r.string).toBe('- a\n\t- a1\n\t- a2\n- b')
     })
 
     it('preserves formatting inside list items', () => {
       const r = parseHtmlToStyledText('<ul><li><b>bold</b> text</li></ul>')
-      expect(r.string).toBe('• bold text')
-      // "bold" starts at index 2 (after "• "), length 4
+      expect(r.string).toBe('- bold text')
+      // "bold" starts at index 2 (after "- "), length 4
       expect(tag(r, 'bold')?.ranges).toEqual([[2, 6]])
+    })
+
+    it('keeps the numbers of <ol start> and <li value>', () => {
+      const r = parseHtmlToStyledText(
+        '<ol start="3"><li>a</li><li>b</li><li value="7">c</li><li>d</li></ol>'
+      )
+      expect(r.string).toBe('3. a\n4. b\n7. c\n8. d')
+    })
+
+    it('ignores invalid numbers', () => {
+      const r = parseHtmlToStyledText(
+        '<ol start="x"><li value="-2">a</li><li value="">b</li></ol>'
+      )
+      expect(r.string).toBe('1. a\n2. b')
     })
 
     it('resets counter for a new <ol>', () => {
