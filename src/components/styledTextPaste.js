@@ -75,6 +75,12 @@ function _formatsForElement(node, tag) {
   return formats
 }
 
+// The number in an attribute such as <ol start> or <li value>, or null
+function _numberAttribute(node, name) {
+  const value = node.getAttribute(name)?.trim()
+  return value && /^\d{1,9}$/.test(value) ? Number(value) : null
+}
+
 /**
  * Parse a clipboard HTML string into a StyledText-compatible `{string, tags}`
  * object, preserving only what StyledText can represent.
@@ -121,12 +127,13 @@ export function parseHtmlToStyledText(html) {
   }
 
   /** Before a list item's content: add \n if needed, then bullet/number. */
-  function insertListMarker() {
+  function insertListMarker(li) {
     ensureSingleNewline()
     const depth = Math.max(0, listStack.length - 1)
     const indent = '\t'.repeat(depth)
     const ctx = listStack[listStack.length - 1]
     if (ctx?.type === 'ol') {
+      ctx.counter = _numberAttribute(li, 'value') ?? ctx.counter
       append(`${indent}${ctx.counter}. `)
       ctx.counter += 1
     } else {
@@ -185,9 +192,13 @@ export function parseHtmlToStyledText(html) {
     const isSingleBreak = ['li', 'td', 'th'].includes(tag)
 
     if (isDoubleBreak) ensureDoubleNewline() // blank line before block
-    if (tag === 'ol') listStack.push({type: 'ol', counter: 1})
-    else if (tag === 'ul') listStack.push({type: 'ul'})
-    else if (tag === 'li') insertListMarker()
+    if (tag === 'ol') {
+      listStack.push({
+        type: 'ol',
+        counter: _numberAttribute(node, 'start') ?? 1,
+      })
+    } else if (tag === 'ul') listStack.push({type: 'ul'})
+    else if (tag === 'li') insertListMarker(node)
 
     for (const child of node.childNodes) walk(child, newFormats, nextInPre)
 

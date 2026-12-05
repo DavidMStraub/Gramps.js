@@ -379,6 +379,20 @@ describe('parseHtmlToStyledText', () => {
       expect(tag(r, 'bold')?.ranges).toEqual([[2, 6]])
     })
 
+    it('keeps the numbers of <ol start> and <li value>', () => {
+      const r = parseHtmlToStyledText(
+        '<ol start="3"><li>a</li><li>b</li><li value="7">c</li><li>d</li></ol>'
+      )
+      expect(r.string).toBe('3. a\n4. b\n7. c\n8. d')
+    })
+
+    it('ignores invalid numbers', () => {
+      const r = parseHtmlToStyledText(
+        '<ol start="x"><li value="-2">a</li><li value="">b</li></ol>'
+      )
+      expect(r.string).toBe('1. a\n2. b')
+    })
+
     it('resets counter for a new <ol>', () => {
       const r = parseHtmlToStyledText('<ol><li>a</li></ol><ol><li>b</li></ol>')
       expect(r.string).toBe('1. a\n\n1. b')

@@ -1,5 +1,6 @@
 import {describe, it, expect} from 'vitest'
 import {renderLists} from '../../src/components/noteLists.js'
+import {parseHtmlToStyledText} from '../../src/components/styledTextPaste.js'
 
 describe('renderLists', () => {
   // HTML as the backend makes it: lines of a paragraph separated by <br />,
@@ -106,6 +107,14 @@ describe('renderLists', () => {
       {depth: 0, list: 'UL', text: 'a'},
       {depth: 1, list: 'UL', text: 'b'},
     ])
+  })
+
+  it('keeps nonconsecutive numbers when pasted back', () => {
+    const container = render(note(['3. First', '7. Second']))
+    // the HTML source ends the paragraph with a newline, pasted as a space
+    expect(parseHtmlToStyledText(container.innerHTML).string.trimEnd()).toBe(
+      '3. First\n7. Second'
+    )
   })
 
   it('leaves other lines untouched', () => {
