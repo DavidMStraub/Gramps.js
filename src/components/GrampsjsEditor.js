@@ -35,6 +35,13 @@ import {
 } from '../charUtils.js'
 import {parseHtmlToStyledText} from './styledTextPaste.js'
 import {HIGHLIGHT_COLOR, matchInputRule} from './styledTextInputRules.js'
+import {
+  listBullets,
+  listEnter,
+  listIndentEdits,
+  mapPosition,
+} from './styledTextLists.js'
+import {listStyles} from './noteLists.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {
   saveDraft,
@@ -115,6 +122,12 @@ function _applyTag(str, tag) {
   if (name === 'link') {
     if (!value) return str
     return `<a href="${_escapeHtml(value)}">${str}</a>`
+  }
+  // not a StyledText tag: the bullet of a list marker, see _getHtml
+  if (name === 'list-marker') {
+    return `<span class="list-marker" data-bullet="${_escapeHtml(
+      value
+    )}">${str}</span>`
   }
   const eName = _escapeHtml(String(name ?? ''))
   const eValue = _escapeHtml(String(value ?? ''))
@@ -264,6 +277,7 @@ class GrampsjsEditor extends GrampsjsAppStateMixin(LitElement) {
       sharedStyles,
       iconButtonColorStyles,
       buttonColorStyles,
+      listStyles,
       css`
         .note {
           font-family: var(
@@ -687,6 +701,24 @@ class GrampsjsEditor extends GrampsjsAppStateMixin(LitElement) {
       e.stopPropagation()
       return
     }
+    // Tab outside lists keeps moving the focus
+    if (
+      e.key === 'Tab' &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey &&
+      !e.isComposing
+    ) {
+      const selection = this._selectionPositions()
+      const edits =
+        selection && listIndentEdits(this.data.string, ...selection, e.shiftKey)
+      if (edits) {
+        e.preventDefault()
+        e.stopPropagation()
+        this._indentList(edits, selection)
+        return
+      }
+    }
     if (e.ctrlKey || e.metaKey) {
       let handled = false
       switch (e.key.toLowerCase()) {
@@ -779,7 +811,13 @@ class GrampsjsEditor extends GrampsjsAppStateMixin(LitElement) {
     ) {
       const [range] = e.getTargetRanges()
       const cpStart = this._charPos(range.startContainer, range.startOffset)
-      if (e.inputType === 'insertText') {
+      const listEdit =
+        e.inputType === 'insertParagraph' && range.collapsed
+          ? listEnter(this.data.string, cpStart)
+          : null
+      if (listEdit) {
+        this._continueList(listEdit, cpStart)
+      } else if (e.inputType === 'insertText') {
         if (range.startOffset !== range.endOffset) {
           this._deleteText(
             cpStart,
@@ -910,6 +948,55 @@ class GrampsjsEditor extends GrampsjsAppStateMixin(LitElement) {
     this.cursorPosition = [cursor - removed]
     this._tagBoundary = cursor - removed
     if (query !== undefined) this._handleLink(range, query)
+  }
+
+  // The code-point positions of the start and end of the selection, or null
+  _selectionPositions() {
+    const range = this._getSelectionRange()
+    if (!range) return null
+    return [
+      this._charPos(range.startContainer, range.startOffset),
+      this._charPos(range.endContainer, range.endOffset),
+    ]
+  }
+
+  // Apply `edit` from listEnter for Enter at `cursor`: the next list item or
+  // the end of the list
+  _continueList(edit, cursor) {
+    this._applyEdits([edit])
+    if (edit.text === '') {
+      this.cursorPosition = [edit.range[0]]
+      return
+    }
+    // a URL at the end of the item is completed by the newline
+    this._applyInputRule(cursor + 1)
+    this.cursorPosition = [cursor + charLength(edit.text)]
+  }
+
+  // Apply `edits` from listIndentEdits for the selection from start to end
+  _indentList(edits, [start, end]) {
+    if (edits.length === 0) return
+    this._applyEdits(edits)
+    this.cursorPosition = (start === end ? [start] : [start, end]).map(pos =>
+      mapPosition(edits, pos)
+    )
+    this.handleChange()
+  }
+
+  // Replace the ranges of `edits` (ascending, non-overlapping) by their
+  // texts, as one undo step. Tags ending at an edit do not grow over it.
+  _applyEdits(edits) {
+    this._pushUndo()
+    const suppressUndo = this._suppressUndo
+    this._suppressUndo = true
+    ;[...edits].reverse().forEach(({range: [start, end], text}) => {
+      this._deleteText(start, end)
+      if (text) {
+        this._tagBoundary = start
+        this._insertText(text, start)
+      }
+    })
+    this._suppressUndo = suppressUndo
   }
 
   _handleLink(pos, query = charSlice(this.data.string, pos[0], pos[1])) {
@@ -1552,9 +1639,17 @@ class GrampsjsEditor extends GrampsjsAppStateMixin(LitElement) {
     return tagsNew
   }
 
+  // The list markers with bullets take part as tags, so that their bullets
+  // cover the marker characters with any formatting
   _getHtml() {
     let str = ''
-    const tags = this._getTagArray()
+    const bullets = listBullets(this.data.string).flatMap(({pos, bullet}) => [
+      [pos, 'start', 'list-marker', bullet],
+      [pos + 1, 'end', 'list-marker', bullet],
+    ])
+    const tags = [...this._getTagArray(), ...bullets].sort(
+      (a, b) => a[0] - b[0]
+    )
     let activeTags = []
     let i = 0
     tags.forEach(tag => {

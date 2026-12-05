@@ -82,7 +82,7 @@ function _formatsForElement(node, tag) {
  * **Preserved:** bold, italic, underline, strikethrough, superscript,
  * subscript, links, `<mark>` highlights.
  * **Block structure:** headings/paragraphs become blank-line separators; list
- * items become `• ` / `1. ` markers with two-space indentation per level.
+ * items become Markdown `- ` / `1. ` markers with a tab per nesting level.
  * **Dropped:** font family, color, size, CSS background color (ambient
  * document styles).
  *
@@ -124,13 +124,13 @@ export function parseHtmlToStyledText(html) {
   function insertListMarker() {
     ensureSingleNewline()
     const depth = Math.max(0, listStack.length - 1)
-    const indent = '  '.repeat(depth)
+    const indent = '\t'.repeat(depth)
     const ctx = listStack[listStack.length - 1]
     if (ctx?.type === 'ol') {
       append(`${indent}${ctx.counter}. `)
       ctx.counter += 1
     } else {
-      append(`${indent}• `)
+      append(`${indent}- `)
     }
   }
 

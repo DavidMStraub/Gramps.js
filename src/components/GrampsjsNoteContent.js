@@ -5,6 +5,7 @@ import {mdiImage} from '@mdi/js'
 import {hasThumbnail, linkUrls, mediaIconPath} from '../util.js'
 import {getThumbnailUrl} from '../api.js'
 import {IMAGE_PLACEHOLDER} from '../inlineImages.js'
+import {listStyles, renderLists} from './noteLists.js'
 import './GrampsjsIcon.js'
 import './GrampsjsMediaPlayer.js'
 
@@ -114,6 +115,7 @@ export class GrampsjsNoteContent extends LitElement {
   static get styles() {
     return [
       sharedStyles,
+      listStyles,
       css`
         :host {
           font-family: var(
@@ -234,6 +236,7 @@ export class GrampsjsNoteContent extends LitElement {
     const noteContent = this.shadowRoot.getElementById('note-content')
     noteContent.innerHTML = linkUrls(this.content)
     this.columns = noteContent.textContent.length > 1000
+    renderLists(noteContent)
     renderInlineImages(noteContent, this.inlineMedia)
     this._wireLinks(noteContent)
     this._styleHighlights(noteContent)
