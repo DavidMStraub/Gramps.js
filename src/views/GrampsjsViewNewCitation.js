@@ -71,6 +71,7 @@ export class GrampsjsViewNewCitation extends GrampsjsViewNewObject {
       <h3 class="label">${this._('Media')}</h3>
       <grampsjs-form-select-object-list
         multiple
+        allowNew
         id="object-media"
         objectType="media"
         .appState="${this.appState}"

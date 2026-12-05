@@ -30,6 +30,10 @@ export class GrampsjsFormNewMedia extends GrampsjsNewMediaMixin(
     `
   }
 
+  get isValid() {
+    return this.isFormValid
+  }
+
   checkFormValidity() {
     const upload = this.shadowRoot.getElementById('upload')
     this.isFormValid = !!upload.file?.name
