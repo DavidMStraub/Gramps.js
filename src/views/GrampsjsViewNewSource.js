@@ -11,6 +11,7 @@ export class GrampsjsViewNewSource extends GrampsjsNewSourceMixin(
     this.postUrl = '/api/sources/'
     this.itemPath = 'source'
     this.objClass = 'Source'
+    this.allowNewMedia = true
   }
 
   renderContent() {

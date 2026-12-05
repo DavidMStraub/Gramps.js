@@ -13,6 +13,8 @@ export class GrampsjsFormNewMedia extends GrampsjsNewMediaMixin(
   constructor() {
     super()
     this.data = {_class: 'Media'}
+    // the chosen file and the media object created for it
+    this._uploaded = null
   }
 
   renderForm() {
@@ -28,6 +30,10 @@ export class GrampsjsFormNewMedia extends GrampsjsNewMediaMixin(
 
       ${super.renderForm()}
     `
+  }
+
+  get isValid() {
+    return this.isFormValid
   }
 
   checkFormValidity() {
@@ -50,25 +56,29 @@ export class GrampsjsFormNewMedia extends GrampsjsNewMediaMixin(
     this.checkFormValidity()
   }
 
+  // Uploads the chosen file, then saves the form's metadata on the new media
+  // object. A retry after a failed metadata save reuses the media object
+  // created for the same file.
   async upload(submittedData) {
-    let finalData = {...submittedData}
-    const uploadElement = this.shadowRoot.getElementById('upload')
-    let data = await this.appState.apiPost(
-      '/api/media/',
-      fileWithMimeType(uploadElement.file),
-      {
-        isJson: false,
-        dbChanged: false,
+    const {file} = this.shadowRoot.getElementById('upload')
+    if (this._uploaded?.file !== file) {
+      const data = await this.appState.apiPost(
+        '/api/media/',
+        fileWithMimeType(file),
+        {
+          isJson: false,
+          dbChanged: false,
+        }
+      )
+      if ('error' in data) {
+        fireEvent(this, 'grampsjs:error', {message: data.error})
+        return {error: data.error}
       }
-    )
-    if ('data' in data) {
-      finalData = {...data.data[0].new, ...finalData}
-    } else if ('error' in data) {
-      fireEvent(this, 'grampsjs:error', {message: data.error})
-      return {error: data.error}
+      this._uploaded = {file, media: data.data[0].new}
     }
+    const finalData = {...this._uploaded.media, ...submittedData}
     const updateUrl = `/api/media/${finalData.handle}`
-    data = await this.appState.apiPut(updateUrl, finalData, {
+    const data = await this.appState.apiPut(updateUrl, finalData, {
       dbChanged: false,
     })
     if ('error' in data) {

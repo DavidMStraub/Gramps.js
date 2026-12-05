@@ -170,6 +170,7 @@ export class GrampsjsViewNewObject extends GrampsjsNewObjectTagsMixin(
 
       <grampsjs-form-select-object-list
         multiple
+        allowNew
         id="object-media"
         objectType="media"
         .appState="${this.appState}"

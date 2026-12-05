@@ -17,6 +17,8 @@ export const GrampsjsNewPersonMixin = superClass =>
     constructor() {
       super()
       this.data = dataDefault
+      // On in the New Person view only, the person dialogs select media.
+      this.allowNewMedia = false
     }
 
     get gender() {
@@ -117,6 +119,7 @@ export const GrampsjsNewPersonMixin = superClass =>
 
         <grampsjs-form-select-object-list
           multiple
+          ?allowNew="${this.allowNewMedia}"
           id="object-media"
           objectType="media"
           .appState="${this.appState}"

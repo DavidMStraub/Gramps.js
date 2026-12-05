@@ -11,6 +11,7 @@ export class GrampsjsViewNewPerson extends GrampsjsNewPersonMixin(
     this.postUrl = '/api/objects/'
     this.itemPath = 'person'
     this.objClass = 'Person'
+    this.allowNewMedia = true
   }
 
   renderContent() {
