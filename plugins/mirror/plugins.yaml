@@ -1,8 +1,0 @@
-# The plugins of the official Gramps Web plugin mirror. To add yours, open a
-# pull request adding its repository:
-#
-#   - repo: owner/repo
-#
-# Once it is listed, each GitHub release of the repository is published as a
-# new version.
-plugins: []

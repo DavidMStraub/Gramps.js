@@ -22,7 +22,4 @@
 # build
 /_site/
 /dist/
-/plugins/*/dist/
-/plugins/*/node_modules/
-/plugins/mirror/out/
 /out-tsc/
