@@ -644,7 +644,7 @@ describe('the Plugins settings view', () => {
 })
 
 describe('plugin cards on the dashboard', () => {
-  it('appear at the end of the second column', async () => {
+  it('appear at the end of the last column', async () => {
     registerDemo()
     registerCard('demo', {name: 'card', tag: 'demo-card'})
     const dashboard = await mount('grampsjs-view-dashboard', {
@@ -677,5 +677,16 @@ describe('plugin page titles in the app bar', () => {
 
   it('shows nothing for a view that has not loaded', () => {
     expect(titleOf({page: 'plugin', pageId: 'demo', pageId2: 'main'})).toBe('')
+  })
+
+  it('shows the title once the plugin loads', async () => {
+    const bar = await mount('grampsjs-app-bar', {
+      appState: appState({
+        path: {page: 'plugin', pageId: 'demo', pageId2: 'main'},
+      }),
+    })
+    registerDemo()
+    await bar.updateComplete
+    expect(bar.shadowRoot.querySelector('.current')?.textContent).toBe('Demo')
   })
 })
