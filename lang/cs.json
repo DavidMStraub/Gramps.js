@@ -554,5 +554,11 @@
     "Cover image": "Titulní obrázek",
     "Merge into…": "Sloučit do…",
     "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Uživatel „%s“ bude smazán. Jejich propojené metody přihlášení, přístupové tokeny a historie úprav se přesunou k vybranému uživateli, který si ponechá jejich vlastní odkaz na kalendář, pokud ho mají.",
-    "Users merged": "Uživatelé byli sloučeni"
+    "Users merged": "Uživatelé byli sloučeni",
+    "Show in menu": "Zobrazit v menu",
+    "Plugins": "Zásuvné moduly",
+    "Plugins run with your permissions. Load only plugins you trust.": "Zásuvné moduly se spouštějí s vašimi oprávněními. Načítejte pouze zásuvné moduly, kterým důvěřujete.",
+    "Remove %s?": "Odstranit %s?",
+    "It is removed for everyone in this tree.": "Bude odstraněn pro všechny uživatele v tomto stromě.",
+    "Conflicts with %s": "Je v konfliktu s %s"
 }
