@@ -556,5 +556,11 @@
     "Cover image": "Titelbild",
     "Merge into…": "Zusammenführen in…",
     "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Der Benutzer „%s“ wird gelöscht. Die mit ihm verknüpften Anmeldemethoden, Zugriffstoken und Bearbeitungsverläufe werden auf den ausgewählten Benutzer übertragen, der seinen eigenen Kalenderlink behält, sofern vorhanden.",
-    "Users merged": "Benutzer zusammengeführt"
+    "Users merged": "Benutzer zusammengeführt",
+    "Show in menu": "Im Menü anzeigen",
+    "Plugins": "Zusatzmodul",
+    "Plugins run with your permissions. Load only plugins you trust.": "Zusatzmodule werden mit deinen Berechtigungen ausgeführt. Lade nur Zusatzmodule, denen du vertraust.",
+    "Remove %s?": "%s entfernen?",
+    "It is removed for everyone in this tree.": "Es wird für jeden in diesem Baum entfernt.",
+    "Conflicts with %s": "Konflikte mit %s"
 }
