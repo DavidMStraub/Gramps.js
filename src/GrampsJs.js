@@ -72,6 +72,14 @@ import '@material/web/dialog/dialog.js'
 import {sharedStyles} from './SharedStyles.js'
 import {applyScheme, DEFAULT_PRIMARY, DEFAULT_SECONDARY} from './theme.js'
 import {handleOIDCCallback, handleOIDCComplete} from './oidc.js'
+import {
+  getTriedPlugins,
+  isStillAllowed,
+  loadDevPlugin,
+  loadTreePlugins,
+  pluginCodeMayRun,
+} from './plugins/loader.js'
+import {CONSENT_STORAGE_KEY, getConsent} from './plugins/install.js'
 
 const MINIMUM_API_VERSION = '3.17.0'
 
@@ -922,10 +930,50 @@ export class GrampsJs extends LitElement {
     })
   }
 
+  // Runs once per page load, after the tree config is loaded; a plugin's
+  // elements cannot be defined twice
+  async _loadPlugins() {
+    if (this._pluginsLoading) {
+      return
+    }
+    this._pluginsLoading = true
+    const results = [
+      await loadDevPlugin(),
+      ...(await loadTreePlugins({
+        treeConfig: getTreeConfig(),
+        permissions: this.appState.permissions,
+        consent: getConsent(getTreeId(), this.appState.auth.claims.sub),
+      })),
+    ]
+    this._pluginsSettled = true
+    results
+      .filter(result => result?.error)
+      .forEach(result => this._showError(`Plugin: ${result.error.message}`))
+  }
+
+  // Whether plugin code may run in this page, which only a page load ends
+  get _pluginCodeMayRun() {
+    return (
+      (!!this._pluginsLoading && !this._pluginsSettled) || pluginCodeMayRun()
+    )
+  }
+
+  // Whether this page runs a plugin that another tab has since removed,
+  // changed or withdrawn consent from
+  _pluginsOutdated() {
+    const consent = getConsent(getTreeId(), this.appState.auth.claims?.sub)
+    return getTriedPlugins().some(
+      entry => !isStillAllowed(entry, getTreeConfig(), consent)
+    )
+  }
+
   _loadTreeConfig() {
     this.appState.apiGet('/api/trees/-/config').then(data => {
       if ('data' in data) {
         this.appState.cacheTreeConfig(data.data)
+        // only from the server's config, so a removed plugin cannot start
+        // from a config this browser cached earlier
+        this._loadPlugins()
       }
     })
   }
@@ -1181,6 +1229,11 @@ export class GrampsJs extends LitElement {
     }
     this.appState.auth.unpinTree()
     clearMediaCaches()
+    // A plugin's code keeps running until the page loads again, so the next
+    // sign-in starts on a fresh page
+    if (this._pluginCodeMayRun && !e?.detail?.redirecting) {
+      window.location.href = '/'
+    }
   }
 
   _handleStorage(e) {
@@ -1194,6 +1247,14 @@ export class GrampsJs extends LitElement {
     ) {
       clearMediaCaches()
       window.location.href = '/'
+      return
+    }
+    // A plugin's code keeps running until the page loads again
+    if (
+      [CONSENT_STORAGE_KEY, 'grampsjs_tree_config'].includes(e?.key) &&
+      this._pluginsOutdated()
+    ) {
+      window.location.reload()
       return
     }
     if (e?.key === 'grampsjs_tree_config') {

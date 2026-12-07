@@ -211,6 +211,10 @@ export const TREE_CONFIG_PRIMARY_COLOR = 'frontend.primaryColor'
 export const TREE_CONFIG_SECONDARY_COLOR = 'frontend.secondaryColor'
 export const TREE_CONFIG_HOME_PAGE_NOTE = 'frontend.homePageNote'
 export const TREE_CONFIG_HOME_PAGE_IMAGE = 'frontend.homePageImage'
+// the plugins installed in the tree, [{mirror, id, sha, sha256, key, ...}]
+export const TREE_CONFIG_PLUGINS = 'frontend.plugins'
+// the plugin views shown in the main menu, ['<key>/<view>']
+export const TREE_CONFIG_PLUGIN_MENU = 'frontend.pluginMenu'
 
 export function getTreeConfig() {
   try {

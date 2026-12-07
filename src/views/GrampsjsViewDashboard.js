@@ -1,4 +1,5 @@
 import {html, css} from 'lit'
+import {html as staticHtml, unsafeStatic} from 'lit/static-html.js'
 
 import '@material/web/button/text-button'
 import '@material/web/button/filled-tonal-button.js'
@@ -18,6 +19,7 @@ import {
   getTreeName,
 } from '../api.js'
 import {treeIsEmpty} from '../util.js'
+import {getCards} from '../plugins/registry.js'
 
 export class GrampsjsViewDashboard extends GrampsjsView {
   static get properties() {
@@ -35,6 +37,30 @@ export class GrampsjsViewDashboard extends GrampsjsView {
     this.homePersonDetails = {}
     this.homePersonMissing = false
     this.homePersonGrampsId = ''
+    this._handlePluginsChanged = () => this.requestUpdate()
+  }
+
+  connectedCallback() {
+    super.connectedCallback()
+    window.addEventListener('plugins:changed', this._handlePluginsChanged)
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('plugins:changed', this._handlePluginsChanged)
+    super.disconnectedCallback()
+  }
+
+  // The registry only accepts valid custom element names, so the tag is
+  // safe to put into the template
+  _renderPluginCards() {
+    return getCards().map(card => {
+      const tag = unsafeStatic(card.tag)
+      return staticHtml`
+        <div>
+          <${tag} .appState="${this.appState}"></${tag}>
+        </div>
+      `
+    })
   }
 
   static get styles() {
@@ -355,6 +381,7 @@ export class GrampsjsViewDashboard extends GrampsjsView {
                       </grampsjs-statistics>
                     </div>
                   `}
+              ${this._renderPluginCards()}
             </div>
           </div>
         </div>

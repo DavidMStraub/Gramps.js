@@ -1,0 +1,19 @@
+{
+  "name": "@gramps-web/plugin-sdk",
+  "version": "0.1.0",
+  "description": "Build plugins for Gramps Web",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./index.js",
+  "files": [
+    "index.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "gramps",
+    "gramps-web",
+    "genealogy",
+    "plugin"
+  ]
+}

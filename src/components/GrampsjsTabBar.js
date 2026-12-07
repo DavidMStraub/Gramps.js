@@ -6,6 +6,8 @@ import '@material/web/tabs/primary-tab'
 import {fireEvent} from '../util.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
+import {getPlugins} from '../plugins/registry.js'
+import {getInstalled} from '../plugins/install.js'
 
 const tabs = {
   people: 'People',
@@ -20,11 +22,27 @@ const tabs = {
     user: 'User settings',
     administration: 'Administration',
     users: 'Manage users',
+    plugins: 'Plugins',
     info: 'System Information',
   },
 }
 
 class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
+  constructor() {
+    super()
+    this._handlePluginsChanged = () => this.requestUpdate()
+  }
+
+  connectedCallback() {
+    super.connectedCallback()
+    window.addEventListener('plugins:changed', this._handlePluginsChanged)
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('plugins:changed', this._handlePluginsChanged)
+    super.disconnectedCallback()
+  }
+
   static get styles() {
     return [
       sharedStyles,
@@ -68,8 +86,9 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
     const filteredTabKeys = Object.keys(currentTabs).filter(key =>
       this._permissionToSeeTab(this.appState.path.page, key)
     )
+    this._activeTabIndex = filteredTabKeys.indexOf(currentKey)
     return html`
-      <md-tabs .activeTabIndex=${filteredTabKeys.indexOf(currentKey)}>
+      <md-tabs>
         ${filteredTabKeys.map(
           key =>
             html`
@@ -82,6 +101,25 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
     `
   }
 
+  // The active tab is set once the tabs have rendered. md-tabs only counts
+  // children that carry the md-tab attribute, which a tab sets in its own
+  // first render, so a binding would come too early for tabs that appear in
+  // the same render, such as the ones permissions show.
+  updated(changed) {
+    super.updated(changed)
+    this._selectActiveTab()
+  }
+
+  async _selectActiveTab() {
+    const tabElements = [...this.renderRoot.querySelectorAll('md-primary-tab')]
+    await Promise.all(tabElements.map(tab => tab.updateComplete))
+    const tabBar = this.renderRoot.querySelector('md-tabs')
+    const index = this._activeTabIndex
+    if (tabBar && index >= 0 && tabBar.activeTabIndex !== index) {
+      tabBar.activeTabIndex = index
+    }
+  }
+
   _permissionToSeeTab(page, key) {
     if (page !== 'settings') {
       return true
@@ -91,6 +129,8 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
         return this.appState.permissions.canManageUsers
       case 'users':
         return this.appState.permissions.canManageUsers
+      case 'plugins':
+        return this._canSeePlugins()
       case 'user':
         return true
       case 'info':
@@ -98,6 +138,21 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
       default:
         return false
     }
+  }
+
+  // Shown when plugins are loaded, or enabled and either installed or
+  // installable by this user
+  _canSeePlugins() {
+    if (getPlugins().length > 0) {
+      return true
+    }
+    if (!this.appState.frontendConfig?.pluginsEnabled) {
+      return false
+    }
+    return (
+      this.appState.permissions.canEditTree ||
+      getInstalled(this.appState.treeConfig).length > 0
+    )
   }
 
   _goTo(key) {

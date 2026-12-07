@@ -1,0 +1,63 @@
+/*
+The `host` object handed to a plugin's register(host)
+*/
+
+import '@material/web/button/filled-button.js'
+import '@material/web/button/outlined-button.js'
+import '@material/web/button/text-button.js'
+import '@material/web/iconbutton/icon-button.js'
+import '@material/web/list/list.js'
+import '@material/web/list/list-item.js'
+import '@material/web/dialog/dialog.js'
+import '@material/web/progress/circular-progress.js'
+import '../components/GrampsjsIcon.js'
+
+import {registerCard, registerView, setTranslations} from './registry.js'
+
+// <major>.<minor>. A minor version only adds to the API, so a plugin written
+// for 1.2 also loads with 1.3; a new major version breaks plugins.
+export const PLUGIN_API_VERSION = '1.0'
+
+const API_VERSION_PATTERN = /^(\d+)\.(\d+)$/
+
+// Whether a plugin written for `version` loads with `appVersion`
+export function isCompatibleApi(version, appVersion = PLUGIN_API_VERSION) {
+  const plugin = API_VERSION_PATTERN.exec(
+    typeof version === 'string' ? version : ''
+  )
+  const app = API_VERSION_PATTERN.exec(appVersion)
+  return (
+    !!plugin &&
+    Number(plugin[1]) === Number(app[1]) &&
+    Number(plugin[2]) <= Number(app[2])
+  )
+}
+
+// Host elements plugins may use by tag once host.ready() has resolved
+export const PLUGIN_ELEMENTS = [
+  'md-filled-button',
+  'md-outlined-button',
+  'md-text-button',
+  'md-icon-button',
+  'md-list',
+  'md-list-item',
+  'md-dialog',
+  'md-circular-progress',
+  'grampsjs-icon',
+]
+
+// `key` is the plugin's key from its manifest
+export function createHost(key) {
+  return Object.freeze({
+    apiVersion: PLUGIN_API_VERSION,
+    registerView: view => registerView(key, view),
+    registerCard: card => registerCard(key, card),
+    // {<lang>: {<string>: <translation>}}, used for the plugin's view titles
+    registerTranslations: translations => setTranslations(key, translations),
+    ready: async () => {
+      await Promise.all(
+        PLUGIN_ELEMENTS.map(tag => window.customElements.whenDefined(tag))
+      )
+    },
+  })
+}
