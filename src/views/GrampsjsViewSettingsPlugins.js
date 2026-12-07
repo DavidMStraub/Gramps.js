@@ -464,8 +464,8 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     fireEvent(this, 'grampsjs:error', {message, silent})
   }
 
-  _setUserConsent(id, sha) {
-    setConsent(getTreeId(), this.appState.auth?.claims?.sub, id, sha)
+  _setUserConsent(id, sha256) {
+    setConsent(getTreeId(), this.appState.auth?.claims?.sub, id, sha256)
   }
 
   async _refreshAvailable() {
@@ -488,7 +488,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
   // Loads the plugin with the user's consent; consent is withdrawn again
   // when it fails to load
   async _loadWithConsent(entry) {
-    this._setUserConsent(entry.id, entry.sha)
+    this._setUserConsent(entry.id, entry.sha256)
     const result = await this._loadPlugin(entry)
     if (result.error) {
       this._setUserConsent(entry.id, null)
@@ -547,11 +547,12 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     ) {
       return
     }
-    if (!this._canLoad) {
+    // the new version loads only for an owner who loads the old one
+    if (!this._canLoad || !hasConsent(installed, this._consent)) {
       return
     }
-    if (installed && this._isLoaded(installed.key)) {
-      this._setUserConsent(plugin.id, plugin.sha)
+    if (this._isLoaded(installed.key)) {
+      this._setUserConsent(plugin.id, plugin.sha256)
       this._reload()
     } else {
       await this._loadWithConsent(plugin)

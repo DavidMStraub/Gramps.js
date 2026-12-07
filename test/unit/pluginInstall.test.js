@@ -255,32 +255,39 @@ describe('consent', () => {
   })
 
   it('is kept per tree and user', () => {
-    setConsent('tree1', 'user1', 'owner/repo', SHA)
-    expect(getConsent('tree1', 'user1')).toEqual({'owner/repo': SHA})
+    setConsent('tree1', 'user1', 'owner/repo', SHA256)
+    expect(getConsent('tree1', 'user1')).toEqual({'owner/repo': SHA256})
     expect(getConsent('tree1', 'user2')).toEqual({})
     expect(getConsent('tree2', 'user1')).toEqual({})
   })
 
-  it('applies to one version only', () => {
-    setConsent('tree1', 'user1', 'owner/repo', SHA)
+  it('applies to one plugin file only', () => {
+    setConsent('tree1', 'user1', 'owner/repo', SHA256)
     const consent = getConsent('tree1', 'user1')
     expect(hasConsent(installed(), consent)).toBe(true)
-    expect(hasConsent(installed({sha: 'c'.repeat(40)}), consent)).toBe(false)
+    // another version, or another build of the same commit
+    expect(
+      hasConsent(installed({sha: SHA2, sha256: 'd'.repeat(64)}), consent)
+    ).toBe(false)
+    expect(hasConsent(installed({sha256: 'd'.repeat(64)}), consent)).toBe(false)
     expect(hasConsent(installed({id: 'other/repo'}), consent)).toBe(false)
+    expect(
+      hasConsent(installed({sha256: undefined}), {'owner/repo': undefined})
+    ).toBe(false)
     expect(hasConsent(installed(), undefined)).toBe(false)
   })
 
   it('can be withdrawn', () => {
-    setConsent('tree1', 'user1', 'owner/repo', SHA)
-    setConsent('tree1', 'user1', 'other/repo', SHA)
+    setConsent('tree1', 'user1', 'owner/repo', SHA256)
+    setConsent('tree1', 'user1', 'other/repo', SHA256)
     setConsent('tree1', 'user1', 'owner/repo', null)
-    expect(getConsent('tree1', 'user1')).toEqual({'other/repo': SHA})
+    expect(getConsent('tree1', 'user1')).toEqual({'other/repo': SHA256})
   })
 
   it('survives broken storage', () => {
     localStorage.setItem('grampsjs_plugin_consent', '{not json')
     expect(getConsent('tree1', 'user1')).toEqual({})
-    setConsent('tree1', 'user1', 'owner/repo', SHA)
-    expect(getConsent('tree1', 'user1')).toEqual({'owner/repo': SHA})
+    setConsent('tree1', 'user1', 'owner/repo', SHA256)
+    expect(getConsent('tree1', 'user1')).toEqual({'owner/repo': SHA256})
   })
 })

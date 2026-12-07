@@ -16,7 +16,7 @@ export const DEFAULT_PLUGIN_MIRRORS = [
   {name: 'Gramps Web', url: 'https://plugins.grampsweb.org'},
 ]
 
-const CONSENT_STORAGE_KEY = 'grampsjs_plugin_consent'
+export const CONSENT_STORAGE_KEY = 'grampsjs_plugin_consent'
 
 // <owner>/<repo> as on GitHub: the owner is letters, digits and hyphens,
 // and the repo cannot be . or .., so an ID is always two path segments
@@ -165,8 +165,9 @@ export function removePatch(treeConfig, id) {
   }
 }
 
-// Consent is kept per browser, by tree and user: {<id>: <sha>}. Consent to
-// one version does not carry over to another.
+// Consent is kept per browser, by tree and user: {<id>: <sha256>}. It holds
+// for the plugin file with that hash only, so it does not carry over to
+// another version or build.
 function readConsent() {
   try {
     return JSON.parse(localStorage.getItem(CONSENT_STORAGE_KEY)) ?? {}
@@ -182,15 +183,15 @@ export function getConsent(treeId, userId) {
 }
 
 export function hasConsent(entry, consent) {
-  return !!entry?.sha && consent?.[entry.id] === entry.sha
+  return !!entry?.sha256 && consent?.[entry.id] === entry.sha256
 }
 
-// `sha` null withdraws consent
-export function setConsent(treeId, userId, id, sha) {
+// `sha256` null withdraws consent
+export function setConsent(treeId, userId, id, sha256) {
   const all = readConsent()
   const own = {...(all[scope(treeId, userId)] ?? {})}
-  if (sha) {
-    own[id] = sha
+  if (sha256) {
+    own[id] = sha256
   } else {
     delete own[id]
   }

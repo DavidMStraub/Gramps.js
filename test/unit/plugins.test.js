@@ -484,7 +484,7 @@ describe('loading the tree plugins', () => {
   const config = {pluginsEnabled: true, pluginMirrors: [{url: MIRROR}]}
   const treeConfig = {[TREE_CONFIG_PLUGINS]: [entry()]}
   const permissions = {canViewOtherTree: false}
-  const consent = {'owner/repo': SHA, 'other/repo': SHA}
+  const consent = {'owner/repo': CODE_SHA256, 'other/repo': CODE_SHA256}
 
   it.each([
     [MIRROR, true],
@@ -592,7 +592,7 @@ describe('loading the tree plugins', () => {
         treeConfig: {
           [TREE_CONFIG_PLUGINS]: [
             entry(),
-            entry({id: 'other/repo', sha: 'b'.repeat(40)}),
+            entry({id: 'other/repo', sha256: 'b'.repeat(64)}),
             entry({id: 'third/repo'}),
           ],
         },
@@ -602,7 +602,7 @@ describe('loading the tree plugins', () => {
       },
       d
     )
-    // other/repo has consent for another version, third/repo none
+    // other/repo has consent for another file, third/repo none
     expect(results).toEqual([{key: 'a', error: null}])
     expect(d.fetchManifest).toHaveBeenCalledTimes(1)
   })

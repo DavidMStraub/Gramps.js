@@ -190,6 +190,32 @@ export async function loadMirrorPlugin(entry, deps = mirrorDeps) {
   return result
 }
 
+// The installed plugins this page tried to load, and whether it tried a
+// plugin in developer mode. Their code may run until the page loads again,
+// even when loading failed.
+const triedEntries = []
+let devTried = false
+
+export function getTriedPlugins() {
+  return [...triedEntries]
+}
+
+export function pluginCodeMayRun() {
+  return devTried || triedEntries.length > 0
+}
+
+// Whether a plugin this page tried is still installed in the same version
+// and consented to
+export function isStillAllowed(entry, treeConfig, consent) {
+  return (
+    hasConsent(entry, consent) &&
+    getInstalled(treeConfig).some(
+      installed =>
+        installed.id === entry.id && installed.sha256 === entry.sha256
+    )
+  )
+}
+
 // Loads an installed plugin if its mirror is trusted
 export async function loadInstalledPlugin(
   entry,
@@ -202,6 +228,7 @@ export async function loadInstalledPlugin(
       error: new Error(`${entry?.id}: not from a trusted mirror`),
     }
   }
+  triedEntries.push(entry)
   return loadMirrorPlugin(entry, deps)
 }
 
@@ -212,7 +239,7 @@ export function canLoadPlugins(permissions, config = window.grampsjsConfig) {
 }
 
 // Loads the installed plugins the user consented to, `consent` being
-// {<id>: <sha>}, from trusted mirrors only. Returns one result per plugin
+// {<id>: <sha256>}, from trusted mirrors only. Returns one result per plugin
 // it tried to load.
 export async function loadTreePlugins(
   {treeConfig, permissions, consent, config = window.grampsjsConfig},
@@ -247,6 +274,7 @@ export async function loadDevPlugin(
   if (!isLocalUrl(url)) {
     return {key: null, error: new Error(`Not a local plugin URL: ${url}`)}
   }
+  devTried = true
   const manifestUrl = new URL('manifest.json', url).href
   return loadPlugin(manifestUrl, () => deps.importModule(url), deps)
 }

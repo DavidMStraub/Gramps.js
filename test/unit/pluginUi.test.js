@@ -149,6 +149,8 @@ describe('plugin views in the main menu', () => {
 
 const SHA = 'a'.repeat(40)
 const NEW_SHA = 'c'.repeat(40)
+const HASH = 'b'.repeat(64)
+const NEW_HASH = 'f'.repeat(64)
 const MIRROR = 'https://mirror.example.org'
 const enabled = {
   pluginsEnabled: true,
@@ -159,7 +161,7 @@ const entry = (overrides = {}) => ({
   mirror: MIRROR,
   id: 'owner/demo',
   sha: SHA,
-  sha256: 'b'.repeat(64),
+  sha256: HASH,
   key: 'demo',
   name: 'Demo plugin',
   description: 'Shows a demo.',
@@ -314,7 +316,7 @@ describe('the Plugins settings view', () => {
   })
 
   it('shows the switch as on with consent for this version', async () => {
-    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    setConsent(getTreeId(), 'user1', 'owner/demo', HASH)
     const view = await mountView({
       treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
     })
@@ -337,7 +339,7 @@ describe('the Plugins settings view', () => {
     const toggle = loadSwitch(view)
     toggle.selected = true
     await view._setLoad(entry(), toggle)
-    expect(consent()).toEqual({'owner/demo': SHA})
+    expect(consent()).toEqual({'owner/demo': HASH})
     expect(view._loadPlugin).toHaveBeenCalledWith(entry())
   })
 
@@ -357,7 +359,7 @@ describe('the Plugins settings view', () => {
   })
 
   it('reloads when the user switches off a loaded plugin', async () => {
-    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    setConsent(getTreeId(), 'user1', 'owner/demo', HASH)
     registerDemo()
     const view = await mountView({
       treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
@@ -370,7 +372,7 @@ describe('the Plugins settings view', () => {
   })
 
   it('does not reload for a plugin that is not loaded', async () => {
-    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    setConsent(getTreeId(), 'user1', 'owner/demo', HASH)
     const view = await mountView({
       treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
     })
@@ -421,7 +423,7 @@ describe('the Plugins settings view', () => {
     expect(view.appState.updateTreeConfig).toHaveBeenCalledWith({
       [TREE_CONFIG_PLUGINS]: [entry()],
     })
-    expect(consent()).toEqual({'owner/demo': SHA})
+    expect(consent()).toEqual({'owner/demo': HASH})
   })
 
   it('refuses to install a plugin whose key is taken', async () => {
@@ -484,9 +486,9 @@ describe('the Plugins settings view', () => {
   })
 
   it('updates a loaded plugin and reloads', async () => {
-    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    setConsent(getTreeId(), 'user1', 'owner/demo', HASH)
     registerDemo()
-    const update = entry({sha: NEW_SHA, version: '2.0.0'})
+    const update = entry({sha: NEW_SHA, sha256: NEW_HASH, version: '2.0.0'})
     const view = await mountView({
       permissions: {canEditTree: true},
       treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
@@ -497,12 +499,42 @@ describe('the Plugins settings view', () => {
     expect(view.appState.updateTreeConfig).toHaveBeenCalledWith({
       [TREE_CONFIG_PLUGINS]: [update],
     })
-    expect(consent()).toEqual({'owner/demo': NEW_SHA})
+    expect(consent()).toEqual({'owner/demo': NEW_HASH})
     expect(view._reload).toHaveBeenCalled()
   })
 
+  it('loads an update the owner loaded before but that is not loaded', async () => {
+    setConsent(getTreeId(), 'user1', 'owner/demo', HASH)
+    const update = entry({sha: NEW_SHA, sha256: NEW_HASH, version: '2.0.0'})
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      available: [update],
+    })
+    await view._update(update)
+    expect(view._loadPlugin).toHaveBeenCalledWith(update)
+    expect(consent()).toEqual({'owner/demo': NEW_HASH})
+    expect(view._reload).not.toHaveBeenCalled()
+  })
+
+  it('does not load an update of a plugin the owner switched off', async () => {
+    const update = entry({sha: NEW_SHA, sha256: NEW_HASH, version: '2.0.0'})
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      available: [update],
+    })
+    await view._update(update)
+    expect(view.appState.updateTreeConfig).toHaveBeenCalledWith({
+      [TREE_CONFIG_PLUGINS]: [update],
+    })
+    expect(view._loadPlugin).not.toHaveBeenCalled()
+    expect(view._reload).not.toHaveBeenCalled()
+    expect(consent()).toEqual({})
+  })
+
   it('removes a plugin and reloads if it was loaded', async () => {
-    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    setConsent(getTreeId(), 'user1', 'owner/demo', HASH)
     registerDemo()
     const view = await mountView({
       permissions: {canEditTree: true},
@@ -567,7 +599,7 @@ describe('the Plugins settings view', () => {
   })
 
   it("lists a loaded plugin's views before its actions", async () => {
-    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    setConsent(getTreeId(), 'user1', 'owner/demo', HASH)
     registerDemo()
     const view = await mountView({
       permissions: {canEditTree: true},
@@ -579,14 +611,14 @@ describe('the Plugins settings view', () => {
   })
 
   it('keeps consent when saving the removal fails', async () => {
-    setConsent(getTreeId(), 'user1', 'owner/demo', SHA)
+    setConsent(getTreeId(), 'user1', 'owner/demo', HASH)
     const view = await mountView({
       permissions: {canEditTree: true},
       treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
     })
     view.appState.updateTreeConfig = vi.fn(async () => ({error: 'failed'}))
     await view._remove(entry())
-    expect(consent()).toEqual({'owner/demo': SHA})
+    expect(consent()).toEqual({'owner/demo': HASH})
     expect(view._reload).not.toHaveBeenCalled()
   })
 
