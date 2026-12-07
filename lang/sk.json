@@ -555,5 +555,11 @@
     "Cover image": "Titulný obrázok",
     "Users merged": "Používatelia boli zlúčení",
     "Merge into…": "Zlúčiť do…",
-    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Používateľ „%s“ bude odstránený. Ich prepojené metódy prihlásenia, prístupové tokeny a história úprav sa presunú k vybranému používateľovi, ktorý si ponechá ich vlastný odkaz na kalendár, ak ho majú."
+    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Používateľ „%s“ bude odstránený. Ich prepojené metódy prihlásenia, prístupové tokeny a história úprav sa presunú k vybranému používateľovi, ktorý si ponechá ich vlastný odkaz na kalendár, ak ho majú.",
+    "Show in menu": "Zobraziť v menu",
+    "Plugins": "Pluginy",
+    "Plugins run with your permissions. Load only plugins you trust.": "Pluginy sa spúšťajú s vašimi oprávneniami. Načítajte len pluginy, ktorým dôverujete.",
+    "Remove %s?": "Odstrániť %s?",
+    "It is removed for everyone in this tree.": "Bude odstránený pre všetkých používateľov v tomto strome.",
+    "Conflicts with %s": "Je v konflikte s %s"
 }
