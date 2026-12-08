@@ -7,6 +7,12 @@ import {GrampsjsView} from './GrampsjsView.js'
 import {GrampsjsStaleDataMixin} from '../mixins/GrampsjsStaleDataMixin.js'
 import {apiVersionAtLeast, fireEvent} from '../util.js'
 import {saveMergeResume, takeMergeResume} from '../userMerge.js'
+import {
+  canLinkInTree,
+  fetchLinkedPeople,
+  personHandleChange,
+  supportsPersonLink,
+} from '../userPersonLink.js'
 import '../components/GrampsjsUsers.js'
 import '../components/GrampsjsShareUrl.js'
 import '../components/GrampsjsChatPermissions.js'
@@ -44,6 +50,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
       userData: {type: Array},
       dbInfo: {type: Object},
       _ownName: {type: String},
+      _people: {type: Object},
     }
   }
 
@@ -52,6 +59,8 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     this.userData = []
     this.dbInfo = {}
     this._ownName = ''
+    this._people = {}
+    this._peopleRequest = 0
     // retried after signing in again
     this._pendingMerge = null
   }
@@ -62,6 +71,18 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
       !!this.appState?.permissions?.canMergeUsers &&
       apiVersionAtLeast(this.dbInfo, 3, 26)
     )
+  }
+
+  get _personLink() {
+    return supportsPersonLink(this.dbInfo)
+  }
+
+  get _isMulti() {
+    return !!this.dbInfo?.server?.multi_tree
+  }
+
+  get _ownTree() {
+    return this.appState?.auth?.claims?.tree ?? ''
   }
 
   // eslint-disable-next-line class-methods-use-this
@@ -92,9 +113,12 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
       <grampsjs-users
         .appState="${this.appState}"
         .data="${this.userData}"
-        ?ismulti="${!!this.dbInfo?.server?.multi_tree}"
+        ?ismulti="${this._isMulti}"
         ?canmerge="${this._canMerge}"
         ownName="${this._ownName}"
+        ?personlink="${this._personLink}"
+        ownTree="${this._ownTree}"
+        .people="${this._people}"
         @user:updated="${this._handleUserChanged}"
         @user:added="${this._handleUserAdded}"
         @user:deleted="${this._handleUserDeleted}"
@@ -181,11 +205,21 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
 
   _handleUserChanged(e) {
     const data = e.detail
-    this._updateUser(e.detail.name, {
-      role: data.role,
-      email: data.email,
-      full_name: data.full_name,
-    })
+    // the API refuses null, e.g. the e-mail of a user who has none
+    const payload = Object.fromEntries(
+      ['role', 'email', 'full_name']
+        .map(key => [key, data[key]])
+        .filter(([, value]) => value !== null && value !== undefined)
+    )
+    const user = this.userData.find(u => u.name === data.name)
+    const personHandle = personHandleChange(
+      user?.person_handle,
+      data.person_handle
+    )
+    if (personHandle !== undefined) {
+      payload.person_handle = personHandle
+    }
+    this._updateUser(data.name, payload)
   }
 
   _handleUserAdded(e) {
@@ -247,6 +281,30 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
         this._fetchUserData()
       }
     })
+  }
+
+  updated(changed) {
+    super.updated(changed)
+    if (changed.has('userData') || changed.has('dbInfo')) {
+      this._fetchPeople()
+    }
+  }
+
+  // The people the users of this tree are linked to
+  async _fetchPeople() {
+    this._peopleRequest += 1
+    const request = this._peopleRequest
+    if (!this._personLink) {
+      this._people = {}
+      return
+    }
+    const handles = this.userData
+      .filter(user => canLinkInTree(user, this._ownTree, this._isMulti))
+      .map(user => user.person_handle)
+    const people = await fetchLinkedPeople(this.appState, handles)
+    if (request === this._peopleRequest) {
+      this._people = people
+    }
   }
 
   _fetchUserData() {

@@ -19,8 +19,9 @@ import {
 
 import {GrampsjsTableBase} from './GrampsjsTableBase.js'
 import {userRoles} from './GrampsjsFormUser.js'
-import {fireEvent} from '../util.js'
+import {fireEvent, personDisplayName} from '../util.js'
 import {mergeTargets} from '../userMerge.js'
+import {canLinkInTree} from '../userPersonLink.js'
 
 import './GrampsjsTooltip.js'
 import './GrampsjsIcon.js'
@@ -82,6 +83,9 @@ export class GrampsjsUsers extends GrampsjsTableBase {
       ismulti: {type: Boolean},
       canmerge: {type: Boolean},
       ownName: {type: String},
+      personlink: {type: Boolean},
+      ownTree: {type: String},
+      people: {type: Object},
       _downloadUrl: {type: String},
       _userData: {type: Array},
       _filterText: {type: String},
@@ -95,6 +99,9 @@ export class GrampsjsUsers extends GrampsjsTableBase {
     this.ismulti = false
     this.canmerge = false
     this.ownName = ''
+    this.personlink = false
+    this.ownTree = ''
+    this.people = {}
     this._mergeTarget = ''
     this._downloadUrl = ''
     this._userData = []
@@ -131,6 +138,7 @@ export class GrampsjsUsers extends GrampsjsTableBase {
             <th>${this._('E-mail')}</th>
             <th>${this._('Role')}</th>
             <th>${this._('Account Source')}</th>
+            ${this.personlink ? html`<th>${this._('Person')}</th>` : ''}
             <th></th>
           </tr>
         </thead>
@@ -142,6 +150,9 @@ export class GrampsjsUsers extends GrampsjsTableBase {
               <td>${obj.email}</td>
               <td>${this._(userRoles[obj.role])}</td>
               <td>${obj.account_source || this._('Password')}</td>
+              ${this.personlink
+                ? html`<td>${this._renderPerson(obj)}</td>`
+                : ''}
               <td>
                 <md-icon-button
                   class="edit"
@@ -182,6 +193,22 @@ export class GrampsjsUsers extends GrampsjsTableBase {
       </table>
       ${this.dialogContent}
     `
+  }
+
+  _canLinkPerson(user) {
+    return this.personlink && canLinkInTree(user, this.ownTree, this.ismulti)
+  }
+
+  _renderPerson(user) {
+    const person = this._canLinkPerson(user)
+      ? this.people[user.person_handle]
+      : null
+    if (!person) {
+      return ''
+    }
+    return html`<a href="/person/${person.gramps_id}"
+      >${personDisplayName(person)}</a
+    >`
   }
 
   _renderFilterBar() {
@@ -423,6 +450,7 @@ export class GrampsjsUsers extends GrampsjsTableBase {
             .data="${user}"
             .appState="${this.appState}"
             ?ismulti="${this.ismulti}"
+            ?personLink="${this._canLinkPerson(user)}"
           ></grampsjs-form-user>
         </div>
         <div slot="actions">

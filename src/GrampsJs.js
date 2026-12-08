@@ -34,6 +34,7 @@ import {
 
 import {appStateUpdatePermissions, getInitialAppState} from './appState.js'
 import {HistoryPoller, historyNotifications} from './historyPoller.js'
+import {linkedPersonGrampsId, supportsPersonLink} from './userPersonLink.js'
 import {
   LOADING_STATE_INITIAL,
   LOADING_STATE_UNAUTHORIZED,
@@ -116,6 +117,8 @@ export class GrampsJs extends LitElement {
     this._homePersonMissing = false
     this._homePersonFetchingId = null
     this._homePersonLoadedId = null
+    // the tree for which the home person was looked up from the user's link
+    this._linkedHomePersonTree = null
     this._historyPoller = new HistoryPoller(
       (endpoint, options) => this.appState.apiGet(endpoint, options),
       () => this.appState.auth.claims.sub
@@ -799,6 +802,7 @@ export class GrampsJs extends LitElement {
           this._setReady()
         }
         this._loadHomePersonInfo()
+        this._setHomePersonFromLink()
       }
     })
   }
@@ -902,6 +906,25 @@ export class GrampsJs extends LitElement {
           this._homePersonMissing = data.data.length === 0
         }
       })
+  }
+
+  // Without a home person on this device, the person the user is linked to
+  // becomes the home person. Looked up once per tree and session.
+  async _setHomePersonFromLink() {
+    const tree = getTreeId()
+    if (
+      getSettings().homePerson ||
+      this._linkedHomePersonTree === tree ||
+      !supportsPersonLink(this.appState.dbInfo)
+    ) {
+      return
+    }
+    this._linkedHomePersonTree = tree
+    const grampsId = await linkedPersonGrampsId(this.appState)
+    // the home person may have been set, or the tree changed, meanwhile
+    if (grampsId && getTreeId() === tree && !getSettings().homePerson) {
+      this.appState.updateSettings({homePerson: grampsId}, true)
+    }
   }
 
   _setReady() {

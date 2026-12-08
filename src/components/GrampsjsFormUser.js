@@ -8,6 +8,7 @@ import '@material/web/select/select-option.js'
 
 import {sharedStyles} from '../SharedStyles.js'
 import './GrampsjsFormString.js'
+import './GrampsjsFormSelectObjectList.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
 export const userRoles = {
@@ -31,6 +32,12 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
         .hide {
           display: none;
         }
+
+        /* the picker's own paragraphs add the space below */
+        h3.label {
+          margin-top: 24px;
+          margin-bottom: 0;
+        }
       `,
     ]
   }
@@ -41,6 +48,7 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
       ismulti: {type: Boolean},
       isFormValid: {type: Boolean},
       newUser: {type: Boolean},
+      personLink: {type: Boolean},
     }
   }
 
@@ -50,6 +58,7 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
     this.ismulti = false
     this.isFormValid = false
     this.newUser = false
+    this.personLink = false
   }
 
   render() {
@@ -123,7 +132,31 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
             )}
         </md-filled-select>
       </p>
+      ${this.personLink ? this._renderPerson() : ''}
     `
+  }
+
+  _renderPerson() {
+    const handle = this.data.person_handle
+    return html`
+      <h3 class="label">${this._('Person')}</h3>
+      <grampsjs-form-select-object-list
+        id="person"
+        objectType="person"
+        fixedMenuPosition
+        .objectsInitial="${handle ? [{object_type: 'person', handle}] : []}"
+        .appState="${this.appState}"
+        @select-object:changed="${this._handlePersonChange}"
+        @object-list:changed="${this._handlePersonChange}"
+      ></grampsjs-form-select-object-list>
+    `
+  }
+
+  _handlePersonChange(e) {
+    e.stopPropagation()
+    const [obj] = e.detail.objects
+    const handle = obj?.handle ?? obj?.object?.handle ?? null
+    this.data = {...this.data, person_handle: handle}
   }
 
   reset() {
