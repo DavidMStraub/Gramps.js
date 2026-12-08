@@ -98,7 +98,6 @@ export class GrampsJs extends LitElement {
       _showShortcuts: {type: Boolean},
       _shortcutPressed: {type: String},
       _firstRunToken: {type: String},
-      _loadingStrings: {type: Boolean},
       _drawerOpen: {type: Boolean},
     }
   }
@@ -125,6 +124,8 @@ export class GrampsJs extends LitElement {
     this._shortcutPressed = ''
     this._firstRunToken = ''
     this._loadingStrings = false
+    this._stringsRequestedLang = null
+    this._stringsFailed = false
     this._searchIndexBuilding = false
     this._drawerOpen = false
     this._metadataConfirmed = false
@@ -551,14 +552,6 @@ export class GrampsJs extends LitElement {
       this._updateAppState({
         path: {page: 'settings', pageId: 'user', pageId2: ''},
       })
-    }
-    if (
-      this.appState.settings.lang &&
-      !this._backendStringsLoaded() &&
-      !this._loadingStrings &&
-      'gramps_webapi' in (this.appState.dbInfo ?? {})
-    ) {
-      this._loadStrings(grampsStrings, this.appState.settings.lang)
     }
     const drawerMode = this._drawerMode
     return html`
@@ -1123,8 +1116,10 @@ export class GrampsJs extends LitElement {
     this._showShortcuts = true
   }
 
-  // eslint-disable-next-line class-methods-use-this
   _handleOnline() {
+    if (this._stringsFailed) {
+      this._stringsRequestedLang = null
+    }
     this._handleRefresh()
   }
 
@@ -1142,15 +1137,15 @@ export class GrampsJs extends LitElement {
       changed.has('appState') &&
       this.loadingState > LOADING_STATE_UNAUTHORIZED_NOCONNECTION
     ) {
-      if (
-        this.appState.settings.lang &&
-        this.appState.settings.lang !== this.appState.i18n.lang &&
-        'gramps_webapi' in (this.appState.dbInfo ?? {})
-      ) {
+      const pathChanged = changed.get('appState')?.path !== this.appState.path
+      if (this._stringsFailed && pathChanged) {
+        this._stringsRequestedLang = null
+      }
+      if (this._shouldLoadStrings()) {
         this._loadStrings(grampsStrings, this.appState.settings.lang)
       }
       // Re-run on any path change (covers _loadPage() and internal redirects)
-      if (changed.get('appState')?.path !== this.appState.path) {
+      if (pathChanged) {
         this._updateTitle()
       }
       // Re-run whenever strings are replaced (frontend + backend load separately)
@@ -1174,14 +1169,23 @@ export class GrampsJs extends LitElement {
     if (root.dir !== dir) root.dir = dir
   }
 
-  _backendStringsLoaded() {
-    // to find out if we have already fetched the translations
-    // from the backend, we just check for the first string
-    return Boolean(grampsStrings[0] in this.appState.i18n.strings)
+  // The backend's translations are requested once per language and page.
+  // A failed request is tried again on the next page change in the app or
+  // when the browser is back online.
+  _shouldLoadStrings() {
+    const {lang} = this.appState.settings
+    return (
+      !!lang &&
+      !this._loadingStrings &&
+      lang !== this._stringsRequestedLang &&
+      'gramps_webapi' in (this.appState.dbInfo ?? {})
+    )
   }
 
   async _loadStrings(strings, lang) {
     this._loadingStrings = true
+    this._stringsRequestedLang = lang
+    this._stringsFailed = false
     const apiVersion = this.appState.dbInfo?.gramps_webapi?.version
     const versionParam = apiVersion
       ? `?v=${encodeURIComponent(apiVersion)}`
@@ -1205,7 +1209,12 @@ export class GrampsJs extends LitElement {
     }
     this._loadingStrings = false
     if ('error' in data) {
+      this._stringsFailed = true
       this._showError(data.error)
+    }
+    // the language may have changed while loading
+    if (this._shouldLoadStrings()) {
+      this._loadStrings(grampsStrings, this.appState.settings.lang)
     }
   }
 
