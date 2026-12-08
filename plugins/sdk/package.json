@@ -1,8 +1,13 @@
 {
   "name": "@gramps-web/plugin-sdk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Build plugins for Gramps Web",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gramps-project/gramps-web.git",
+    "directory": "plugins/sdk"
+  },
   "type": "module",
   "exports": "./index.js",
   "files": [

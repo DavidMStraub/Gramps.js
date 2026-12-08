@@ -82,7 +82,8 @@ export function parseIndex(data, mirror) {
           version =>
             isValidEntry({id: plugin.id, ...version}) &&
             typeof version.version === 'string' &&
-            isCompatibleApi(version.pluginApi)
+            isCompatibleApi(version.pluginApi) &&
+            !version.withdrawn
         )
         .slice(0, RELEASE_LIMIT)
       if (releases.length === 0) {
@@ -122,6 +123,46 @@ export async function fetchIndex(mirror, fetchJson = defaultFetchJson) {
     await fetchJson(`${normalizeUrl(mirror)}/index.json`),
     mirror
   )
+}
+
+// The releases a mirror's withdrawn.json lists, [{id, version, reason,
+// sha256}], without a version for every release of a plugin
+export function parseWithdrawn(data) {
+  const withdrawn = Array.isArray(data?.withdrawn) ? data.withdrawn : []
+  return withdrawn
+    .filter(
+      item =>
+        ID_PATTERN.test(item?.id ?? '') &&
+        typeof item.reason === 'string' &&
+        Array.isArray(item.sha256)
+    )
+    .map(({id, version, reason, sha256}) => ({
+      id,
+      ...(typeof version === 'string' ? {version} : {}),
+      reason,
+      sha256: sha256.filter(hash => SHA256_PATTERN.test(`${hash}`)),
+    }))
+}
+
+// The withdrawal that applies to an installed plugin, if any
+export function findWithdrawal(entry, withdrawn) {
+  return withdrawn.find(
+    item =>
+      item.id === entry?.id &&
+      (item.version === undefined || item.sha256.includes(entry.sha256))
+  )
+}
+
+// A mirror without withdrawn.json, or one that cannot be reached, withdraws
+// nothing: the hash check still applies
+export async function fetchWithdrawn(mirror, fetchJson = defaultFetchJson) {
+  try {
+    return parseWithdrawn(
+      await fetchJson(`${normalizeUrl(mirror)}/withdrawn.json`)
+    )
+  } catch {
+    return []
+  }
 }
 
 async function defaultFetchJson(url) {
