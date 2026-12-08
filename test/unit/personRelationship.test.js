@@ -69,6 +69,9 @@ function createElement({version = '3.26.0', relations = {}, paths = {}}) {
 const pathCalls = apiGet =>
   apiGet.mock.calls.filter(([url]) => url.includes('/paths'))
 
+const relationCalls = apiGet =>
+  apiGet.mock.calls.filter(([url]) => !url.includes('/paths'))
+
 async function settled(el) {
   await vi.waitFor(() => expect(el.loading).toBe(false))
   await el.updateComplete
@@ -117,6 +120,22 @@ describe('GrampsjsPersonRelationship', () => {
     document.body.append(el)
     expect(await settled(el)).toBe('Not Related')
     expect(pathCalls(apiGet)).toHaveLength(0)
+  })
+
+  it.each([
+    ['3.26.2', 20],
+    ['3.27.0', 99],
+  ])('searches the depth an API %s handles quickly', async (version, depth) => {
+    const {el, apiGet} = createElement({
+      version,
+      relations: {'A-C': 'fourth cousin'},
+    })
+    element = el
+    document.body.append(el)
+    expect(await settled(el)).toBe('fourth cousin')
+    expect(relationCalls(apiGet)[0][0]).toBe(
+      `/api/relations/A/C?depth=${depth}&locale=en`
+    )
   })
 
   it('drops the chains of people no longer shown', async () => {
