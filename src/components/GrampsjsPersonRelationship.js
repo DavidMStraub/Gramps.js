@@ -12,6 +12,13 @@ export function supportsRelationPaths(dbInfo) {
   return apiVersionAtLeast(dbInfo, 3, 26)
 }
 
+// The generations searched for a common ancestor. From Gramps Web API 3.27
+// on, the search reads only the ancestors it needs, so it stays fast up to
+// 99 generations.
+export function relationDepth(dbInfo) {
+  return apiVersionAtLeast(dbInfo, 3, 27) ? 99 : 20
+}
+
 // The relationship of the last person on the first chain that has one, such
 // as "sister-in-law", or '' if no chain has one. Chains run shortest first.
 export function connectionLabel(paths) {
@@ -39,7 +46,9 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
   }
 
   getUrl() {
-    return `/api/relations/${this.person1}/${this.person2}?depth=20&locale=${
+    return `/api/relations/${this.person1}/${
+      this.person2
+    }?depth=${relationDepth(this.appState?.dbInfo)}&locale=${
       this.appState.i18n.lang || 'en'
     }`
   }
