@@ -560,5 +560,6 @@
     "Plugins run with your permissions. Load only plugins you trust.": "Zásuvné moduly se spouštějí s vašimi oprávněními. Načítejte pouze zásuvné moduly, kterým důvěřujete.",
     "Remove %s?": "Odstranit %s?",
     "It is removed for everyone in this tree.": "Bude odstraněn pro všechny uživatele v tomto stromě.",
-    "Conflicts with %s": "Je v konfliktu s %s"
+    "Conflicts with %s": "Je v konfliktu s %s",
+    "Withdrawn": "Odebraný zpět"
 }
