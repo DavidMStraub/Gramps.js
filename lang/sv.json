@@ -555,5 +555,11 @@
     "Cover image": "Omslagsbild",
     "Merge into…": "Slå ihop med…",
     "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Användare \"%s\" kommer att raderas. Deras kopplade inloggningsmetoder, åtkomsttokens och redigeringshistorik flyttas till den valda användaren, som behåller sin egen kalenderlänk om en sådan finns.",
-    "Users merged": "Användare sammanslagna"
+    "Users merged": "Användare sammanslagna",
+    "Show in menu": "Visa i meny",
+    "Plugins": "Insticksmoduler",
+    "Plugins run with your permissions. Load only plugins you trust.": "Insticksmoduler körs med dina behörigheter. Ladda bara insticksprogram som du litar på.",
+    "Remove %s?": "Ta bort %s?",
+    "It is removed for everyone in this tree.": "Det tas bort för alla i det här trädet.",
+    "Conflicts with %s": "Konflikt med %s"
 }
