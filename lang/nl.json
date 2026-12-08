@@ -555,5 +555,11 @@
     "Cover image": "Omslagafbeelding",
     "Merge into…": "Samenvoegen naar…",
     "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Gebruiker \"%s\" wordt verwijderd. Hun gekoppelde aanmeldingsmethoden, toegangstokens en bewerkingsgeschiedenis worden overgezet naar de geselecteerde gebruiker, die, indien van toepassing, de eigen agendalink behoudt.",
-    "Users merged": "Gebruikers samengevoegd"
+    "Users merged": "Gebruikers samengevoegd",
+    "Show in menu": "Weergeven in menu",
+    "Plugins": "Plug-ins",
+    "Plugins run with your permissions. Load only plugins you trust.": "Plug-ins worden uitgevoerd met uw toestemming. Laad alleen plug-ins die u vertrouwt.",
+    "Remove %s?": "%sb verwijderen?",
+    "It is removed for everyone in this tree.": "Het wordt voor iedereen in deze stamboom verwijderd.",
+    "Conflicts with %s": "Conflicteert met %s"
 }
