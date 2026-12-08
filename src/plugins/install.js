@@ -3,9 +3,10 @@ Installing plugins from mirrors, which owners do for the tree, and loading
 them, which each user consents to for themselves.
 
 An installed plugin is an entry in the tree config:
-{mirror, id, sha, sha256, key, name, description, version}. The hash and
-the manifest fields are copied from the mirror's index.json at install, so
-the Plugins tab can show a plugin before anything is fetched for it.
+{mirror, id, sha, sha256, key, name, description, version, license}. The
+hash, the manifest fields and the licence are copied from the mirror's
+index.json at install, so the Plugins tab can show a plugin before anything
+is fetched for it.
 */
 
 import {TREE_CONFIG_PLUGINS, TREE_CONFIG_PLUGIN_MENU} from '../api.js'
@@ -23,6 +24,8 @@ export const CONSENT_STORAGE_KEY = 'grampsjs_plugin_consent'
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.\.?$)[A-Za-z0-9_.-]+$/
 const SHA_PATTERN = /^[0-9a-f]{40}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
+// an SPDX licence identifier, such as MIT or GPL-3.0
+const LICENSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/
 
 export const normalizeUrl = url => `${url ?? ''}`.replace(/\/+$/, '')
 
@@ -99,6 +102,10 @@ export function parseIndex(data, mirror) {
         name: plugin.name,
         description: plugin.description,
         version: newest.version,
+        ...(typeof plugin.license === 'string' &&
+        LICENSE_PATTERN.test(plugin.license)
+          ? {license: plugin.license}
+          : {}),
         releases: releases.map(({version, sha, date, notes}) => ({
           version,
           sha,
@@ -176,8 +183,19 @@ async function defaultFetchJson(url) {
 // The tree config change that installs `plugin`, or replaces the installed
 // version of it. Throws if another installed plugin has its key.
 export function installPatch(treeConfig, available) {
-  const {mirror, id, sha, sha256, key, name, description, version} = available
-  const plugin = {mirror, id, sha, sha256, key, name, description, version}
+  const {mirror, id, sha, sha256, key, name, description, version, license} =
+    available
+  const plugin = {
+    mirror,
+    id,
+    sha,
+    sha256,
+    key,
+    name,
+    description,
+    version,
+    ...(license ? {license} : {}),
+  }
   const installed = getInstalled(treeConfig)
   const conflict = installed.find(
     entry => entry.key === plugin.key && entry.id !== plugin.id

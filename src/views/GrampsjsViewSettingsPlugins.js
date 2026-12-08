@@ -286,12 +286,22 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     `
   }
 
-  _renderMeta({id, version, mirror}) {
+  _renderMeta({id, version, mirror, license}) {
     const mirrors = getMirrors(this._config)
     return html`
       <p class="meta">
         ${this._('Version')} ${version} · ${this._('Author')}:
-        ${id.split('/')[0]} · ${mirrorName(mirror, mirrors)} ·
+        ${id.split('/')[0]} ·
+        ${license
+          ? html`<a
+                href="https://spdx.org/licenses/${license}.html"
+                target="_blank"
+                rel="noopener"
+                >${license}</a
+              >
+              ·`
+          : ''}
+        ${mirrorName(mirror, mirrors)} ·
         <a href="https://github.com/${id}" target="_blank" rel="noopener"
           >${this._('Project')}</a
         >
@@ -300,6 +310,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
   }
 
   _renderInstalled(entry) {
+    const listed = this._available.find(plugin => plugin.id === entry.id)
     const update = this._available.find(
       plugin => plugin.id === entry.id && plugin.sha !== entry.sha
     )
@@ -324,7 +335,11 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
             : ''}
         </div>
         <p>${entry.description}</p>
-        ${this._renderMeta(entry)}
+        ${this._renderMeta({
+          ...entry,
+          // installed before the mirror recorded licences
+          license: entry.license ?? listed?.license,
+        })}
         ${withdrawn
           ? html`<p class="withdrawn">${this._('Withdrawn')}: ${withdrawn}</p>`
           : ''}

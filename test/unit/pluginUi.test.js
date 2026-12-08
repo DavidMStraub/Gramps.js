@@ -415,6 +415,31 @@ describe('the Plugins settings view', () => {
     expect(notInstalled.textContent).not.toContain('Demo plugin')
   })
 
+  it('shows the licence of a plugin, linked to its SPDX page', async () => {
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry({license: 'MIT'})]},
+      available: [
+        entry({id: 'other/x', key: 'x', name: 'X', license: 'GPL-3.0'}),
+      ],
+    })
+    expect(text(view)).toContain('Author: owner · MIT · Test')
+    const links = [...view.shadowRoot.querySelectorAll('.meta a')].map(a =>
+      a.getAttribute('href')
+    )
+    expect(links).toContain('https://spdx.org/licenses/MIT.html')
+    expect(links).toContain('https://spdx.org/licenses/GPL-3.0.html')
+  })
+
+  it('shows the listed licence of a plugin installed without one', async () => {
+    const view = await mountView({
+      permissions: {canEditTree: true},
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      available: [entry({license: 'MIT'})],
+    })
+    expect(text(view)).toContain('Author: owner · MIT · Test')
+  })
+
   it('installs a plugin and loads it for the owner', async () => {
     const view = await mountView({
       permissions: {canEditTree: true},

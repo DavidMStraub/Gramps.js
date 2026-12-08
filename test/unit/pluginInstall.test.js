@@ -380,3 +380,33 @@ describe('withdrawals', () => {
     expect(fetchJson).toHaveBeenCalledWith(`${MIRROR}/withdrawn.json`)
   })
 })
+
+describe('licences', () => {
+  it('reads the licence from the index', () => {
+    const [plugin] = parseIndex(
+      {plugins: [indexPlugin({license: 'GPL-3.0'})]},
+      MIRROR
+    )
+    expect(plugin.license).toBe('GPL-3.0')
+  })
+
+  it.each([[undefined], [''], ['<b>MIT</b>'], [42]])(
+    'leaves out the licence %j',
+    license => {
+      const [plugin] = parseIndex({plugins: [indexPlugin({license})]}, MIRROR)
+      expect(plugin).not.toHaveProperty('license')
+    }
+  )
+
+  it('keeps the licence with the installed plugin', () => {
+    const [plugin] = parseIndex(
+      {plugins: [indexPlugin({license: 'MIT'})]},
+      MIRROR
+    )
+    expect(installPatch({}, plugin)[TREE_CONFIG_PLUGINS][0].license).toBe('MIT')
+    const [none] = parseIndex({plugins: [indexPlugin()]}, MIRROR)
+    expect(installPatch({}, none)[TREE_CONFIG_PLUGINS][0]).not.toHaveProperty(
+      'license'
+    )
+  })
+})
