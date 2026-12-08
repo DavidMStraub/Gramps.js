@@ -286,12 +286,22 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     `
   }
 
-  _renderMeta({id, version, mirror}) {
+  _renderMeta({id, version, mirror, license}) {
     const mirrors = getMirrors(this._config)
     return html`
       <p class="meta">
         ${this._('Version')} ${version} · ${this._('Author')}:
-        ${id.split('/')[0]} · ${mirrorName(mirror, mirrors)} ·
+        ${id.split('/')[0]} ·
+        ${license
+          ? html`<a
+                href="https://spdx.org/licenses/${license}.html"
+                target="_blank"
+                rel="noopener"
+                >${license}</a
+              >
+              ·`
+          : ''}
+        ${mirrorName(mirror, mirrors)} ·
         <a href="https://github.com/${id}" target="_blank" rel="noopener"
           >${this._('Project')}</a
         >
