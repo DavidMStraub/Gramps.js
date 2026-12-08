@@ -554,5 +554,11 @@
     "Merge into…": "Слияние с…",
     "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Пользователь \"%s\" будет удален. Связанные способы входа, токены доступа и история правок перейдут к выбранному пользователю, который сохранит собственную ссылку календаря (при наличии).",
     "Users merged": "Слияние пользователей выполнено",
-    "Cover image": "Заглавное изображение"
+    "Cover image": "Заглавное изображение",
+    "Show in menu": "Показать в меню",
+    "Plugins": "Плагины",
+    "Plugins run with your permissions. Load only plugins you trust.": "Плагины запускаются с вашими правами доступа. Загружайте только те плагины, которым вы доверяете.",
+    "Remove %s?": "Удалить %s?",
+    "It is removed for everyone in this tree.": "Удалено для всех в этом древе.",
+    "Conflicts with %s": "Конфликты с %s"
 }
