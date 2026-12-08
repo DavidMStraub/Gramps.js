@@ -561,5 +561,6 @@
     "Plugins run with your permissions. Load only plugins you trust.": "Pluginy sa spúšťajú s vašimi oprávneniami. Načítajte len pluginy, ktorým dôverujete.",
     "Remove %s?": "Odstrániť %s?",
     "It is removed for everyone in this tree.": "Bude odstránený pre všetkých používateľov v tomto strome.",
-    "Conflicts with %s": "Je v konflikte s %s"
+    "Conflicts with %s": "Je v konflikte s %s",
+    "Withdrawn": "Odobraný späť"
 }
