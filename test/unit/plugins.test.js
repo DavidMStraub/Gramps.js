@@ -624,6 +624,43 @@ describe('loading the tree plugins', () => {
     expect(ok).toEqual({key: 'a', error: null})
   })
 
+  it('refuses a version its mirror withdrew, before fetching it', async () => {
+    const d = {
+      ...deps(),
+      getWithdrawn: vi.fn(async () => [
+        {
+          id: 'owner/repo',
+          version: '1.0.0',
+          reason: 'Deletes notes',
+          sha256: [CODE_SHA256],
+        },
+      ]),
+    }
+    const result = await loadInstalledPlugin(entry({name: 'Demo'}), config, d)
+    expect(d.getWithdrawn).toHaveBeenCalledWith(MIRROR)
+    expect(result.error.message).toMatch(/withdrawn: Deletes notes/)
+    expect(d.fetchManifest).not.toHaveBeenCalled()
+    expect(d.fetchBytes).not.toHaveBeenCalled()
+  })
+
+  it('loads a version its mirror did not withdraw', async () => {
+    const d = {
+      ...deps({module: {register: () => {}}}),
+      getWithdrawn: vi.fn(async () => [
+        {
+          id: 'owner/repo',
+          reason: 'Old',
+          version: '0.9.0',
+          sha256: ['e'.repeat(64)],
+        },
+      ]),
+    }
+    expect(await loadInstalledPlugin(entry(), config, d)).toEqual({
+      key: 'a',
+      error: null,
+    })
+  })
+
   it('loads nothing without consent', async () => {
     const d = deps()
     expect(await loadTreePlugins({treeConfig, permissions, config}, d)).toEqual(

@@ -10,7 +10,10 @@ import {
   installPatch,
   mirrorName,
   newerReleases,
+  fetchWithdrawn,
+  findWithdrawal,
   parseIndex,
+  parseWithdrawn,
   removePatch,
   setConsent,
 } from '../../src/plugins/install.js'
@@ -289,5 +292,91 @@ describe('consent', () => {
     expect(getConsent('tree1', 'user1')).toEqual({})
     setConsent('tree1', 'user1', 'owner/repo', SHA256)
     expect(getConsent('tree1', 'user1')).toEqual({'owner/repo': SHA256})
+  })
+})
+
+describe('withdrawals', () => {
+  const OTHER = 'd'.repeat(64)
+
+  it('leaves withdrawn versions out of the index', () => {
+    const [plugin] = parseIndex(
+      {
+        plugins: [
+          indexPlugin({}, [
+            indexVersion({
+              version: '2.0.0',
+              sha: SHA2,
+              sha256: OTHER,
+              withdrawn: 'Broken',
+            }),
+            indexVersion(),
+          ]),
+        ],
+      },
+      MIRROR
+    )
+    expect(plugin.version).toBe('1.0.0')
+    expect(plugin.releases.map(r => r.version)).toEqual(['1.0.0'])
+  })
+
+  it('offers no plugin whose every version is withdrawn', () => {
+    expect(
+      parseIndex(
+        {plugins: [indexPlugin({}, [indexVersion({withdrawn: 'Abandoned'})])]},
+        MIRROR
+      )
+    ).toEqual([])
+  })
+
+  it('reads withdrawn.json and drops invalid entries', () => {
+    expect(
+      parseWithdrawn({
+        withdrawn: [
+          {
+            id: 'owner/repo',
+            version: '1.0.0',
+            reason: 'Broken',
+            sha256: [SHA256, 'x'],
+          },
+          {id: 'owner/repo', reason: 'Abandoned', sha256: []},
+          {id: '../x', reason: 'x', sha256: []},
+          {id: 'a/b', sha256: []},
+        ],
+      })
+    ).toEqual([
+      {id: 'owner/repo', version: '1.0.0', reason: 'Broken', sha256: [SHA256]},
+      {id: 'owner/repo', reason: 'Abandoned', sha256: []},
+    ])
+    expect(parseWithdrawn(null)).toEqual([])
+  })
+
+  it('matches a withdrawn version by its hash', () => {
+    const withdrawn = [
+      {id: 'owner/repo', version: '1.0.0', reason: 'Broken', sha256: [SHA256]},
+    ]
+    expect(findWithdrawal(installed(), withdrawn)?.reason).toBe('Broken')
+    // a version field in the tree config does not change the hash
+    expect(
+      findWithdrawal(installed({version: '9.9.9'}), withdrawn)
+    ).toBeDefined()
+    expect(
+      findWithdrawal(installed({sha256: OTHER}), withdrawn)
+    ).toBeUndefined()
+    expect(
+      findWithdrawal(installed({id: 'other/repo'}), withdrawn)
+    ).toBeUndefined()
+  })
+
+  it('matches every version of a withdrawn plugin', () => {
+    const withdrawn = [{id: 'owner/repo', reason: 'Abandoned', sha256: []}]
+    expect(findWithdrawal(installed({sha256: OTHER}), withdrawn)).toBeDefined()
+  })
+
+  it('withdraws nothing when withdrawn.json cannot be read', async () => {
+    const fetchJson = vi.fn(async () => {
+      throw new Error('404')
+    })
+    expect(await fetchWithdrawn(MIRROR, fetchJson)).toEqual([])
+    expect(fetchJson).toHaveBeenCalledWith(`${MIRROR}/withdrawn.json`)
   })
 })

@@ -15,14 +15,20 @@ import {GrampsjsView} from './GrampsjsView.js'
 import '../components/GrampsjsIcon.js'
 import {TREE_CONFIG_PLUGIN_MENU, getTreeId} from '../api.js'
 import {getPlugins, getViews, translate} from '../plugins/registry.js'
-import {canLoadPlugins, loadInstalledPlugin} from '../plugins/loader.js'
+import {
+  canLoadPlugins,
+  getWithdrawn,
+  loadInstalledPlugin,
+} from '../plugins/loader.js'
 import {
   fetchIndex,
+  findWithdrawal,
   getConsent,
   getInstalled,
   getMirrors,
   hasConsent,
   installPatch,
+  isTrustedMirror,
   mirrorName,
   newerReleases,
   removePatch,
@@ -95,6 +101,10 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
           color: var(--md-sys-color-on-surface-variant);
         }
 
+        .withdrawn {
+          color: var(--md-sys-color-error);
+        }
+
         .actions {
           display: flex;
           gap: 8px;
@@ -159,6 +169,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     return {
       _available: {state: true},
       _pendingRemoval: {state: true},
+      _withdrawals: {state: true},
     }
   }
 
@@ -166,6 +177,8 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     super()
     this._available = []
     this._pendingRemoval = null
+    // the reasons for withdrawn installed plugins, by ID
+    this._withdrawals = {}
     this._handlePluginsChanged = () => this.requestUpdate()
   }
 
@@ -190,6 +203,13 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     if (this.active && this._canInstall && !this._availableRequested) {
       this._availableRequested = true
       this._refreshAvailable()
+    }
+    const installed = JSON.stringify(
+      getInstalled(this.appState.treeConfig).map(e => [e.id, e.sha256])
+    )
+    if (this.active && installed !== this._withdrawalsChecked) {
+      this._withdrawalsChecked = installed
+      this._refreshWithdrawals()
     }
   }
 
@@ -284,6 +304,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
       plugin => plugin.id === entry.id && plugin.sha !== entry.sha
     )
     const loaded = this._isLoaded(entry.key)
+    const withdrawn = this._withdrawals[entry.id]
     return html`
       <div class="plugin">
         <div class="plugin-header">
@@ -292,7 +313,9 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
             ? html`
                 <label>
                   <md-switch
-                    ?selected="${hasConsent(entry, this._consent)}"
+                    ?selected="${hasConsent(entry, this._consent) &&
+                    !withdrawn}"
+                    ?disabled="${!!withdrawn}"
                     @change="${e => this._setLoad(entry, e.target)}"
                   ></md-switch>
                   ${this._('Load')}
@@ -301,7 +324,11 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
             : ''}
         </div>
         <p>${entry.description}</p>
-        ${this._renderMeta(entry)} ${loaded ? this._renderViews(entry.key) : ''}
+        ${this._renderMeta(entry)}
+        ${withdrawn
+          ? html`<p class="withdrawn">${this._('Withdrawn')}: ${withdrawn}</p>`
+          : ''}
+        ${loaded ? this._renderViews(entry.key) : ''}
         ${this.appState.permissions.canEditTree
           ? html`
               <div class="actions">
@@ -468,6 +495,26 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
     setConsent(getTreeId(), this.appState.auth?.claims?.sub, id, sha256)
   }
 
+  // Asks the trusted mirrors which installed plugins they withdrew
+  async _refreshWithdrawals() {
+    const mirrors = getMirrors(this._config)
+    const withdrawals = {}
+    await Promise.all(
+      getInstalled(this.appState.treeConfig)
+        .filter(entry => isTrustedMirror(entry.mirror, mirrors))
+        .map(async entry => {
+          const withdrawal = findWithdrawal(
+            entry,
+            await this._getWithdrawn(entry.mirror)
+          )
+          if (withdrawal) {
+            withdrawals[entry.id] = withdrawal.reason
+          }
+        })
+    )
+    this._withdrawals = withdrawals
+  }
+
   async _refreshAvailable() {
     const mirrors = getMirrors(this._config)
     const results = await Promise.allSettled(
@@ -594,6 +641,11 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
 
   _loadPlugin(entry) {
     return loadInstalledPlugin(entry, this._config)
+  }
+
+  // eslint-disable-next-line class-methods-use-this
+  _getWithdrawn(mirror) {
+    return getWithdrawn(mirror)
   }
 
   // eslint-disable-next-line class-methods-use-this

@@ -256,6 +256,7 @@ describe('the Plugins settings view', () => {
     frontendConfig = enabled,
     available = [],
     loadResult = {error: null},
+    withdrawn = [],
   } = {}) => {
     const state = appState({
       path: {page: 'settings', pageId: 'plugins'},
@@ -274,6 +275,7 @@ describe('the Plugins settings view', () => {
     const view = el
     el._fetchIndex = vi.fn(async () => available)
     el._loadPlugin = vi.fn(async () => loadResult)
+    el._getWithdrawn = vi.fn(async () => withdrawn)
     el._reload = vi.fn()
     el.appState = state
     el.active = true
@@ -531,6 +533,46 @@ describe('the Plugins settings view', () => {
     expect(view._loadPlugin).not.toHaveBeenCalled()
     expect(view._reload).not.toHaveBeenCalled()
     expect(consent()).toEqual({})
+  })
+
+  it('shows why a mirror withdrew an installed plugin', async () => {
+    setConsent(getTreeId(), 'user1', 'owner/demo', HASH)
+    const view = await mountView({
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      withdrawn: [
+        {
+          id: 'owner/demo',
+          version: '1.2.3',
+          reason: 'Deletes notes',
+          sha256: [HASH],
+        },
+      ],
+    })
+    expect(view._getWithdrawn).toHaveBeenCalledWith(MIRROR)
+    expect(text(view)).toContain('Withdrawn: Deletes notes')
+    const toggle = view.shadowRoot.querySelector('md-switch')
+    expect(toggle.disabled).toBe(true)
+    expect(toggle.selected).toBe(false)
+  })
+
+  it('shows no withdrawal for another build of the plugin', async () => {
+    const view = await mountView({
+      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
+      withdrawn: [
+        {id: 'owner/demo', version: '1.0.0', reason: 'Old', sha256: [NEW_HASH]},
+      ],
+    })
+    expect(text(view)).not.toContain('Withdrawn')
+    expect(view.shadowRoot.querySelector('md-switch').disabled).toBe(false)
+  })
+
+  it('asks only trusted mirrors about withdrawals', async () => {
+    const view = await mountView({
+      treeConfig: {
+        [TREE_CONFIG_PLUGINS]: [entry({mirror: 'https://evil.example'})],
+      },
+    })
+    expect(view._getWithdrawn).not.toHaveBeenCalled()
   })
 
   it('removes a plugin and reloads if it was loaded', async () => {

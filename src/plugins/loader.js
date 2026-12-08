@@ -5,6 +5,8 @@ Loads plugins and calls their register(host)
 import {createHost, isCompatibleApi, PLUGIN_API_VERSION} from './host.js'
 import {isValidKey, registerPlugin, unregisterPlugin} from './registry.js'
 import {
+  fetchWithdrawn,
+  findWithdrawal,
   getInstalled,
   getMirrors,
   hasConsent,
@@ -123,12 +125,24 @@ const devDeps = {
   importModule: importUrl,
 }
 
+// A mirror's withdrawals, fetched once per page
+const withdrawnByMirror = new Map()
+
+export function getWithdrawn(mirror) {
+  const url = normalizeUrl(mirror)
+  if (!withdrawnByMirror.has(url)) {
+    withdrawnByMirror.set(url, fetchWithdrawn(url))
+  }
+  return withdrawnByMirror.get(url)
+}
+
 // Mirrors serve published versions, which are kept
 const mirrorDeps = {
   fetchManifest: async url => (await fetchPublished(url)).json(),
   fetchBytes: async url => (await fetchPublished(url)).arrayBuffer(),
   importBytes,
   evict: evictPublished,
+  getWithdrawn,
 }
 
 // Loads and checks the manifest, registers the plugin under its key, then
@@ -216,7 +230,8 @@ export function isStillAllowed(entry, treeConfig, consent) {
   )
 }
 
-// Loads an installed plugin if its mirror is trusted
+// Loads an installed plugin if its mirror is trusted and has not withdrawn
+// it
 export async function loadInstalledPlugin(
   entry,
   config = window.grampsjsConfig,
@@ -226,6 +241,20 @@ export async function loadInstalledPlugin(
     return {
       key: null,
       error: new Error(`${entry?.id}: not from a trusted mirror`),
+    }
+  }
+  const withdrawal = findWithdrawal(
+    entry,
+    (await deps.getWithdrawn?.(entry.mirror)) ?? []
+  )
+  if (withdrawal) {
+    return {
+      key: null,
+      error: new Error(
+        `${entry.name ?? entry.id} ${entry.version ?? ''} was withdrawn: ${
+          withdrawal.reason
+        }`
+      ),
     }
   }
   triedEntries.push(entry)
