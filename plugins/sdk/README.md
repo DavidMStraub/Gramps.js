@@ -10,6 +10,12 @@ whatever they can.
 This page describes what a plugin can rely on. Anything not listed here is
 internal to Gramps Web and can change in any release.
 
+To start a plugin, create a repository from the
+[plugin template](https://github.com/DavidMStraub/gramps-web-plugin-template),
+which builds, checks and serves a plugin as described here. The
+[data entry plugin](https://github.com/DavidMStraub/gramps-web-plugin-data-entry)
+is a complete example.
+
 ## The plugin
 
 A plugin is one ES module, `dist/plugin.js`, built with all of its code
@@ -162,6 +168,15 @@ window.grampsjsConfig = {pluginDevUrl: 'http://localhost:8002/plugin.js'}
 Gramps Web then loads the plugin from there on every page load, without a
 hash check. Only local addresses (`localhost`, `127.0.0.1`, `[::1]`) are
 accepted.
+
+## Publishing
+
+Plugins reach Gramps Web through a mirror. The official one,
+`https://plugins.grampsweb.org`, is built from
+[gramps-web-plugins](https://github.com/DavidMStraub/gramps-web-plugins):
+once your repository is listed in its `plugins.yaml`, each GitHub release
+of your plugin becomes an update in Gramps Web. Its README describes the
+checks a release must pass and how to run a mirror of your own.
 
 ## Deploying Gramps Web with plugins
 
