@@ -1,0 +1,40 @@
+# Publishes @gramps-web/plugin-sdk from plugins/sdk to npm when a tag
+# sdk-v<version> is pushed. npm accepts it from this workflow by trusted
+# publishing, without a token, and holds it as a staged release until a
+# maintainer approves it on npmjs.com.
+name: Release plugin SDK
+
+on:
+  push:
+    tags: ['sdk-v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # staged publishing needs npm 11.15 or later
+      - run: npm install -g npm@11
+      - name: Check that the tag names the package's version
+        working-directory: plugins/sdk
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "sdk-v$version" ]; then
+            echo "The tag $GITHUB_REF_NAME does not match the version $version"
+            exit 1
+          fi
+      # the SDK is tested against the app's plugin host
+      - run: npm ci
+      - run: npx vitest run test/unit/plugins.test.js
+      - run: npm stage publish
+        working-directory: plugins/sdk
