@@ -310,7 +310,6 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
   }
 
   _renderInstalled(entry) {
-    const listed = this._available.find(plugin => plugin.id === entry.id)
     const update = this._available.find(
       plugin => plugin.id === entry.id && plugin.sha !== entry.sha
     )
@@ -335,11 +334,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
             : ''}
         </div>
         <p>${entry.description}</p>
-        ${this._renderMeta({
-          ...entry,
-          // installed before the mirror recorded licences
-          license: entry.license ?? listed?.license,
-        })}
+        ${this._renderMeta(entry)}
         ${withdrawn
           ? html`<p class="withdrawn">${this._('Withdrawn')}: ${withdrawn}</p>`
           : ''}

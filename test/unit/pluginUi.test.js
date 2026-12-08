@@ -431,15 +431,6 @@ describe('the Plugins settings view', () => {
     expect(links).toContain('https://spdx.org/licenses/GPL-3.0.html')
   })
 
-  it('shows the listed licence of a plugin installed without one', async () => {
-    const view = await mountView({
-      permissions: {canEditTree: true},
-      treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
-      available: [entry({license: 'MIT'})],
-    })
-    expect(text(view)).toContain('Author: owner · MIT · Test')
-  })
-
   it('installs a plugin and loads it for the owner', async () => {
     const view = await mountView({
       permissions: {canEditTree: true},

@@ -24,7 +24,8 @@ export const CONSENT_STORAGE_KEY = 'grampsjs_plugin_consent'
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.\.?$)[A-Za-z0-9_.-]+$/
 const SHA_PATTERN = /^[0-9a-f]{40}$/
 const SHA256_PATTERN = /^[0-9a-f]{64}$/
-// an SPDX licence identifier, such as MIT or GPL-3.0
+// shaped like an SPDX licence identifier, such as MIT or GPL-3.0; which
+// licences a mirror accepts is up to the mirror
 const LICENSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/
 
 export const normalizeUrl = url => `${url ?? ''}`.replace(/\/+$/, '')
