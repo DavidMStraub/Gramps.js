@@ -233,15 +233,14 @@ export class GrampsjsViewSettingsUser extends GrampsjsView {
   }
 
   firstUpdated() {
-    if (this.active) {
-      this._fetchOwnUserDetails()
-    }
     this._fetchAuthConfig()
   }
 
   update(changed) {
     super.update(changed)
     if (changed.has('active') && this.active) {
+      // the account may have changed elsewhere, e.g. in user management
+      this._fetchOwnUserDetails()
       if (!this._langLoading && this._translations.length === 0) {
         this._fetchDataLang()
       }
@@ -642,7 +641,10 @@ export class GrampsjsViewSettingsUser extends GrampsjsView {
   // the person in the tree that an owner linked this account to
   async _fetchPerson(handle) {
     const people = await fetchLinkedPeople(this.appState, [handle])
-    this._person = people[handle] ?? null
+    // a later fetch of the user may have changed the link meanwhile
+    if (handle === this._userInfo?.person_handle) {
+      this._person = people[handle] ?? null
+    }
   }
 
   // the identity provider may overwrite full name and e-mail at each sign-in
