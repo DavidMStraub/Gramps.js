@@ -7,12 +7,8 @@ import './GrampsjsIcon.js'
 import './GrampsjsFormEventRef.js'
 import './GrampsjsFormParticipantRef.js'
 import './GrampsjsRefDetails.js'
-import {
-  personTitleFromProfile,
-  familyTitleFromProfile,
-  fireEvent,
-  typeString,
-} from '../util.js'
+import {fireEvent, typeString} from '../util.js'
+import {familyProfileName, personProfileName} from '../personName.js'
 import {rowPrivacy} from '../objectRender.js'
 import {renderParticipantRowContent} from './participantRow.js'
 import {renderRefCounts} from './refCounts.js'
@@ -51,8 +47,8 @@ export function participantRefRows(participants, backlinks, eventHandle) {
       backlink,
       title:
         (objectType === 'family'
-          ? familyTitleFromProfile(profile)
-          : personTitleFromProfile(profile)) || '',
+          ? familyProfileName(profile)
+          : personProfileName(profile)) || '',
       path: `${objectType}/${profile?.gramps_id}`,
     }
   }

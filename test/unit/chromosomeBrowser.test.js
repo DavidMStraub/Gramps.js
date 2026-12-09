@@ -368,7 +368,10 @@ describe('GrampsjsChromosomeBrowser', () => {
     const people = ['Ann', 'Bob', 'Cy'].map((name, i) => ({
       handle: `m${i + 1}`,
       gramps_id: `I000${i + 2}`,
-      primary_name: {first_name: name, surname_list: []},
+      primary_name: {
+        first_name: name,
+        surname_list: [{prefix: '', surname: 'Lee', connector: ''}],
+      },
     }))
     const couple = [
       {handle: 'j', name_given: 'John', name_surname: 'Doe'},
@@ -409,8 +412,8 @@ describe('GrampsjsChromosomeBrowser', () => {
     it('lists each set of common ancestors with its matches', async () => {
       const element = await createGrouped()
       expect(legendText(element)).toEqual([
-        'John Doe, Mary RoeAnn, Cy',
-        'UnknownBob',
+        'John Doe, Mary RoeAnn Lee, Cy Lee',
+        'UnknownBob Lee',
       ])
       element.remove()
     })
@@ -456,7 +459,11 @@ describe('GrampsjsChromosomeBrowser', () => {
       element.labelBy = 'match'
       await element.updateComplete
       expect(element.selected).toBe(-1)
-      expect(legendText(element)).toEqual(['Ann10 cM', 'Bob10 cM', 'Cy10 cM'])
+      expect(legendText(element)).toEqual([
+        'Ann Lee10 cM',
+        'Bob Lee10 cM',
+        'Cy Lee10 cM',
+      ])
       element.remove()
     })
 
@@ -469,7 +476,10 @@ describe('GrampsjsChromosomeBrowser', () => {
       const texts = [...svg.lastElementChild.querySelectorAll('text')].map(
         text => text.textContent
       )
-      expect(texts).toEqual(['John Doe, Mary RoeAnn, Cy', 'UnknownBob'])
+      expect(texts).toEqual([
+        'John Doe, Mary RoeAnn Lee, Cy Lee',
+        'UnknownBob Lee',
+      ])
       element.remove()
     })
   })

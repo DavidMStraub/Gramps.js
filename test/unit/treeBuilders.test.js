@@ -1,5 +1,10 @@
 import {describe, it, expect} from 'vitest'
-import {getTree, getDescendantTree} from '../../src/charts/util.js'
+import {
+  formatChartName,
+  getTree,
+  getDescendantTree,
+} from '../../src/charts/util.js'
+import {chartNameDisplayFormat} from '../../src/util.js'
 import {FamilyGraph} from '../../src/charts/model/FamilyGraph.js'
 
 const childRef = (ref, frel = 'Birth', mrel = 'Birth') => ({ref, frel, mrel})
@@ -237,5 +242,30 @@ describe('getDescendantTree', () => {
     expect(childA.expandable).toBeUndefined()
     expect(childA.children.map(c => c.id)).toEqual(['pc0c0'])
     expect('children' in childB).toBe(false)
+  })
+})
+
+describe('formatChartName', () => {
+  const profile = {
+    name_given: 'John',
+    name_surname: 'Smith',
+    name_suffix: 'Jr.',
+  }
+
+  it('puts the surname first by default', () => {
+    expect(formatChartName(profile)).toBe('Smith, John Jr.')
+    expect(
+      formatChartName(profile, chartNameDisplayFormat.surnameThenGiven)
+    ).toBe('Smith, John Jr.')
+  })
+
+  it('puts the given name first', () => {
+    expect(
+      formatChartName(profile, chartNameDisplayFormat.givenThenSurname)
+    ).toBe('John Smith Jr.')
+  })
+
+  it('shows a person without a name as an ellipsis', () => {
+    expect(formatChartName({})).toBe('…')
   })
 })

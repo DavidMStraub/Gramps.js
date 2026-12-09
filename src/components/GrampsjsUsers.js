@@ -19,7 +19,8 @@ import {
 
 import {GrampsjsTableBase} from './GrampsjsTableBase.js'
 import {userRoles} from './GrampsjsFormUser.js'
-import {fireEvent, personDisplayName} from '../util.js'
+import {fireEvent} from '../util.js'
+import {personName} from '../personName.js'
 import {mergeTargets} from '../userMerge.js'
 import {canLinkInTree} from '../userPersonLink.js'
 
@@ -208,9 +209,7 @@ export class GrampsjsUsers extends GrampsjsTableBase {
     if (!person) {
       return ''
     }
-    return html`<a href="/person/${person.gramps_id}"
-      >${personDisplayName(person)}</a
-    >`
+    return html`<a href="/person/${person.gramps_id}">${personName(person)}</a>`
   }
 
   _renderFilterBar() {

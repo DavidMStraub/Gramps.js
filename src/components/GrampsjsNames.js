@@ -3,12 +3,8 @@ import {classMap} from 'lit/directives/class-map.js'
 
 import '@material/web/dialog/dialog.js'
 import '@material/web/button/text-button.js'
-import {
-  fireEvent,
-  objectIconPath,
-  personDisplayName,
-  typeString,
-} from '../util.js'
+import {fireEvent, objectIconPath, typeString} from '../util.js'
+import {nameText} from '../personName.js'
 import {GrampsjsEditableList} from './GrampsjsEditableList.js'
 import './GrampsjsFormEditName.js'
 import './GrampsjsFormSelectObject.js'
@@ -62,7 +58,7 @@ export class GrampsjsNames extends GrampsjsEditableList {
     return {
       title: this._('Name'),
       summary: html`
-        ${personDisplayName({primary_name: obj})}
+        ${nameText(obj)}
         <span slot="supporting-text">${this._(typeString(obj.type))}</span>
         <grampsjs-icon
           slot="start"

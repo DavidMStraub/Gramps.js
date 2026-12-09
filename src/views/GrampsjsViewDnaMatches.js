@@ -13,7 +13,8 @@ import '../components/GrampsjsDownloadButton.js'
 
 import {GrampsjsViewDnaBase} from './GrampsjsViewDnaBase.js'
 
-import {fireEvent, personDisplayName, toWritableObject} from '../util.js'
+import {fireEvent, toWritableObject} from '../util.js'
+import {personName} from '../personName.js'
 
 export class GrampsjsViewDnaMatches extends GrampsjsViewDnaBase {
   static get styles() {
@@ -128,7 +129,7 @@ export class GrampsjsViewDnaMatches extends GrampsjsViewDnaBase {
               <md-select-option
                 value="${person.gramps_id}"
                 ?selected="${person.gramps_id === this.grampsId}"
-                >${personDisplayName(person)}</md-select-option
+                >${personName(person)}</md-select-option
               >
             `
           )}

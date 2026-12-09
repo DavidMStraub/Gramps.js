@@ -5,6 +5,7 @@ import {renderPersonAvatar, renderPersonDates} from './personListUtils.js'
 import {personListItemStyles} from '../SharedStyles.js'
 import {getSymbols} from '../symbols.js'
 import {renderPrivacyIcon, rowPrivacy} from '../objectRender.js'
+import {personProfileName} from '../personName.js'
 import '@material/web/list/list.js'
 import '@material/web/list/list-item.js'
 
@@ -79,7 +80,7 @@ export class GrampsjsConnectedParents extends GrampsjsConnectedComponent {
   _renderParent(personProfile, extPerson) {
     return html`
       <md-list-item type="link" href="/person/${personProfile.gramps_id}">
-        ${personProfile.name_given || ''} ${personProfile.name_surname || ''}
+        ${personProfileName(personProfile)}
         ${renderPrivacyIcon(rowPrivacy(extPerson), this.appState)}
         ${renderPersonDates(personProfile, {
           showAge: false,

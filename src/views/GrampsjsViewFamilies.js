@@ -8,6 +8,7 @@ import {
   tagsColumn,
 } from './GrampsjsViewObjectsBase.js'
 import {prettyTimeDiffTimestamp, filterCounts} from '../util.js'
+import {personProfileName} from '../personName.js'
 import {
   associationsFilter,
   privacyFilter,
@@ -80,12 +81,8 @@ export class GrampsjsViewFamilies extends GrampsjsViewObjectsBase {
   _formatRow(row) {
     return {
       grampsId: row.gramps_id,
-      father: `${row?.profile?.father?.name_surname || '…'}, ${
-        row?.profile?.father?.name_given || '…'
-      }`,
-      mother: `${row?.profile?.mother?.name_surname || '…'}, ${
-        row?.profile?.mother?.name_given || '…'
-      }`,
+      father: personProfileName(row?.profile?.father, {surnameFirst: true}),
+      mother: personProfileName(row?.profile?.mother, {surnameFirst: true}),
       relationship: row?.profile?.relationship,
       marriageDate: row?.profile?.marriage?.date,
       marriagePlace: row?.profile?.marriage?.place_name,

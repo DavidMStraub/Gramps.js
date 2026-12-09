@@ -5,12 +5,9 @@ import {
   objectDescription,
   objectDetail,
   prefixSearchQuery,
-  personTitleFromProfile,
-  personDisplayName,
   personAndFamilyEventHandles,
   reportSelectItemLabel,
   reportSelectItemValue,
-  familyTitleFromProfile,
   citationTitleFromProfile,
   eventTitleFromProfile,
   arrayEqual,
@@ -142,56 +139,6 @@ describe('prefixSearchQuery', () => {
   })
 })
 
-describe('personTitleFromProfile', () => {
-  it('combines given and surname', () => {
-    expect(
-      personTitleFromProfile({name_given: 'John', name_surname: 'Smith'})
-    ).to.equal('John Smith')
-  })
-
-  it('uses ellipsis for missing given name', () => {
-    expect(personTitleFromProfile({name_surname: 'Smith'})).to.equal('… Smith')
-  })
-
-  it('uses ellipsis for missing surname', () => {
-    expect(personTitleFromProfile({name_given: 'John'})).to.equal('John …')
-  })
-
-  it('includes suffix', () => {
-    expect(
-      personTitleFromProfile({
-        name_given: 'John',
-        name_surname: 'Smith',
-        name_suffix: 'Jr.',
-      })
-    ).to.equal('John Smith Jr.')
-  })
-})
-
-describe('personDisplayName', () => {
-  const person = {
-    primary_name: {
-      first_name: 'John',
-      surname_list: [{prefix: '', surname: 'Smith', connector: ''}],
-      suffix: '',
-    },
-  }
-
-  it('given-first by default', () => {
-    expect(personDisplayName(person)).to.equal('John Smith')
-  })
-
-  it('surname-first when option set', () => {
-    expect(personDisplayName(person, {givenfirst: false})).to.equal(
-      'Smith, John'
-    )
-  })
-
-  it('handles missing primary_name gracefully', () => {
-    expect(personDisplayName({})).to.equal('… …')
-  })
-})
-
 describe('reportSelectItemLabel', () => {
   it('returns the second tab-separated part as the label', () => {
     expect(reportSelectItemLabel('I0001\tStefańczyk, Maciej')).to.equal(
@@ -221,21 +168,6 @@ describe('reportSelectItemValue', () => {
 
   it('strips trailing colon from value (family option Gramps internal format)', () => {
     expect(reportSelectItemValue('F0058:\tSmith Family')).to.equal('F0058')
-  })
-})
-
-describe('familyTitleFromProfile', () => {
-  it('combines father and mother', () => {
-    expect(
-      familyTitleFromProfile({
-        father: {name_given: 'John', name_surname: 'Smith'},
-        mother: {name_given: 'Jane', name_surname: 'Doe'},
-      })
-    ).to.equal('John Smith & Jane Doe')
-  })
-
-  it('returns empty string when both missing', () => {
-    expect(familyTitleFromProfile({})).to.equal('')
   })
 })
 

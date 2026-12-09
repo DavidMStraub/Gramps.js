@@ -2,8 +2,8 @@ import {html} from 'lit'
 import {mdiLock, mdiLockOutline} from '@mdi/js'
 
 import {tagColorToCss} from './color.js'
+import {familyProfileName, personName} from './personName.js'
 import {
-  familyTitleFromProfile,
   eventTitleFromProfile,
   citationTitleFromProfile,
   getName,
@@ -28,8 +28,7 @@ export function showObject(type, obj, strings) {
           color="currentColor"
         ></grampsjs-icon>
         <grampsjs-object-link object-type="person" gramps-id="${obj.gramps_id}"
-          >${obj?.profile?.name_given || html`&hellip;`}
-          ${obj?.profile?.name_surname || html`&hellip;`}
+          >${personName(obj)}
         </grampsjs-object-link>
       `
     case 'family':
@@ -40,7 +39,7 @@ export function showObject(type, obj, strings) {
           color="currentColor"
         ></grampsjs-icon>
         <grampsjs-object-link object-type="family" gramps-id="${obj.gramps_id}"
-          >${familyTitleFromProfile(obj.profile || {}) || type}
+          >${familyProfileName(obj.profile) || type}
         </grampsjs-object-link>
       `
     case 'event':

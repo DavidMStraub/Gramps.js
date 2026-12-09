@@ -6,7 +6,8 @@ import '@material/web/iconbutton/filled-tonal-icon-button.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {YtreeLineageChart} from '../charts/YtreeLineageChart.js'
-import {fireEvent, personDisplayName} from '../util.js'
+import {fireEvent} from '../util.js'
+import {personName} from '../personName.js'
 import {getImageUrl} from '../charts/util.js'
 import './GrampsjsIcon.js'
 import './GrampsjsTooltip.js'
@@ -186,7 +187,7 @@ export class GrampsjsYtreeLineage extends GrampsjsAppStateMixin(LitElement) {
     const people = [...this._ancestors].reverse().concat(this.person)
     people.forEach((person, i) => {
       result.push({
-        name: personDisplayName(person),
+        name: personName(person),
         year: `${birthYear(person) || ''}`,
         connectorText: '',
         documented: i < people.length - 1,

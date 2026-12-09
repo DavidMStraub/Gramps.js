@@ -6,14 +6,13 @@ import {scaleSequential} from 'd3-scale'
 import {interpolateWarm} from 'd3-scale-chromatic'
 import {getThumbnailUrl, getThumbnailUrlCropped} from '../api.js'
 import {chartNameDisplayFormat, normalizeRect} from '../util.js'
+import {personProfileName} from '../personName.js'
 
 // Returns the name of a person profile in a chart name display format
 export function formatChartName(profile, nameDisplayFormat) {
-  const given = profile?.name_given || '…'
-  const surname = profile?.name_surname || '…'
-  return nameDisplayFormat === chartNameDisplayFormat.givenThenSurname
-    ? `${given} ${surname}`
-    : `${surname}, ${given}`
+  return personProfileName(profile, {
+    surnameFirst: nameDisplayFormat !== chartNameDisplayFormat.givenThenSurname,
+  })
 }
 export const getImageUrl = (person, size, square = true) => {
   if (!person.media_list || person.media_list.length === 0) {

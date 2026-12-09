@@ -4,7 +4,8 @@ import {mdiAlertOutline} from '@mdi/js'
 import './GrampsjsTable.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
-import {fireEvent, personDisplayName} from '../util.js'
+import {fireEvent} from '../util.js'
+import {personName} from '../personName.js'
 import {
   conflictWarning,
   groupLabel,
@@ -245,7 +246,7 @@ export class GrampsjsDnaMatches extends GrampsjsAppStateMixin(LitElement) {
     }
     // eslint-disable-next-line prefer-destructuring
     person = person[0]
-    return personDisplayName(person)
+    return personName(person)
   }
 
   _getGidFromHandle(handle) {

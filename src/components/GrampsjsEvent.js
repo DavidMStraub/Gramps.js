@@ -10,6 +10,7 @@ import './GrampsjsFormEditTitle.js'
 import './GrampsjsIcon.js'
 import './GrampsjsTooltip.js'
 import {emptyDate, fireEvent, objectIconPath} from '../util.js'
+import {personProfileName} from '../personName.js'
 import './GrampsjsObjectLink.js'
 
 export class GrampsjsEvent extends GrampsjsObject {
@@ -151,7 +152,7 @@ export class GrampsjsEvent extends GrampsjsObject {
     if (obj === undefined) {
       return ''
     }
-    return `${obj?.name_given || '…'} ${obj?.name_surname || '…'}`
+    return personProfileName(obj)
   }
 
   // eslint-disable-next-line class-methods-use-this
