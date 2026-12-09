@@ -563,5 +563,12 @@
     "Remove %s?": "Remover %s?",
     "It is removed for everyone in this tree.": "Foi removida para todos nesta árvore.",
     "Conflicts with %s": "Conflitos com %s",
-    "Withdrawn": "Retirado"
+    "Withdrawn": "Retirado",
+    "The information below applies to this child in this family.": "A informação abaixo refere-se a esta criança nesta família.",
+    "The information below applies to this media object for this person.": "A informação abaixo aplica-se a esta multimédia deste indivíduo.",
+    "The information below applies to this media object for this family.": "A informação abaixo aplica-se a esta multimédia desta família.",
+    "The information below applies to this media object for this event.": "A informação abaixo aplica-se a esta multimédia deste evento.",
+    "The information below applies to this media object for this place.": "A informação abaixo aplica-se a esta multimédia deste local.",
+    "The information below applies to this media object for this source.": "A informação abaixo aplica-se a esta multimédia desta fonte.",
+    "The information below applies to this media object for this citation.": "A informação abaixo aplica-se a esta multimédia desta citação."
 }
