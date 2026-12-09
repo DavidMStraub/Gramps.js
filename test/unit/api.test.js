@@ -12,6 +12,7 @@ import {
   createFirstTree,
   getSettings,
   isTreeMismatch,
+  REGISTER_RETRY_DELAY_MS,
   TreeMismatchError,
   updateSettings,
   updateTaskStatus,
@@ -335,6 +336,109 @@ describe('apiRegisterUser error handling', () => {
 
     const result = await apiRegisterUser('user', 'pass', '', '', '')
     expect(result.error).toBe('Internal Server Error')
+  })
+})
+
+describe('e-mail language', () => {
+  const created = {status: 201, json: () => Promise.resolve({})}
+  // how API versions before 3.27.0 refuse the locale field
+  const unknownLocale = {
+    status: 422,
+    statusText: 'UNPROCESSABLE ENTITY',
+    json: () =>
+      Promise.resolve({
+        error: {
+          message: 'json: locale: Unknown field.',
+          messages: {json: {locale: ['Unknown field.']}},
+        },
+      }),
+  }
+  const body = call => JSON.parse(call[1].body)
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('asks for the password reset e-mail in the given language', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(created)
+    vi.stubGlobal('fetch', fetchMock)
+    await apiResetPassword('user', 'pt_BR')
+    expect(fetchMock.mock.calls[0][0]).toMatch(
+      /\/api\/users\/user\/password\/reset\/trigger\/\?locale=pt_BR$/
+    )
+  })
+
+  it('sends no language for the password reset without one', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(created)
+    vi.stubGlobal('fetch', fetchMock)
+    await apiResetPassword('user')
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/trigger\/$/)
+  })
+
+  it('sends the language with the registration', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(created)
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await apiRegisterUser('user', 'pw', 'a@b.c', 'A', 't', 'de')
+    expect(result).toEqual({})
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(body(fetchMock.mock.calls[0])).toEqual({
+      password: 'pw',
+      email: 'a@b.c',
+      full_name: 'A',
+      tree: 't',
+      locale: 'de',
+    })
+  })
+
+  it('registers again without the language if the API refuses it', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(unknownLocale)
+      .mockResolvedValueOnce(created)
+    vi.stubGlobal('fetch', fetchMock)
+    const promise = apiRegisterUser('user', 'pw', 'a@b.c', 'A', '', 'de')
+    await vi.advanceTimersByTimeAsync(REGISTER_RETRY_DELAY_MS)
+    expect(await promise).toEqual({})
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(body(fetchMock.mock.calls[0]).locale).toBe('de')
+    expect(body(fetchMock.mock.calls[1])).toEqual({
+      password: 'pw',
+      email: 'a@b.c',
+      full_name: 'A',
+    })
+  })
+
+  it('reports the error of the second registration attempt', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(unknownLocale)
+      .mockResolvedValueOnce({status: 409, json: () => Promise.resolve({})})
+    vi.stubGlobal('fetch', fetchMock)
+    const promise = apiRegisterUser('user', 'pw', 'a@b.c', 'A', '', 'de')
+    await vi.advanceTimersByTimeAsync(REGISTER_RETRY_DELAY_MS)
+    expect(await promise).toEqual({
+      error: 'Username or e-mail already taken.',
+    })
+  })
+
+  it('does not register again after other validation errors', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      status: 422,
+      json: () =>
+        Promise.resolve({
+          error: {
+            message: 'json: email: Missing data.',
+            messages: {json: {email: ['Missing data.']}},
+          },
+        }),
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const result = await apiRegisterUser('user', 'pw', '', 'A', '', 'de')
+    expect(result.error).toBe('json: email: Missing data.')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
 

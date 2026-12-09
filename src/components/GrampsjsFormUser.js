@@ -5,6 +5,7 @@ Element for selecting a Gramps type
 import {html, css, LitElement} from 'lit'
 import '@material/web/select/filled-select.js'
 import '@material/web/select/select-option.js'
+import '@material/web/checkbox/checkbox.js'
 
 import {sharedStyles} from '../SharedStyles.js'
 import './GrampsjsFormString.js'
@@ -38,6 +39,12 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
           margin-top: 24px;
           margin-bottom: 0;
         }
+
+        label.checkbox {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
       `,
     ]
   }
@@ -49,6 +56,7 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
       isFormValid: {type: Boolean},
       newUser: {type: Boolean},
       personLink: {type: Boolean},
+      canwelcome: {type: Boolean},
     }
   }
 
@@ -59,6 +67,13 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
     this.isFormValid = false
     this.newUser = false
     this.personLink = false
+    this.canwelcome = false
+  }
+
+  // Whether the new user chooses their password with the link in a welcome
+  // e-mail, so that the form asks for none
+  get welcome() {
+    return this.newUser && this.canwelcome && (this.data.welcome ?? true)
   }
 
   render() {
@@ -74,7 +89,21 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
           value="${this.data.name || ''}"
         ></grampsjs-form-string>
       </p>
-      ${this.newUser
+      ${this.newUser && this.canwelcome
+        ? html`
+            <p>
+              <label class="checkbox">
+                <md-checkbox
+                  touch-target="wrapper"
+                  .checked="${this.welcome}"
+                  @change="${this._handleWelcomeChange}"
+                ></md-checkbox>
+                <span>${this._('Send welcome e-mail')}</span>
+              </label>
+            </p>
+          `
+        : ''}
+      ${this.newUser && !this.welcome
         ? html`
             <p>
               <grampsjs-form-string
@@ -176,6 +205,15 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
     const role = parseInt(e.target.value, 10)
     this.data = {...this.data, role}
     this._checkFormValid()
+  }
+
+  isEmailValid() {
+    return !!this.shadowRoot.getElementById('email')?.isValid()
+  }
+
+  _handleWelcomeChange(e) {
+    this.data = {...this.data, welcome: e.target.checked}
+    this.updateComplete.then(() => this._checkFormValid())
   }
 
   _checkFormValid() {

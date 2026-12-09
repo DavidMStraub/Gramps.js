@@ -6,6 +6,7 @@ import '@material/web/select/select-option'
 import {GrampsjsView} from './GrampsjsView.js'
 import {GrampsjsStaleDataMixin} from '../mixins/GrampsjsStaleDataMixin.js'
 import {apiVersionAtLeast, fireEvent} from '../util.js'
+import {apiGetOIDCConfig} from '../api.js'
 import {saveMergeResume, takeMergeResume} from '../userMerge.js'
 import {
   canLinkInTree,
@@ -29,9 +30,15 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
           --md-icon-button-icon-size: 18px;
           --md-icon-button-state-layer-width: 32px;
           --md-icon-button-state-layer-height: 32px;
-          position: relative;
-          top: -5px;
+          display: flex;
           color: var(--grampsjs-body-font-color-40);
+        }
+
+        p.register-link {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 6px;
         }
 
         span.url {
@@ -51,6 +58,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
       dbInfo: {type: Object},
       _ownName: {type: String},
       _people: {type: Object},
+      _localAuth: {type: Boolean},
     }
   }
 
@@ -61,6 +69,8 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     this._ownName = ''
     this._people = {}
     this._peopleRequest = 0
+    // known once the authentication config has loaded
+    this._localAuth = false
     // retried after signing in again
     this._pendingMerge = null
   }
@@ -85,6 +95,16 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     return this.appState?.auth?.claims?.tree ?? ''
   }
 
+  // The welcome endpoint is new in API 3.27.0. Its link sets a password,
+  // which servers with only OIDC sign-in refuse.
+  get _canWelcome() {
+    return (
+      apiVersionAtLeast(this.dbInfo, 3, 27) &&
+      !!this.dbInfo?.server?.email &&
+      this._localAuth
+    )
+  }
+
   // eslint-disable-next-line class-methods-use-this
   get _registerUrl() {
     const url = new URL(document.URL)
@@ -100,7 +120,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
           ></grampsjs-chat-permissions>`
         : ''}
       ${this.dbInfo?.server?.multi_tree
-        ? html` <p>
+        ? html` <p class="register-link">
             ${this._('Registration link')}:
             <span class="url">${this._registerUrl}</span>
             <grampsjs-share-url
@@ -115,6 +135,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
         .data="${this.userData}"
         ?ismulti="${this._isMulti}"
         ?canmerge="${this._canMerge}"
+        ?canwelcome="${this._canWelcome}"
         ownName="${this._ownName}"
         ?personlink="${this._personLink}"
         ownTree="${this._ownTree}"
@@ -124,6 +145,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
         @user:deleted="${this._handleUserDeleted}"
         @user:added-multiple="${this._handleUsersAdded}"
         @user:merge="${this._handleUserMerge}"
+        @user:welcome="${this._handleUserWelcome}"
       >
       </grampsjs-users>
       <grampsjs-relogin
@@ -138,6 +160,13 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
   firstUpdated() {
     this._fetchUserData()
     this._fetchOwnName()
+    this._fetchAuthConfig()
+  }
+
+  async _fetchAuthConfig() {
+    const config = await apiGetOIDCConfig()
+    this._localAuth =
+      !('error' in config) && !(config.enabled && config.disable_local_auth)
   }
 
   async _fetchOwnName() {
@@ -224,12 +253,56 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
 
   _handleUserAdded(e) {
     const data = e.detail
+    if (data.welcome) {
+      this._addUserWithWelcome(data)
+      return
+    }
     this._addUser(e.detail.name, {
       role: data.role,
       email: data.email,
       full_name: data.full_name,
       password: data.password,
     })
+  }
+
+  _handleUserWelcome(e) {
+    this._sendWelcome(e.detail)
+  }
+
+  // The user chooses their password with the link in the welcome e-mail.
+  // Only the endpoint for several users creates a user without one; it sets
+  // a random password nobody knows.
+  async _addUserWithWelcome(data) {
+    const res = await this.appState.apiPost('/api/users/', [
+      {
+        name: data.name,
+        role: data.role,
+        email: data.email,
+        full_name: data.full_name,
+      },
+    ])
+    if ('error' in res) {
+      fireEvent(this, 'grampsjs:error', {message: res.error})
+      return
+    }
+    this._fetchUserData()
+    await this._sendWelcome(data.name)
+  }
+
+  async _sendWelcome(username) {
+    const query = new URLSearchParams({locale: this.appState.i18n.lang || 'en'})
+    const res = await this.appState.apiPost(
+      `/api/users/${encodeURIComponent(username)}/welcome/?${query}`,
+      {},
+      {dbChanged: false}
+    )
+    if ('error' in res) {
+      fireEvent(this, 'grampsjs:error', {message: res.error})
+    } else {
+      fireEvent(this, 'grampsjs:notification', {
+        message: this._('Welcome e-mail sent'),
+      })
+    }
   }
 
   _handleUserDeleted(e) {

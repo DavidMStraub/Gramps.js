@@ -493,7 +493,10 @@ class GrampsjsLogin extends GrampsjsAppStateMixin(LitElement) {
       this._showError('Username must not be empty.')
       return
     }
-    const res = await apiResetPassword(userField.value)
+    const res = await apiResetPassword(
+      userField.value,
+      this.appState?.i18n?.lang
+    )
     const innerForm = this.shadowRoot.getElementById('inner-form')
     const divSuccess = this.shadowRoot.getElementById('reset-success')
     if ('error' in res) {
