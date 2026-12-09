@@ -1,7 +1,13 @@
 import {describe, it, expect, afterEach, vi} from 'vitest'
+import {apiGetOIDCConfig} from '../../src/api.js'
 import '../../src/components/GrampsjsFormUser.js'
 import '../../src/components/GrampsjsUsers.js'
 import '../../src/views/GrampsjsViewUserManagement.js'
+
+vi.mock('../../src/api.js', async importActual => ({
+  ...(await importActual()),
+  apiGetOIDCConfig: vi.fn(),
+}))
 
 const i18n = {lang: 'de', strings: {}}
 const mounted = []
@@ -70,6 +76,19 @@ describe('new user form', () => {
 })
 
 describe('users table', () => {
+  // The add user dialog's form with `email` entered. happy-dom has no
+  // validity for the text field, so whether the browser finds the address
+  // valid is given as `valid`.
+  async function addUserForm(el, email, valid) {
+    el._handleAddClick()
+    await el.updateComplete
+    const form = el.shadowRoot.querySelector('grampsjs-form-user')
+    await form.updateComplete
+    form.data = {...form.data, name: 'new', email}
+    form.isEmailValid = () => valid
+    return form
+  }
+
   async function editDialog(name, props = {}) {
     const el = await mount('grampsjs-users', {
       data: users,
@@ -111,11 +130,7 @@ describe('users table', () => {
 
   it('passes the choice of the new user form on', async () => {
     const el = await mount('grampsjs-users', {data: users, canwelcome: true})
-    el._handleAddClick()
-    await el.updateComplete
-    const form = el.shadowRoot.querySelector('grampsjs-form-user')
-    await form.updateComplete
-    form.data = {...form.data, name: 'new', email: 'new@example.com'}
+    await addUserForm(el, 'new@example.com', true)
     const events = []
     el.addEventListener('user:added', e => events.push(e.detail))
     el._handleSave()
@@ -137,6 +152,16 @@ describe('users table', () => {
     el._handleSave()
     expect(added).toEqual([])
     expect(errors).toEqual(['Invalid E-mail address'])
+    expect(el.dialogContent).not.toBe('')
+  })
+
+  it('keeps the new user form open with a malformed e-mail address', async () => {
+    const el = await mount('grampsjs-users', {data: users, canwelcome: true})
+    await addUserForm(el, 'not-an-email', false)
+    const added = []
+    el.addEventListener('user:added', e => added.push(e.detail))
+    el._handleSave()
+    expect(added).toEqual([])
     expect(el.dialogContent).not.toBe('')
   })
 })
@@ -168,12 +193,32 @@ describe('user management view', () => {
 
   it('offers the welcome e-mail from API 3.27.0 with e-mail set up', () => {
     const view = makeView(vi.fn())
+    view._localAuth = true
     view.dbInfo = {gramps_webapi: {version: '3.27.0'}, server: {email: true}}
     expect(view._canWelcome).toBe(true)
     view.dbInfo = {gramps_webapi: {version: '3.27.0'}, server: {email: false}}
     expect(view._canWelcome).toBe(false)
     view.dbInfo = {gramps_webapi: {version: '3.26.2'}, server: {email: true}}
     expect(view._canWelcome).toBe(false)
+  })
+
+  it('offers no welcome e-mail without local sign-in', () => {
+    const view = makeView(vi.fn())
+    view.dbInfo = {gramps_webapi: {version: '3.27.0'}, server: {email: true}}
+    view._localAuth = false
+    expect(view._canWelcome).toBe(false)
+  })
+
+  it.each([
+    [{enabled: false}, true],
+    [{enabled: true, disable_local_auth: false}, true],
+    [{enabled: true, disable_local_auth: true}, false],
+    [{error: 'Not found'}, false],
+  ])('reads local sign-in from the config %o', async (config, expected) => {
+    apiGetOIDCConfig.mockResolvedValueOnce(config)
+    const view = makeView(vi.fn())
+    await view._fetchAuthConfig()
+    expect(view._localAuth).toBe(expected)
   })
 
   it('creates the user without a password, then sends the e-mail', async () => {

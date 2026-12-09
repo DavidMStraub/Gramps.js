@@ -207,6 +207,10 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
     this._checkFormValid()
   }
 
+  isEmailValid() {
+    return !!this.shadowRoot.getElementById('email')?.isValid()
+  }
+
   _handleWelcomeChange(e) {
     this.data = {...this.data, welcome: e.target.checked}
     this.updateComplete.then(() => this._checkFormValid())

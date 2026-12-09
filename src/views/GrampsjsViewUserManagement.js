@@ -6,6 +6,7 @@ import '@material/web/select/select-option'
 import {GrampsjsView} from './GrampsjsView.js'
 import {GrampsjsStaleDataMixin} from '../mixins/GrampsjsStaleDataMixin.js'
 import {apiVersionAtLeast, fireEvent} from '../util.js'
+import {apiGetOIDCConfig} from '../api.js'
 import {saveMergeResume, takeMergeResume} from '../userMerge.js'
 import {
   canLinkInTree,
@@ -57,6 +58,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
       dbInfo: {type: Object},
       _ownName: {type: String},
       _people: {type: Object},
+      _localAuth: {type: Boolean},
     }
   }
 
@@ -67,6 +69,8 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     this._ownName = ''
     this._people = {}
     this._peopleRequest = 0
+    // known once the authentication config has loaded
+    this._localAuth = false
     // retried after signing in again
     this._pendingMerge = null
   }
@@ -91,9 +95,14 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     return this.appState?.auth?.claims?.tree ?? ''
   }
 
-  // The welcome endpoint is new in API 3.27.0.
+  // The welcome endpoint is new in API 3.27.0. Its link sets a password,
+  // which servers with only OIDC sign-in refuse.
   get _canWelcome() {
-    return apiVersionAtLeast(this.dbInfo, 3, 27) && !!this.dbInfo?.server?.email
+    return (
+      apiVersionAtLeast(this.dbInfo, 3, 27) &&
+      !!this.dbInfo?.server?.email &&
+      this._localAuth
+    )
   }
 
   // eslint-disable-next-line class-methods-use-this
@@ -151,6 +160,13 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
   firstUpdated() {
     this._fetchUserData()
     this._fetchOwnName()
+    this._fetchAuthConfig()
+  }
+
+  async _fetchAuthConfig() {
+    const config = await apiGetOIDCConfig()
+    this._localAuth =
+      !('error' in config) && !(config.enabled && config.disable_local_auth)
   }
 
   async _fetchOwnName() {

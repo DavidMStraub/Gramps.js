@@ -657,7 +657,11 @@ export class GrampsjsUsers extends GrampsjsTableBase {
         .map(user => user.name)
         .includes(form.data.name)
       // the API would create the user, but nobody could sign in as them
-      if (!existingUser && form.welcome && !form.data.email) {
+      if (
+        !existingUser &&
+        form.welcome &&
+        (!form.data.email || !form.isEmailValid())
+      ) {
         fireEvent(this, 'grampsjs:error', {
           message: this._('Invalid E-mail address'),
         })
