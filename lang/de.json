@@ -562,5 +562,15 @@
     "Plugins run with your permissions. Load only plugins you trust.": "Zusatzmodule werden mit deinen Berechtigungen ausgeführt. Lade nur Zusatzmodule, denen du vertraust.",
     "Remove %s?": "%s entfernen?",
     "It is removed for everyone in this tree.": "Es wird für jeden in diesem Baum entfernt.",
-    "Conflicts with %s": "Konflikte mit %s"
+    "Conflicts with %s": "Konflikte mit %s",
+    "Withdrawn": "Zurückgezogen",
+    "The information below applies to this child in this family.": "Die folgenden Informationen beziehen sich auf dieses Kind in dieser Familie.",
+    "The information below applies to this media object for this person.": "Die folgenden Informationen beziehen sich auf dieses Medienobjekt zu dieser Person.",
+    "The information below applies to this media object for this family.": "Die folgenden Informationen gelten für dieses Medienobjekt dieser Familie.",
+    "The information below applies to this media object for this event.": "Die folgenden Informationen beziehen sich auf dieses Medienobjekt für dieses Ereignis.",
+    "The information below applies to this media object for this place.": "Die folgenden Informationen beziehen sich auf dieses Medienobjekt für diesen Ort.",
+    "The information below applies to this media object for this source.": "Die folgenden Informationen beziehen sich auf dieses Medienobjekt für diese Quelle.",
+    "The information below applies to this media object for this citation.": "Die folgenden Informationen beziehen sich auf dieses Medienobjekt für diese Quellenangabe.",
+    "Send welcome e-mail": "Willkommens-E-Mail senden",
+    "Welcome e-mail sent": "Willkommens-E-Mail gesendet"
 }
