@@ -15,6 +15,7 @@ import {GrampsjsDnaMatches} from '../../src/components/GrampsjsDnaMatches.js'
 import {GrampsjsFormNewMatch} from '../../src/components/GrampsjsFormNewMatch.js'
 import {
   GrampsjsConnectionChart,
+  connectionRule,
   fittedHeight,
 } from '../../src/components/GrampsjsConnectionChart.js'
 import {layoutRelationships} from '../../src/charts/layout/relationshipLayout.js'
@@ -719,6 +720,38 @@ describe('GrampsjsConnectionChart', () => {
     const element = new GrampsjsConnectionChart()
     const listeners = element._chart.node.__on ?? []
     expect(listeners.some(({name}) => name === 'zoom')).toBe(false)
+  })
+
+  describe('filter rule', () => {
+    const dbInfo = version => ({gramps_webapi: {version}})
+
+    it('finds blood relatives with the fast rule from API 3.27.0', () => {
+      expect(connectionRule(dbInfo('3.27.0'), 'I1', 'I2')).toEqual({
+        name: 'ConnectionPathBetween',
+        values: ['I1', 'I2', '1'],
+      })
+    })
+
+    it("uses Gramps' rule with older API versions", () => {
+      const rule = {name: 'RelationshipPathBetween', values: ['I1', 'I2']}
+      expect(connectionRule(dbInfo('3.26.2'), 'I1', 'I2')).toEqual(rule)
+      expect(connectionRule(undefined, 'I1', 'I2')).toEqual(rule)
+    })
+
+    it('requests the people the rule matches', () => {
+      const element = new GrampsjsConnectionChart()
+      element.appState = {
+        i18n: {strings: {}, lang: 'en'},
+        dbInfo: dbInfo('3.27.0'),
+      }
+      element.grampsId1 = 'I1'
+      element.grampsId2 = 'I2'
+      const url = new URL(element.getUrl(), 'http://localhost')
+      expect(url.pathname).toBe('/api/people/')
+      expect(JSON.parse(url.searchParams.get('rules'))).toEqual({
+        rules: [connectionRule(dbInfo('3.27.0'), 'I1', 'I2')],
+      })
+    })
   })
 
   it('renders no frame without people', () => {

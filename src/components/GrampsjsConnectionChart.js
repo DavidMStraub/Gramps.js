@@ -9,7 +9,7 @@ import {GrampsjsResizeContainerMixin} from '../mixins/GrampsjsResizeContainerMix
 import {getImageUrl} from '../charts/util.js'
 import {chartPalette} from '../charts/palette.js'
 import {fitMargin} from '../charts/ChartViewport.js'
-import {fireEvent} from '../util.js'
+import {apiVersionAtLeast, fireEvent} from '../util.js'
 
 const palette = {
   ...chartPalette,
@@ -25,6 +25,15 @@ export function fittedHeight(bounds, width, {minHeight, maxHeight}) {
   return Math.round(
     Math.min(maxHeight, Math.max(minHeight, chartHeight * scale))
   )
+}
+
+// The filter rule for the people between the two. Gramps'
+// RelationshipPathBetween can take minutes in trees with pedigree collapse;
+// API 3.27.0 adds a fast rule. Only blood relatives can share DNA.
+export function connectionRule(dbInfo, grampsId1, grampsId2) {
+  return apiVersionAtLeast(dbInfo, 3, 27)
+    ? {name: 'ConnectionPathBetween', values: [grampsId1, grampsId2, '1']}
+    : {name: 'RelationshipPathBetween', values: [grampsId1, grampsId2]}
 }
 
 // The chart is part of a scrolling page: it is as high as its content and
@@ -157,14 +166,10 @@ export class GrampsjsConnectionChart extends GrampsjsChartCanvasMixin(
     }
   }
 
-  // eslint-disable-next-line class-methods-use-this
   getUrl() {
     const rules = {
       rules: [
-        {
-          name: 'RelationshipPathBetween',
-          values: [this.grampsId1, this.grampsId2],
-        },
+        connectionRule(this.appState?.dbInfo, this.grampsId1, this.grampsId2),
       ],
     }
     return `/api/people/?rules=${encodeURIComponent(
