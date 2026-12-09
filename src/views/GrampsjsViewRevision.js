@@ -500,10 +500,16 @@ export class GrampsjsViewRevision extends GrampsjsView {
 
   async _handleUndoClick() {
     this._undoInProgress = true
+    const id = this.transactionId
     const result = await this.appState.apiGet(
-      `/api/transactions/history/${this.transactionId}/undo`
+      `/api/transactions/history/${id}/undo`
     )
     this._undoInProgress = false
+    // Previous or Next went to another revision meanwhile, which the
+    // dialog would undo with this one's check
+    if (id !== this.transactionId) {
+      return
+    }
     if ('error' in result) {
       fireEvent(this, 'grampsjs:error', {message: result.error})
       return

@@ -346,7 +346,8 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
     if ('data' in data) {
       this.error = false
       this._data = data.data
-      this._totalCount = data.total_count
+      // the header's value is a string
+      this._totalCount = Number(data.total_count)
       this._pages = Math.ceil(this._totalCount / this._pageSize)
     } else if ('error' in data) {
       this.error = true
