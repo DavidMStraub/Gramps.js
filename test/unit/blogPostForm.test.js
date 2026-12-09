@@ -272,6 +272,32 @@ describe('blog post form: media', () => {
     expect(refs(form)).toEqual(['media-b', 'media-a'])
   })
 
+  it('updates a media reference, keeping the rest of it', () => {
+    const form = makeMediaForm()
+    const changed = vi.fn()
+    form.addEventListener('blog-post-form:changed', changed)
+    const event = galleryAction({
+      action: 'updateMediaRef',
+      index: 0,
+      data: {citation_list: ['citation-a'], note_list: ['note-a']},
+    })
+
+    form._handleGalleryAction(event)
+
+    expect(form.data.media_list).toEqual([
+      {
+        ref: 'media-a',
+        rect: [1, 2, 3, 4],
+        citation_list: ['citation-a'],
+        note_list: ['note-a'],
+      },
+      {ref: 'media-b'},
+      {ref: 'missing'},
+    ])
+    expect(changed).toHaveBeenCalledOnce()
+    expect(event.stopPropagation).toHaveBeenCalled()
+  })
+
   it('adds media and loads their object', async () => {
     const form = makeMediaForm()
 

@@ -146,6 +146,7 @@ export const grampsStrings = [
   'Association',
   'Associations',
   'Attribute Note',
+  'Attribute',
   'Attributes',
   'Audio',
   'Author',

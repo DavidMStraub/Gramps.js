@@ -301,6 +301,12 @@ export class GrampsjsBlogPostForm extends GrampsjsNewObjectTagsMixin(
       this._set({media_list: list.filter((_, i) => i !== index)})
     } else if (action === 'moveListItem') {
       this._set({media_list: moveTo(list, index, to)})
+    } else if (action === 'updateMediaRef') {
+      this._set({
+        media_list: list.map((ref, i) =>
+          i === index ? {...ref, ...data} : ref
+        ),
+      })
     } else if (action === 'updateLinkedMedia') {
       this._setMediaPrivacy(media.handle, Boolean(data.private))
     }

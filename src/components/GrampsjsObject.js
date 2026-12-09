@@ -841,6 +841,7 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
           firstTileLabel=${this._objectEndpoint === 'people'
             ? this._('Profile picture')
             : ''}
+          linkedTo="${this._objectEndpoint}"
           ?edit="${this.edit}"
         ></grampsjs-gallery>`
       case 'metadata':
