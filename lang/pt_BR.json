@@ -556,5 +556,12 @@
     "Merge into…": "Mesclar em…",
     "Users merged": "Usuários mesclados",
     "Withdrawn": "Retirado",
-    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "O usuário \"%s\" será excluído. Os métodos de início de sessão associados, tokens de acesso e histórico de edições serão movidos para o usuário selecionado, que manterá a sua própria ligação ao calendário, caso a tenha."
+    "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "O usuário \"%s\" será excluído. Os métodos de início de sessão associados, tokens de acesso e histórico de edições serão movidos para o usuário selecionado, que manterá a sua própria ligação ao calendário, caso a tenha.",
+    "The information below applies to this child in this family.": "A informação abaixo refere-se a esta criança nesta família.",
+    "The information below applies to this media object for this person.": "A informação abaixo refere-se a este objeto de mídia desta pessoa.",
+    "The information below applies to this media object for this family.": "A informação abaixo refere-se a este objeto de mídia desta família.",
+    "The information below applies to this media object for this event.": "A informação abaixo refere-se a este objeto de mídia deste evento.",
+    "The information below applies to this media object for this place.": "A informação abaixo refere-se a este objeto de mídia deste local.",
+    "The information below applies to this media object for this source.": "A informação abaixo refere-se a este objeto de mídia desta fonte.",
+    "The information below applies to this media object for this citation.": "A informação abaixo refere-se a este objeto de mídia desta citação."
 }
