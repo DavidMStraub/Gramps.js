@@ -21,6 +21,13 @@ import './GrampsjsFormString.js'
 import './GrampsjsFormSurname.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
+function moveItem(array, from, to) {
+  const result = [...array]
+  const [item] = result.splice(from, 1)
+  result.splice(to, 0, item)
+  return result
+}
+
 class GrampsjsFormName extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
     return [
@@ -230,32 +237,24 @@ class GrampsjsFormName extends GrampsjsAppStateMixin(LitElement) {
   }
 
   _handleAddSurname() {
-    this.data = {
-      ...this.data,
-      surname_list: [...(this.data.surname_list || [{}]), {}],
-    }
+    this._setSurnames([...(this.data.surname_list || [{}]), {}])
   }
 
   _handleDeleteSurname(i) {
-    this.data.surname_list.splice(i, 1)
-    this.data = {
-      ...this.data,
-      surname_list: [...this.data.surname_list],
-    }
+    this._setSurnames(this.data.surname_list.filter((_, j) => j !== i))
   }
 
   _handleUpSurname(i) {
-    this.data = {
-      ...this.data,
-      surname_list: [...this.moveItem(this.data.surname_list, i, i - 1)],
-    }
+    this._setSurnames(moveItem(this.data.surname_list, i, i - 1))
   }
 
   _handleDownSurname(i) {
-    this.data = {
-      ...this.data,
-      surname_list: [...this.moveItem(this.data.surname_list, i, i + 1)],
-    }
+    this._setSurnames(moveItem(this.data.surname_list, i, i + 1))
+  }
+
+  _setSurnames(surnameList) {
+    this.data = {...this.data, surname_list: surnameList}
+    this.handleChange()
   }
 
   _handleFormData(e) {
@@ -280,13 +279,6 @@ class GrampsjsFormName extends GrampsjsAppStateMixin(LitElement) {
     }
     e.stopPropagation()
     this.handleChange()
-  }
-
-  moveItem = (array, from, to) => {
-    const item = array[from]
-    array.splice(from, 1)
-    array.splice(to, 0, item)
-    return array
   }
 }
 

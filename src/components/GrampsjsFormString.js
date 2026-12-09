@@ -3,6 +3,7 @@ Element for selecting a Gramps type
 */
 
 import {html, css, LitElement} from 'lit'
+import {live} from 'lit/directives/live.js'
 import '@material/web/textfield/filled-text-field.js'
 
 import {sharedStyles} from '../SharedStyles.js'
@@ -47,7 +48,7 @@ class GrampsjsFormString extends GrampsjsAppStateMixin(LitElement) {
       <md-filled-text-field
         @input="${this.handleChange}"
         label="${this.label}"
-        value="${this.value}"
+        .value="${live(this.value)}"
         type="${this.type}"
         ?disabled="${this.disabled}"
         ?required="${this.required}"
@@ -57,12 +58,14 @@ class GrampsjsFormString extends GrampsjsAppStateMixin(LitElement) {
   }
 
   reset() {
+    this.value = ''
     this.shadowRoot.querySelector('md-filled-text-field').value = ''
   }
 
   handleChange() {
     const el = this.shadowRoot.querySelector('md-filled-text-field')
     if (el !== null) {
+      this.value = el.value
       fireEvent(this, 'formdata:changed', {data: el.value})
     }
   }
