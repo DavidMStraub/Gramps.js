@@ -19,12 +19,12 @@ function surnameText(name) {
 
 // "Given Surname Suffix", or "Surname, Given Suffix" with `surnameFirst`. A
 // missing given name or surname is shown as an ellipsis, and a name without
-// either is `unnamed`.
+// any of the three is `unnamed`.
 function formatParts(
   {given, surname, suffix},
   {surnameFirst = false, unnamed = MISSING} = {}
 ) {
-  if (!given && !surname) {
+  if (!given && !surname && !suffix) {
     return unnamed
   }
   const parts = surnameFirst

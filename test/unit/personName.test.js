@@ -41,6 +41,17 @@ describe('personProfileName', () => {
     )
   })
 
+  it('keeps the suffix of a name without given name and surname', () => {
+    expect(personProfileName({name_suffix: 'Jr.'})).toBe('… … Jr.')
+    expect(personProfileName({name_suffix: 'Jr.'}, {unnamed: ''})).toBe(
+      '… … Jr.'
+    )
+    expect(personProfileName({name_suffix: 'Jr.'}, {surnameFirst: true})).toBe(
+      '…, … Jr.'
+    )
+    expect(nameText({suffix: 'Jr.'})).toBe('… … Jr.')
+  })
+
   it('puts the surname first', () => {
     expect(
       personProfileName(
