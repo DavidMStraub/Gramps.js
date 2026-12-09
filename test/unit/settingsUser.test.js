@@ -214,3 +214,68 @@ describe('genealogical symbols setting', () => {
     expect(updateSettings).toHaveBeenCalledWith({symbolSet: SYMBOL_SET_DEFAULT})
   })
 })
+
+describe('account details', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const activate = element => {
+    vi.spyOn(
+      Object.getPrototypeOf(GrampsjsViewSettingsUser.prototype),
+      'update'
+    ).mockImplementation(() => {})
+    element.renderRoot ??= element.createRenderRoot()
+    element.active = true
+    element.update(new Map([['active', false]]))
+  }
+
+  it('fetches the own user each time the view is shown', () => {
+    const element = new GrampsjsViewSettingsUser()
+    element._fetchOwnUserDetails = vi.fn().mockResolvedValue()
+    element._langLoading = true
+
+    activate(element)
+    activate(element)
+
+    expect(element._fetchOwnUserDetails).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the person the account is linked to', async () => {
+    const element = new GrampsjsViewSettingsUser()
+    const person = {handle: 'H1', gramps_id: 'I0001'}
+    element.appState = {
+      apiGet: vi.fn(url =>
+        Promise.resolve(
+          url.startsWith('/api/users/')
+            ? {data: {name: 'a', person_handle: 'H1'}}
+            : {data: [person]}
+        )
+      ),
+    }
+
+    await element._fetchOwnUserDetails()
+    await vi.waitFor(() => expect(element._person).toEqual(person))
+  })
+
+  it('ignores a person fetched for a link that changed meanwhile', async () => {
+    const element = new GrampsjsViewSettingsUser()
+    let resolvePeople
+    element.appState = {
+      apiGet: vi.fn(
+        () =>
+          new Promise(resolve => {
+            resolvePeople = resolve
+          })
+      ),
+    }
+    element._userInfo = {person_handle: 'H1'}
+
+    const pending = element._fetchPerson('H1')
+    element._userInfo = {person_handle: 'H2'}
+    resolvePeople({data: [{handle: 'H1', gramps_id: 'I0001'}]})
+    await pending
+
+    expect(element._person).toBeNull()
+  })
+})
