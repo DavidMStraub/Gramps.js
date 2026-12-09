@@ -561,5 +561,6 @@
     "Plugins run with your permissions. Load only plugins you trust.": "Plug-ins worden uitgevoerd met uw toestemming. Laad alleen plug-ins die u vertrouwt.",
     "Remove %s?": "%sb verwijderen?",
     "It is removed for everyone in this tree.": "Het wordt voor iedereen in deze stamboom verwijderd.",
-    "Conflicts with %s": "Conflicteert met %s"
+    "Conflicts with %s": "Conflicteert met %s",
+    "Withdrawn": "Teruggetrokken"
 }
