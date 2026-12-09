@@ -561,5 +561,12 @@
     "Remove %s?": "Odstranit %s?",
     "It is removed for everyone in this tree.": "Bude odstraněn pro všechny uživatele v tomto stromě.",
     "Conflicts with %s": "Je v konfliktu s %s",
-    "Withdrawn": "Odebraný zpět"
+    "Withdrawn": "Odebraný zpět",
+    "The information below applies to this child in this family.": "Níže uvedené informace se vztahují k tomuto dítěti v této rodině.",
+    "The information below applies to this media object for this person.": "Níže uvedené informace se vztahují k tomuto mediálnímu objektu pro tuto osobu.",
+    "The information below applies to this media object for this family.": "Níže uvedené informace se vztahují k tomuto mediálnímu objektu pro tuto rodinu.",
+    "The information below applies to this media object for this event.": "Níže uvedené informace se vztahují k tomuto mediálnímu objektu pro tuto událost.",
+    "The information below applies to this media object for this place.": "Níže uvedené informace se vztahují k tomuto mediálnímu objektu pro toto místo.",
+    "The information below applies to this media object for this source.": "Níže uvedené informace se vztahují k tomuto mediálnímu objektu pro tento pramen.",
+    "The information below applies to this media object for this citation.": "Níže uvedené informace se vztahují k tomuto mediálnímu objektu pro tuto citaci."
 }
