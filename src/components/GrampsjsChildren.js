@@ -3,6 +3,7 @@ import {classMap} from 'lit/directives/class-map.js'
 
 import {fireEvent} from '../util.js'
 import {renderPrivacyIcon, rowPrivacy} from '../objectRender.js'
+import {personProfileName} from '../personName.js'
 import {renderPersonAvatar, renderPersonDates} from './personListUtils.js'
 import {GrampsjsEditableList} from './GrampsjsEditableList.js'
 import {getSymbols} from '../symbols.js'
@@ -84,7 +85,7 @@ export class GrampsjsChildren extends GrampsjsEditableList {
     const p = this.profile[i] || {}
     const extPerson = this.extended.find(e => e?.handle === obj.ref) || null
     return html`
-      ${p.name_given || ''} ${p.name_surname || ''}
+      ${personProfileName(p)}
       ${renderPrivacyIcon(rowPrivacy(extPerson, obj), this.appState)}
       ${renderPersonDates(
         p,

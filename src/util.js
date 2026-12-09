@@ -57,6 +57,7 @@ import {renderIconSvg, ringsIconPath} from './icons.js'
 import './components/GrampsjsIcon.js'
 import {frontendLanguages} from './strings.js'
 import {getSymbols} from './symbols.js'
+import {familyProfileName, personName, personProfileName} from './personName.js'
 
 dayjs.extend(relativeTime)
 
@@ -89,20 +90,6 @@ export function translate(strings, s) {
   return s.replace('_', '')
 }
 
-export function personTitleFromProfile(personProfile) {
-  return `${personProfile.name_given || '…'} ${
-    personProfile.name_surname || '…'
-  } ${personProfile.name_suffix || ''}`.trim()
-}
-
-export function personProfileDisplayName(profile) {
-  return (
-    [profile?.name_given, profile?.name_surname].filter(Boolean).join(' ') ||
-    profile?.name ||
-    ''
-  )
-}
-
 // Handles of a person's own events and of the events of the families the
 // person is a parent in, without repeats. Family events need
 // `person.extended.families`, i.e. the person fetched with `extend=family_list`.
@@ -114,20 +101,6 @@ export function personAndFamilyEventHandles(person) {
     ),
   ]
   return [...new Set(refs.map(ref => ref.ref).filter(Boolean))]
-}
-
-function displaySurname(surname) {
-  return `${surname.prefix} ${surname.surname} ${surname.connector}`.trim()
-}
-
-export function personDisplayName(person, options = {givenfirst: true}) {
-  const suffix = person.primary_name?.suffix ?? ''
-  const given = person.primary_name?.first_name ?? '…'
-  const surname =
-    person.primary_name?.surname_list?.map(displaySurname)?.join(' ') ?? '…'
-  return options.givenfirst
-    ? `${given} ${surname} ${suffix}`.trim()
-    : `${surname}, ${given} ${suffix}`.trim()
 }
 
 export function reportSelectItemLabel(
@@ -149,15 +122,6 @@ export function reportSelectItemValue(optionString) {
   return parts[0].replace(/:\s*$/, '')
 }
 
-export function familyTitleFromProfile(familyProfile) {
-  if (!familyProfile.father && !familyProfile.mother) {
-    return ''
-  }
-  return `${personTitleFromProfile(
-    familyProfile.father || {}
-  )} & ${personTitleFromProfile(familyProfile.mother || {})}`
-}
-
 export function citationTitleFromProfile(citationProfile) {
   if (!citationProfile.source?.title) {
     return ''
@@ -177,8 +141,6 @@ export function eventTitleFromProfile(eventProfile, date = true) {
 
 export function getName(obj, type) {
   switch (type) {
-    case 'person':
-      return obj?.primary_name?.first_name
     case 'event':
       return obj.type
     case 'family':
@@ -493,9 +455,9 @@ function noteTypeString(note) {
 export function objectDescription(type, obj, strings) {
   switch (type) {
     case 'person':
-      return personDisplayName(obj)
+      return personName(obj)
     case 'family':
-      return html`${familyTitleFromProfile(obj.profile || {}) ||
+      return html`${familyProfileName(obj.profile) ||
       translate(strings, 'Family')}`
     case 'event':
       return html`${eventTitleFromProfile(obj.profile || {}, false) ||
@@ -633,11 +595,11 @@ export function debounce(func, wait) {
 export function getNameFromProfile(obj, type) {
   switch (type) {
     case 'person':
-      return personTitleFromProfile(obj)
+      return personProfileName(obj)
     case 'event':
       return eventTitleFromProfile(obj)
     case 'family':
-      return familyTitleFromProfile(obj)
+      return familyProfileName(obj)
     case 'place':
       return obj.name || ''
     case 'source':

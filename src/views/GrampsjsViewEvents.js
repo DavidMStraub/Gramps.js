@@ -7,12 +7,8 @@ import {
   privacyColumn,
   tagsColumn,
 } from './GrampsjsViewObjectsBase.js'
-import {
-  prettyTimeDiffTimestamp,
-  filterCounts,
-  personTitleFromProfile,
-  familyTitleFromProfile,
-} from '../util.js'
+import {prettyTimeDiffTimestamp, filterCounts} from '../util.js'
+import {familyProfileName, personProfileName} from '../personName.js'
 import {
   associationsFilter,
   privacyFilter,
@@ -92,10 +88,10 @@ export class GrampsjsViewEvents extends GrampsjsViewObjectsBase {
   _formatRow(row) {
     const people = (row?.profile?.participants?.people || [])
       .filter(p => PRIMARY_ROLES_EN.has(p.role) || p.role === this._('Primary'))
-      .map(p => personTitleFromProfile(p.person))
+      .map(p => personProfileName(p.person))
     const families = (row?.profile?.participants?.families || [])
       .filter(f => PRIMARY_ROLES_EN.has(f.role) || f.role === this._('Family'))
-      .map(f => familyTitleFromProfile(f.family))
+      .map(f => familyProfileName(f.family))
     return {
       grampsId: row.gramps_id,
       type: row?.profile?.type,

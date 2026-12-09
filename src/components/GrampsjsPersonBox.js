@@ -5,7 +5,8 @@ import '@material/web/button/text-button.js'
 import './GrampsjsGallery.js'
 import './GrampsjsEvents.js'
 import {GrampsjsConnectedComponent} from './GrampsjsConnectedComponent.js'
-import {fireEvent, personProfileDisplayName} from '../util.js'
+import {fireEvent} from '../util.js'
+import {personProfileName} from '../personName.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {getSymbols} from '../symbols.js'
 
@@ -100,7 +101,7 @@ export class GrampsjsPersonBox extends GrampsjsConnectedComponent {
   renderContent() {
     const person = this.personData || this._data?.data
     if (!person) return ''
-    const fullName = personProfileDisplayName(person.profile)
+    const fullName = personProfileName(person.profile, {unnamed: ''})
     const birthDate = person.profile?.birth?.date || ''
     const birthPlace = person.profile?.birth?.place_name || ''
     const deathDate = person.profile?.death?.date || ''

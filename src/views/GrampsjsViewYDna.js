@@ -7,7 +7,8 @@ import '../components/GrampsjsYtreeLineage.js'
 import '../components/GrampsjsFormNewYDna.js'
 import '../components/GrampsjsFormEditYDna.js'
 import {GrampsjsViewDnaBase} from './GrampsjsViewDnaBase.js'
-import {fireEvent, personDisplayName} from '../util.js'
+import {fireEvent} from '../util.js'
+import {personName} from '../personName.js'
 import {renderPrivacyIcon, rowPrivacy} from '../objectRender.js'
 
 // The index of the Y-DNA attribute in `attributes`, or -1 if there is none
@@ -204,7 +205,7 @@ export class GrampsjsViewYDna extends GrampsjsViewDnaBase {
             <md-select-option
               value="${person.gramps_id}"
               ?selected="${person.gramps_id === this.grampsId}"
-              >${personDisplayName(person)}</md-select-option
+              >${personName(person)}</md-select-option
             >
           `
         )}

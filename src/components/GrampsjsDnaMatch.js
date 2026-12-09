@@ -6,7 +6,7 @@ import {sharedStyles} from '../SharedStyles.js'
 import {segmentsCsv} from './GrampsjsDnaMatchTable.js'
 import './GrampsjsFormEditMatch.js'
 import './GrampsjsConnectionChart.js'
-import {personDisplayName} from '../util.js'
+import {personName} from '../personName.js'
 import './GrampsjsObjectLink.js'
 import './GrampsjsDownloadButton.js'
 import {renderPrivacyIcon, rowPrivacy} from '../objectRender.js'
@@ -150,13 +150,13 @@ export class GrampsjsDnaMatch extends GrampsjsAppStateMixin(LitElement) {
         <grampsjs-object-link
           object-type="person"
           gramps-id="${this.person.gramps_id}"
-          >${personDisplayName(this.person)}</grampsjs-object-link
+          >${personName(this.person)}</grampsjs-object-link
         >
         &amp;
         <grampsjs-object-link
           object-type="person"
           gramps-id="${this.personMatch.gramps_id}"
-          >${personDisplayName(this.personMatch)}</grampsjs-object-link
+          >${personName(this.personMatch)}</grampsjs-object-link
         >${renderPrivacyIcon(rowPrivacy(this._association), this.appState)}
       </h3>
 

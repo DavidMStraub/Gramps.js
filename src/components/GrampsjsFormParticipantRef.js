@@ -3,7 +3,7 @@ import {keyed} from 'lit/directives/keyed.js'
 import './GrampsjsFormSelectType.js'
 import './GrampsjsFormSelectObjectList.js'
 import {GrampsjsObjectForm} from './GrampsjsObjectForm.js'
-import {personTitleFromProfile, familyTitleFromProfile} from '../util.js'
+import {familyProfileName, personProfileName} from '../personName.js'
 
 class GrampsjsFormParticipantRef extends GrampsjsObjectForm {
   renderForm() {
@@ -44,8 +44,8 @@ class GrampsjsFormParticipantRef extends GrampsjsObjectForm {
         const profile = obj.object?.profile ?? {}
         const label =
           obj.object_type === 'family'
-            ? familyTitleFromProfile(profile)
-            : personTitleFromProfile(profile)
+            ? familyProfileName(profile)
+            : personProfileName(profile)
         this.data = {
           ...this.data,
           object_type: obj.object_type,

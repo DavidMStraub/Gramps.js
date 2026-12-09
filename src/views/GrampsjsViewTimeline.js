@@ -7,6 +7,7 @@ import {GrampsjsView} from './GrampsjsView.js'
 import {GrampsjsStaleDataMixin} from '../mixins/GrampsjsStaleDataMixin.js'
 import {sdnToJsDate} from '../gcalendar.js'
 import {fireEvent, personAndFamilyEventHandles} from '../util.js'
+import {personProfileName} from '../personName.js'
 import {personEventsUrl} from '../personEventFilters.js'
 import '../components/GrampsjsTimeline.js'
 import '../components/GrampsjsFormSelectObject.js'
@@ -37,13 +38,7 @@ function filterLabel(obj) {
   if (!obj) return ''
   const o = obj.object
   if (obj.object_type === 'person') {
-    return (
-      [o?.profile?.name_given, o?.profile?.name_surname]
-        .filter(Boolean)
-        .join(' ') ||
-      o?.gramps_id ||
-      ''
-    )
+    return personProfileName(o?.profile, {unnamed: ''}) || o?.gramps_id || ''
   }
   return o?.profile?.name || o?.gramps_id || ''
 }

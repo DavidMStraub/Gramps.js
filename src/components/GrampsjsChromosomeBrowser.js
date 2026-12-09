@@ -14,14 +14,13 @@ import {
   matchStroke,
   chromosomeKey,
 } from '../charts/ChromosomeBrowser.js'
-import {clickKeyHandler, fireEvent, personDisplayName} from '../util.js'
+import {clickKeyHandler, fireEvent} from '../util.js'
+import {personName, personProfileName} from '../personName.js'
 
 // The names of the person profiles, skipping profiles without a name
 function profileNames(profiles) {
   return (profiles ?? [])
-    .map(profile =>
-      [profile.name_given, profile.name_surname].filter(Boolean).join(' ')
-    )
+    .map(profile => personProfileName(profile, {unnamed: ''}))
     .filter(Boolean)
 }
 
@@ -320,7 +319,7 @@ export class GrampsjsChromosomeBrowser extends GrampsjsAppStateMixin(
   _getNameFromHandle(handle) {
     const people = this.person?.extended?.people || []
     const person = people.find(p => p.handle === handle)
-    return person ? personDisplayName(person) : ''
+    return person ? personName(person) : ''
   }
 
   _numberFormat(options = {}) {
