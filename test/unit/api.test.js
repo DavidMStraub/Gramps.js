@@ -10,8 +10,10 @@ import {
   apiPutPostDelete,
   Auth,
   createFirstTree,
+  getSettings,
   isTreeMismatch,
   TreeMismatchError,
+  updateSettings,
   updateTaskStatus,
 } from '../../src/api.js'
 
@@ -691,6 +693,24 @@ describe('isTreeMismatch', () => {
   it('is false for an unpinned tab, regardless of the current tree', () => {
     expect(isTreeMismatch(null, 'tree-b')).to.be.false
     expect(isTreeMismatch(undefined, undefined)).to.be.false
+  })
+})
+
+describe('per-tree settings', () => {
+  afterEach(() => {
+    localStorage.removeItem('access_token')
+    localStorage.removeItem('grampsjs_settings_tree')
+  })
+
+  it("keeps other trees' settings when one tree saves a setting", () => {
+    localStorage.setItem('access_token', makeFakeJwt({tree: 'tree-a', exp}))
+    updateSettings({homePerson: 'I0001'}, true)
+    localStorage.setItem('access_token', makeFakeJwt({tree: 'tree-b', exp}))
+    updateSettings({homePerson: 'I0002'}, true)
+
+    expect(getSettings().homePerson).toBe('I0002')
+    localStorage.setItem('access_token', makeFakeJwt({tree: 'tree-a', exp}))
+    expect(getSettings().homePerson).toBe('I0001')
   })
 })
 
