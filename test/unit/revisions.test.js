@@ -2,6 +2,7 @@ import {describe, it, expect} from 'vitest'
 import {
   groupByDay,
   countChanges,
+  endOfDay,
 } from '../../src/views/GrampsjsViewRevisions.js'
 
 const at = (y, m, d, h = 12) => ({
@@ -44,5 +45,21 @@ describe('revisions: change counts', () => {
 
   it('handles missing changes', () => {
     expect(countChanges(undefined)).toEqual({})
+  })
+})
+
+describe('revisions: end of day', () => {
+  it('returns the local midnight after the given day', () => {
+    expect(endOfDay('2026-03-14')).toBe(new Date(2026, 2, 15).getTime() / 1000)
+  })
+
+  it('rolls over month and year ends', () => {
+    expect(endOfDay('2025-12-31')).toBe(new Date(2026, 0, 1).getTime() / 1000)
+  })
+
+  it('returns null for an empty or malformed value', () => {
+    expect(endOfDay('')).toBeNull()
+    expect(endOfDay(undefined)).toBeNull()
+    expect(endOfDay('14.03.2026')).toBeNull()
   })
 })
