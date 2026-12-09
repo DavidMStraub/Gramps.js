@@ -533,10 +533,13 @@ export function cleanOldDrafts() {
   }
 }
 
-export async function apiResetPassword(username) {
+// The e-mail is in the language `locale`, with API 3.27.0 or newer; older
+// versions ignore it.
+export async function apiResetPassword(username, locale = '') {
   try {
+    const query = locale ? `?${new URLSearchParams({locale})}` : ''
     const resp = await fetch(
-      `${__APIHOST__}/api/users/${username}/password/reset/trigger/`,
+      `${__APIHOST__}/api/users/${username}/password/reset/trigger/${query}`,
       {
         method: 'POST',
         headers: {
@@ -675,28 +678,48 @@ export async function apiGetOIDCLogoutUrl(
   }
 }
 
+// The registration endpoint accepts one request per second
+export const REGISTER_RETRY_DELAY_MS = 1100
+
+async function postRegistration(username, payload) {
+  const resp = await fetch(`${__APIHOST__}/api/users/${username}/register/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(payload),
+  })
+  let resJson
+  try {
+    resJson = await resp.json()
+  } catch (error) {
+    resJson = {}
+  }
+  return {resp, resJson}
+}
+
+// The confirmation e-mail is in the language `locale`. API versions before
+// 3.27.0 refuse the field, so the registration is then sent again without it.
 export async function apiRegisterUser(
   username,
   password,
   email,
   fullname,
-  tree
+  tree,
+  locale = ''
 ) {
   try {
     let payload = {password, email, full_name: fullname}
     payload = tree ? {...payload, tree} : payload
-    const resp = await fetch(`${__APIHOST__}/api/users/${username}/register/`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(payload),
-    })
-    let resJson
-    try {
-      resJson = await resp.json()
-    } catch (error) {
-      resJson = {}
+    let {resp, resJson} = await postRegistration(
+      username,
+      locale ? {...payload, locale} : payload
+    )
+    if (resp.status === 422 && resJson?.error?.messages?.json?.locale) {
+      await new Promise(resolve => {
+        setTimeout(resolve, REGISTER_RETRY_DELAY_MS)
+      })
+      ;({resp, resJson} = await postRegistration(username, payload))
     }
     if (resp.status === 409) {
       throw new Error('Username or e-mail already taken.')

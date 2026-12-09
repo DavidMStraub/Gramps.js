@@ -324,7 +324,8 @@ class GrampsjsFormRegister extends GrampsjsAppStateMixin(LitElement) {
       pwField.value,
       emailField.value,
       nameField.value,
-      tree
+      tree,
+      this.appState?.i18n?.lang
     )
     const innerForm = this.shadowRoot.getElementById('inner-form')
     const divSuccess = this.shadowRoot.getElementById('register-success')
