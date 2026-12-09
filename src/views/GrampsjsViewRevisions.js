@@ -31,7 +31,11 @@ import {
   mdiMapMarkerMinus,
   mdiTextBoxMinus,
   mdiTimelineQuestionOutline,
+  mdiClose,
 } from '@mdi/js'
+
+import '@material/web/iconbutton/icon-button.js'
+import '@material/web/textfield/outlined-text-field.js'
 
 import '../components/GrampsjsPagination.js'
 import '../components/GrampsjsIcon.js'
@@ -92,6 +96,17 @@ export function groupByDay(transactions) {
   return groups
 }
 
+// The Unix timestamp of the local midnight that ends the day of a date
+// field value (YYYY-MM-DD), or null for an empty or malformed value
+export function endOfDay(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '')
+  if (!match) {
+    return null
+  }
+  const [year, month, day] = match.slice(1).map(Number)
+  return new Date(year, month - 1, day + 1).getTime() / 1000
+}
+
 // Counts the changes of a transaction per object class and change type,
 // keyed like `changeIcons`
 export function countChanges(changes) {
@@ -124,8 +139,16 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
           margin: 16px 0 4px 0;
         }
 
-        h3.day:first-child {
-          margin-top: 0;
+        .toolbar {
+          margin-bottom: 32px;
+        }
+
+        .toolbar md-outlined-text-field {
+          width: 220px;
+        }
+
+        p.none {
+          color: var(--grampsjs-body-font-color-60);
         }
 
         md-list {
@@ -175,6 +198,7 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
       _page: {type: Number},
       _pages: {type: Number},
       _pageSize: {type: Number},
+      _date: {type: String},
     }
   }
 
@@ -184,10 +208,36 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
     this._page = 1
     this._pages = -1
     this._pageSize = 20
+    this._date = ''
   }
 
   render() {
     return html`
+      <div class="toolbar">
+        <md-outlined-text-field
+          type="date"
+          label="${this._('Until')}"
+          .value="${this._date}"
+          @change="${this._handleDateChange}"
+        >
+          ${this._date
+            ? html`<md-icon-button
+                slot="trailing-icon"
+                aria-label="${this._('Clear')}"
+                @click="${this._handleDateClear}"
+              >
+                <grampsjs-icon
+                  path="${mdiClose}"
+                  color="var(--grampsjs-body-font-color-50)"
+                ></grampsjs-icon>
+              </md-icon-button>`
+            : ''}
+        </md-outlined-text-field>
+      </div>
+
+      ${this._totalCount === 0
+        ? html`<p class="none">${this._('None')}</p>`
+        : ''}
       ${groupByDay(this._data).map(
         group => html`
           <h3 class="day">${this._formatDay(group.date)}</h3>
@@ -282,13 +332,22 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
 
   async _fetchData() {
     this.loading = true
-    const url = `/api/transactions/history/?sort=-id&page=${this._page}&pagesize=${this._pageSize}`
+    const before = endOfDay(this._date)
+    const url = `/api/transactions/history/?sort=-id&page=${
+      this._page
+    }&pagesize=${this._pageSize}${before === null ? '' : `&before=${before}`}`
+    this._url = url
     const data = await this.appState.apiGet(url)
+    // A later page or date change has started a newer request
+    if (url !== this._url) {
+      return
+    }
     this.loading = false
     if ('data' in data) {
       this.error = false
       this._data = data.data
-      this._totalCount = data.total_count
+      // the header's value is a string
+      this._totalCount = Number(data.total_count)
       this._pages = Math.ceil(this._totalCount / this._pageSize)
     } else if ('error' in data) {
       this.error = true
@@ -298,6 +357,26 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
 
   _handlePageChanged(event) {
     this._page = event.detail.page
+  }
+
+  _handleDateChange(event) {
+    this._setDate(event.target.value)
+  }
+
+  _handleDateClear() {
+    this._setDate('')
+  }
+
+  _setDate(value) {
+    if (value === this._date) {
+      return
+    }
+    this._date = value
+    if (this._page === 1) {
+      this._fetchData()
+    } else {
+      this._page = 1
+    }
   }
 
   firstUpdated() {

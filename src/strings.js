@@ -948,6 +948,7 @@ export const grampsStrings = [
   'Unknown ',
   'Unknown',
   'Unmarried',
+  'Until',
   'Update',
   'Updating checksums on media',
   'upright',

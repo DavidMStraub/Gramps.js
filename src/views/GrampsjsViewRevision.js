@@ -22,6 +22,8 @@ import {
   mdiOpenInNew,
   mdiChevronDown,
   mdiChevronUp,
+  mdiChevronLeft,
+  mdiChevronRight,
 } from '@mdi/js'
 import {GrampsjsView} from './GrampsjsView.js'
 
@@ -99,41 +101,80 @@ export class GrampsjsViewRevision extends GrampsjsView {
           }
         }
 
+        .revision-header {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto;
+          grid-template-areas:
+            'title undo'
+            'meta nav';
+          align-items: center;
+          column-gap: 16px;
+          row-gap: 12px;
+          margin-bottom: 8px;
+        }
+
+        .revision-title {
+          grid-area: title;
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
+        .revision-header h2 {
+          margin: 0;
+        }
+
+        .undo-button {
+          grid-area: undo;
+          justify-self: end;
+          --md-filled-button-hover-container-elevation: 0;
+        }
+
         p.user-time {
+          grid-area: meta;
           font-size: 0.95em;
           color: var(--grampsjs-text-secondary-color);
+          margin: 0;
         }
 
         span.user {
           font-weight: 440;
         }
 
-        .revision-header {
+        /* The negative margins line the chevrons up with the content edges */
+        .revision-nav {
+          grid-area: nav;
+          justify-self: end;
           display: flex;
-          align-items: flex-start;
-          justify-content: space-between;
-          flex-wrap: wrap;
-          gap: 0.5em;
+          gap: 4px;
+          margin: 0 -12px;
         }
 
-        .revision-title {
-          display: flex;
-          align-items: flex-start;
-          gap: 16px;
-        }
+        @media (max-width: 768px) {
+          .revision-header {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-areas:
+              'title'
+              'meta'
+              'undo'
+              'nav';
+            row-gap: 0;
+          }
 
-        .revision-header h2 {
-          margin-top: 0;
-        }
+          p.user-time {
+            margin-top: 8px;
+          }
 
-        .revision-title grampsjs-object-actions {
-          margin-top: 2px;
-        }
+          .undo-button {
+            justify-self: start;
+            margin-top: 16px;
+          }
 
-        .undo-button {
-          margin-top: 0.2em;
-          flex-shrink: 0;
-          --md-filled-button-hover-container-elevation: 0;
+          .revision-nav {
+            justify-self: stretch;
+            justify-content: space-between;
+            margin-top: 12px;
+          }
         }
 
         .dialog-warning {
@@ -161,6 +202,8 @@ export class GrampsjsViewRevision extends GrampsjsView {
       _forceRequired: {type: Boolean},
       _undoInProgress: {type: Boolean},
       _undoTaskRunning: {type: Boolean},
+      _olderId: {type: Number},
+      _newerId: {type: Number},
     }
   }
 
@@ -176,6 +219,8 @@ export class GrampsjsViewRevision extends GrampsjsView {
     this._forceRequired = false
     this._undoInProgress = false
     this._undoTaskRunning = false
+    this._olderId = null
+    this._newerId = null
   }
 
   _getDescription() {
@@ -230,6 +275,19 @@ export class GrampsjsViewRevision extends GrampsjsView {
             .appState="${this.appState}"
           ></grampsjs-object-actions>
         </div>
+        <p class="user-time">
+          <span class="user">
+            ${this._data.connection?.user
+              ? this._renderUser(this._data.connection?.user)
+              : this._('Unknown')},
+          </span>
+          <span class="time">
+            <grampsjs-timedelta
+              timestamp="${this._data.timestamp}"
+              locale="${this.appState.i18n.lang}"
+            ></grampsjs-timedelta>
+          </span>
+        </p>
         ${this.appState.permissions.canEdit
           ? html`
               <md-filled-button
@@ -246,21 +304,13 @@ export class GrampsjsViewRevision extends GrampsjsView {
               </md-filled-button>
             `
           : ''}
+        <div class="revision-nav">
+          ${this._renderNavButton(mdiChevronLeft, 'Previous', this._olderId)}
+          ${this._renderNavButton(mdiChevronRight, 'Next', this._newerId, {
+            trailing: true,
+          })}
+        </div>
       </div>
-
-      <p class="user-time">
-        <span class="user">
-          ${this._data.connection?.user
-            ? this._renderUser(this._data.connection?.user)
-            : this._('Unknown')},
-        </span>
-        <span class="time">
-          <grampsjs-timedelta
-            timestamp="${this._data.timestamp}"
-            locale="${this.appState.i18n.lang}"
-          ></grampsjs-timedelta>
-        </span>
-      </p>
 
       ${this._renderUndoDialog()}
 
@@ -283,6 +333,22 @@ export class GrampsjsViewRevision extends GrampsjsView {
       <div id="right">${this._renderDetail()}</div>
       <div id="clear"></div>
     `
+  }
+
+  // Previous is the older revision and Next the newer one
+  _renderNavButton(path, label, transactionId, {trailing = false} = {}) {
+    return html`<md-text-button
+      ?trailing-icon="${trailing}"
+      ?disabled="${transactionId === null}"
+      href="${transactionId === null ? '' : `/revision/${transactionId}`}"
+    >
+      <grampsjs-icon
+        slot="icon"
+        path="${path}"
+        color="currentColor"
+      ></grampsjs-icon>
+      ${this._(label)}
+    </md-text-button>`
   }
 
   _renderDetail() {
@@ -434,10 +500,16 @@ export class GrampsjsViewRevision extends GrampsjsView {
 
   async _handleUndoClick() {
     this._undoInProgress = true
+    const id = this.transactionId
     const result = await this.appState.apiGet(
-      `/api/transactions/history/${this.transactionId}/undo`
+      `/api/transactions/history/${id}/undo`
     )
     this._undoInProgress = false
+    // Previous or Next went to another revision meanwhile, which the
+    // dialog would undo with this one's check
+    if (id !== this.transactionId) {
+      return
+    }
     if ('error' in result) {
       fireEvent(this, 'grampsjs:error', {message: result.error})
       return
@@ -557,9 +629,17 @@ export class GrampsjsViewRevision extends GrampsjsView {
 
   async _fetchData() {
     this.loading = true
+    this._olderId = null
+    this._newerId = null
+    this._fetchNeighbours()
+    const id = this.transactionId
     const data = await this.appState.apiGet(
-      `/api/transactions/history/${this.transactionId}?old=1&new=1`
+      `/api/transactions/history/${id}?old=1&new=1`
     )
+    // Previous and Next can switch revisions before this one has loaded
+    if (id !== this.transactionId) {
+      return
+    }
     this.loading = false
     if ('data' in data) {
       this.error = false
@@ -568,6 +648,23 @@ export class GrampsjsViewRevision extends GrampsjsView {
       this.error = true
       this._errorMessage = data.error
     }
+  }
+
+  // The ids of the revisions right before and after this one in the tree,
+  // or null where there is none
+  async _fetchNeighbours() {
+    const id = this.transactionId
+    const url = '/api/transactions/history/?page=1&pagesize=1'
+    const [older, newer] = await Promise.all([
+      this.appState.apiGet(`${url}&sort=-id&before_id=${id}`),
+      this.appState.apiGet(`${url}&sort=id&after_id=${id}`),
+    ])
+    // The view has moved on to another revision meanwhile
+    if (id !== this.transactionId) {
+      return
+    }
+    this._olderId = older.data?.[0]?.id ?? null
+    this._newerId = newer.data?.[0]?.id ?? null
   }
 
   firstUpdated() {
@@ -591,6 +688,9 @@ export class GrampsjsViewRevision extends GrampsjsView {
       this._data = []
       this._detailId = -1
       this._fetchData()
+    } else if (changed.has('active') && this.active && !this.loading) {
+      // Revisions made while the view was hidden add a newer neighbour
+      this._fetchNeighbours()
     }
   }
 }
