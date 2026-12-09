@@ -554,5 +554,19 @@
     "Cover image": "カバー画像",
     "Merge into…": "統合先…",
     "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "ユーザー「%s」は削除されます。そのユーザーに関連付けられたサインイン方法、アクセストークン、編集履歴は、選択されたユーザーに引き継がれます。なお、選択されたユーザーがすでにカレンダーリンクを持っている場合は、そのリンクはそのまま維持されます。",
-    "Users merged": "ユーザーが統合されました"
+    "Users merged": "ユーザーが統合されました",
+    "Show in menu": "メニューに表示",
+    "Plugins": "プラグイン",
+    "Plugins run with your permissions. Load only plugins you trust.": "プラグインはあなたの権限で実行されます。信頼できるプラグインのみをロードします。",
+    "Remove %s?": "削除しますか %s?",
+    "It is removed for everyone in this tree.": "このツリー内の全員に対して削除されます。",
+    "Conflicts with %s": "%s と競合",
+    "Withdrawn": "撤回",
+    "The information below applies to this child in this family.": "以下の情報は、この家族のこの子供に当てはまります。",
+    "The information below applies to this media object for this person.": "以下の情報は、この人物に関するこのメディアオブジェクトに適用されます。",
+    "The information below applies to this media object for this family.": "以下の情報は、このファミリーにおけるこのメディアオブジェクトに適用されます。",
+    "The information below applies to this media object for this event.": "以下の情報は、本イベントにおけるこのメディアオブジェクトに適用されます。",
+    "The information below applies to this media object for this place.": "以下の情報は、この場所に関するこのメディアオブジェクトに適用されます。",
+    "The information below applies to this media object for this source.": "以下の情報は、このソースにおける当該メディアオブジェクトに適用されます。",
+    "The information below applies to this media object for this citation.": "以下の情報は、この引用における当該メディアオブジェクトに適用されます。"
 }
