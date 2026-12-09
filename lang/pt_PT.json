@@ -562,5 +562,6 @@
     "Plugins run with your permissions. Load only plugins you trust.": "As extensões usam a sua permissão. Use só extensões em que confie.",
     "Remove %s?": "Remover %s?",
     "It is removed for everyone in this tree.": "Foi removida para todos nesta árvore.",
-    "Conflicts with %s": "Conflitos com %s"
+    "Conflicts with %s": "Conflitos com %s",
+    "Withdrawn": "Retirado"
 }
