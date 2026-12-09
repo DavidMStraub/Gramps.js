@@ -117,7 +117,9 @@ export function updateSettings(settings, tree = false) {
   const treeId = getTreeId() || 'unknown'
   const existingSettings = tree ? parsedSettings?.[treeId] : parsedSettings
   const finalSettings = {...existingSettings, ...settings}
-  const data = tree ? {[treeId]: finalSettings} : finalSettings
+  const data = tree
+    ? {...parsedSettings, [treeId]: finalSettings}
+    : finalSettings
   localStorage.setItem(key, JSON.stringify(data))
   fireEvent(window, 'settings:changed')
 }
