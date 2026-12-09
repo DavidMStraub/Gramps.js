@@ -561,5 +561,6 @@
     "Plugins run with your permissions. Load only plugins you trust.": "Insticksmoduler körs med dina behörigheter. Ladda bara insticksprogram som du litar på.",
     "Remove %s?": "Ta bort %s?",
     "It is removed for everyone in this tree.": "Det tas bort för alla i det här trädet.",
-    "Conflicts with %s": "Konflikt med %s"
+    "Conflicts with %s": "Konflikt med %s",
+    "Withdrawn": "Tillbakadragen"
 }
