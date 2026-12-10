@@ -7,7 +7,18 @@
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
-  "postCreateCommand": "npm install",
+  // Claude Code and Codex state (login, settings, sessions, memory) lives in
+  // named volumes so it survives container rebuilds. CLAUDE_CONFIG_DIR also
+  // moves ~/.claude.json into the volume (it would otherwise sit in $HOME).
+  "mounts": [
+    "source=claude-code-config-${devcontainerId},target=/home/node/.claude,type=volume",
+    "source=codex-config-${devcontainerId},target=/home/node/.codex,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/node/.claude",
+    "CODEX_HOME": "/home/node/.codex"
+  },
+  "postCreateCommand": "sudo chown -R node:node /home/node/.claude /home/node/.codex && npm install",
   "postStartCommand": "",
   "forwardPorts": [8001],
   "customizations": {
@@ -16,7 +27,9 @@
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
         "runem.lit-plugin",
-        "github.vscode-pull-request-github"
+        "github.vscode-pull-request-github",
+        "anthropic.claude-code",
+        "openai.chatgpt"
       ],
       "settings": {
         "python.experiments.optOutFrom": ["pythonTestAdapter"],
