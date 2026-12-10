@@ -421,6 +421,8 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
 
   handleUpdateStaleData() {
     this._fetchData()
+    // A change may come from a user who had no changes before
+    this.renderRoot.querySelector('grampsjs-history-user-select')?.refresh()
   }
 
   update(changed) {

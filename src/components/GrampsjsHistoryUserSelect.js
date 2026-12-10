@@ -4,7 +4,7 @@ A select for filtering the change history by the user who made the changes.
 Lists the users with changes in the tree and fires `history-user:changed`
 with the selected user name, or an empty string for all users. It stays
 hidden while fewer than two users have made changes, unless a user is
-selected.
+selected. Call `refresh()` to load the users again after the history changed.
 */
 
 import {html, css, LitElement} from 'lit'
@@ -65,10 +65,12 @@ export class GrampsjsHistoryUserSelect extends GrampsjsAppStateMixin(
     `
   }
 
-  async _fetchUsers() {
+  async refresh() {
     const data = await this.appState.apiGet('/api/transactions/history/users/')
     if ('data' in data) {
       this._users = data.data
+    } else if ('error' in data) {
+      fireEvent(this, 'grampsjs:error', {message: data.error})
     }
   }
 
@@ -78,7 +80,7 @@ export class GrampsjsHistoryUserSelect extends GrampsjsAppStateMixin(
   }
 
   firstUpdated() {
-    this._fetchUsers()
+    this.refresh()
   }
 }
 

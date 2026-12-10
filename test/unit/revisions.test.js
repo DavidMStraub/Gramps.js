@@ -188,6 +188,18 @@ describe('revisions: user filter in the list', () => {
     expect(view._page).toBe(1)
     expect(view._user).toBe('alice')
   })
+
+  it('loads the users again when the history changed', async () => {
+    const view = listView()
+    view.active = true
+    document.body.appendChild(view)
+    await view.updateComplete
+    const select = view.renderRoot.querySelector('grampsjs-history-user-select')
+    const refresh = vi.spyOn(select, 'refresh')
+    view.handleUpdateStaleData()
+    expect(refresh).toHaveBeenCalled()
+    view.remove()
+  })
 })
 
 describe('revisions: user select', () => {
@@ -232,6 +244,31 @@ describe('revisions: user select', () => {
   it('stays visible while a user is selected', async () => {
     const el = await userSelect([alice], 'alice')
     expect(el.shadowRoot.querySelector('md-outlined-select')).not.toBeNull()
+    el.remove()
+  })
+
+  it('shows users who made their first change later', async () => {
+    const el = await userSelect([alice])
+    el.appState.apiGet.mockResolvedValue({data: [alice, bob]})
+    await el.refresh()
+    await el.updateComplete
+    expect(el.shadowRoot.querySelector('md-outlined-select')).not.toBeNull()
+    el.remove()
+  })
+
+  it('reports a failed user list', async () => {
+    const handler = vi.fn()
+    document.addEventListener('grampsjs:error', handler)
+    const el = document.createElement('grampsjs-history-user-select')
+    el.appState = {
+      i18n: {lang: 'en', strings: {}},
+      apiGet: vi.fn().mockResolvedValue({error: 'Network error'}),
+    }
+    document.body.appendChild(el)
+    await el.updateComplete
+    await el.appState.apiGet.mock.results[0].value
+    expect(handler.mock.calls[0][0].detail).toEqual({message: 'Network error'})
+    document.removeEventListener('grampsjs:error', handler)
     el.remove()
   })
 
