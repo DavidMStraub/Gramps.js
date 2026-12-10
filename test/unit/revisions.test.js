@@ -6,6 +6,7 @@ import {
   endOfDay,
 } from '../../src/views/GrampsjsViewRevisions.js'
 import '../../src/views/GrampsjsViewRevision.js'
+import '../../src/components/GrampsjsHistoryUserSelect.js'
 
 const at = (y, m, d, h = 12) => ({
   id: `${y}-${m}-${d}-${h}`,
@@ -119,5 +120,127 @@ describe('revisions: undo', () => {
     await click
     expect(view._undoDialogOpen).toBeFalsy()
     expect(view._undoInProgress).toBe(false)
+  })
+})
+
+const dbInfo = version => ({gramps_webapi: {version}})
+
+function listView(version = '3.27.0') {
+  const view = document.createElement('grampsjs-view-revisions')
+  view.appState = {
+    i18n: {lang: 'en', strings: {}},
+    dbInfo: dbInfo(version),
+    apiGet: vi.fn().mockResolvedValue({data: [], total_count: '0'}),
+  }
+  return view
+}
+
+function renderInto(element, template) {
+  const root = document.createElement('div')
+  render(template, root, {host: element})
+  return root
+}
+
+describe('revisions: user filter in the list', () => {
+  it('offers the filter from API 3.27 on', () => {
+    const view = listView()
+    expect(
+      renderInto(view, view.render()).querySelector(
+        'grampsjs-history-user-select'
+      )
+    ).not.toBeNull()
+    const old = listView('3.26.2')
+    expect(
+      renderInto(old, old.render()).querySelector(
+        'grampsjs-history-user-select'
+      )
+    ).toBeNull()
+  })
+
+  it('asks for the selected user only', async () => {
+    const view = listView()
+    await view._fetchData()
+    expect(view.appState.apiGet).toHaveBeenLastCalledWith(
+      '/api/transactions/history/?sort=-id&page=1&pagesize=20'
+    )
+    view._handleUserChange({detail: {value: 'alice'}})
+    await Promise.resolve()
+    expect(view.appState.apiGet).toHaveBeenLastCalledWith(
+      '/api/transactions/history/?sort=-id&page=1&pagesize=20&user=alice'
+    )
+  })
+
+  it('combines the user with the date', async () => {
+    const view = listView()
+    view._date = '2026-03-14'
+    view._user = 'alice'
+    await view._fetchData()
+    const before = new Date(2026, 2, 15).getTime() / 1000
+    expect(view.appState.apiGet).toHaveBeenLastCalledWith(
+      `/api/transactions/history/?sort=-id&page=1&pagesize=20&before=${before}&user=alice`
+    )
+  })
+
+  it('goes back to the first page', () => {
+    const view = listView()
+    view._page = 3
+    view._handleUserChange({detail: {value: 'alice'}})
+    expect(view._page).toBe(1)
+    expect(view._user).toBe('alice')
+  })
+})
+
+describe('revisions: user select', () => {
+  async function userSelect(users, value = '') {
+    const el = document.createElement('grampsjs-history-user-select')
+    el.appState = {
+      i18n: {lang: 'en', strings: {}},
+      apiGet: vi.fn().mockResolvedValue({data: users}),
+    }
+    el.value = value
+    document.body.appendChild(el)
+    await el.updateComplete
+    await el.appState.apiGet.mock.results[0].value
+    await el.updateComplete
+    return el
+  }
+
+  const alice = {name: 'alice', full_name: 'Alice A.'}
+  const bob = {name: 'bob', full_name: null}
+
+  it('lists the users who made changes', async () => {
+    const el = await userSelect([alice, bob])
+    expect(el.appState.apiGet).toHaveBeenCalledWith(
+      '/api/transactions/history/users/'
+    )
+    const options = [...el.shadowRoot.querySelectorAll('md-select-option')]
+    expect(options.map(option => option.value)).toEqual(['', 'alice', 'bob'])
+    expect(options.map(option => option.textContent.trim())).toEqual([
+      'All users',
+      'Alice A.',
+      'bob',
+    ])
+    el.remove()
+  })
+
+  it('stays hidden with a single user', async () => {
+    const el = await userSelect([alice])
+    expect(el.shadowRoot.querySelector('md-outlined-select')).toBeNull()
+    el.remove()
+  })
+
+  it('stays visible while a user is selected', async () => {
+    const el = await userSelect([alice], 'alice')
+    expect(el.shadowRoot.querySelector('md-outlined-select')).not.toBeNull()
+    el.remove()
+  })
+
+  it('reports the selected user', async () => {
+    const el = await userSelect([alice, bob])
+    const handler = vi.fn()
+    el.addEventListener('history-user:changed', handler)
+    el._handleChange({target: {value: 'bob'}})
+    expect(handler.mock.calls[0][0].detail).toEqual({value: 'bob'})
+    el.remove()
   })
 })
