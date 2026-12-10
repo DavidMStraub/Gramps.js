@@ -537,5 +537,6 @@
   "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.",
   "Users merged": "Users merged",
   "Send welcome e-mail": "Send welcome e-mail",
-  "Welcome e-mail sent": "Welcome e-mail sent"
+  "Welcome e-mail sent": "Welcome e-mail sent",
+  "All users": "All users"
 }

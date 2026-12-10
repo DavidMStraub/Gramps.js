@@ -39,9 +39,11 @@ import '@material/web/textfield/outlined-text-field.js'
 
 import '../components/GrampsjsPagination.js'
 import '../components/GrampsjsIcon.js'
+import '../components/GrampsjsHistoryUserSelect.js'
 
 import {GrampsjsView} from './GrampsjsView.js'
 import {GrampsjsStaleDataMixin} from '../mixins/GrampsjsStaleDataMixin.js'
+import {apiVersionAtLeast} from '../util.js'
 
 const changeIcons = {
   Person_0: mdiAccountPlus,
@@ -140,6 +142,9 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
         }
 
         .toolbar {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 16px;
           margin-bottom: 32px;
         }
 
@@ -199,6 +204,7 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
       _pages: {type: Number},
       _pageSize: {type: Number},
       _date: {type: String},
+      _user: {type: String},
     }
   }
 
@@ -209,6 +215,7 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
     this._pages = -1
     this._pageSize = 20
     this._date = ''
+    this._user = ''
   }
 
   render() {
@@ -233,6 +240,13 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
               </md-icon-button>`
             : ''}
         </md-outlined-text-field>
+        ${apiVersionAtLeast(this.appState?.dbInfo, 3, 27)
+          ? html`<grampsjs-history-user-select
+              .appState="${this.appState}"
+              .value="${this._user}"
+              @history-user:changed="${this._handleUserChange}"
+            ></grampsjs-history-user-select>`
+          : ''}
       </div>
 
       ${this._totalCount === 0
@@ -332,10 +346,19 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
 
   async _fetchData() {
     this.loading = true
+    const params = new URLSearchParams({
+      sort: '-id',
+      page: this._page,
+      pagesize: this._pageSize,
+    })
     const before = endOfDay(this._date)
-    const url = `/api/transactions/history/?sort=-id&page=${
-      this._page
-    }&pagesize=${this._pageSize}${before === null ? '' : `&before=${before}`}`
+    if (before !== null) {
+      params.set('before', before)
+    }
+    if (this._user) {
+      params.set('user', this._user)
+    }
+    const url = `/api/transactions/history/?${params}`
     this._url = url
     const data = await this.appState.apiGet(url)
     // A later page or date change has started a newer request
@@ -367,11 +390,24 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
     this._setDate('')
   }
 
+  _handleUserChange(event) {
+    if (event.detail.value === this._user) {
+      return
+    }
+    this._user = event.detail.value
+    this._reload()
+  }
+
   _setDate(value) {
     if (value === this._date) {
       return
     }
     this._date = value
+    this._reload()
+  }
+
+  // Shows the first page for the current filters
+  _reload() {
     if (this._page === 1) {
       this._fetchData()
     } else {
@@ -385,6 +421,8 @@ export class GrampsjsViewRevisions extends GrampsjsStaleDataMixin(
 
   handleUpdateStaleData() {
     this._fetchData()
+    // A change may come from a user who had no changes before
+    this.renderRoot.querySelector('grampsjs-history-user-select')?.refresh()
   }
 
   update(changed) {
