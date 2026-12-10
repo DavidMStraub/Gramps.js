@@ -562,5 +562,14 @@
     "Remove %s?": "Ta bort %s?",
     "It is removed for everyone in this tree.": "Det tas bort för alla i det här trädet.",
     "Conflicts with %s": "Konflikt med %s",
-    "Withdrawn": "Tillbakadragen"
+    "Withdrawn": "Tillbakadragen",
+    "The information below applies to this child in this family.": "Informationen nedan gäller detta barn i denna familj.",
+    "The information below applies to this media object for this person.": "Informationen nedan gäller detta medieobjekt för denna person.",
+    "The information below applies to this media object for this family.": "Informationen nedan gäller detta medieobjekt för denna familj.",
+    "The information below applies to this media object for this event.": "Informationen nedan gäller för detta medieobjekt för denna händelse.",
+    "The information below applies to this media object for this place.": "Informationen nedan gäller detta medieobjekt för denna plats.",
+    "The information below applies to this media object for this source.": "Informationen nedan gäller detta medieobjekt för denna källa.",
+    "The information below applies to this media object for this citation.": "Informationen nedan gäller detta medieobjekt för denna citering.",
+    "Send welcome e-mail": "Skicka välkomstmejl",
+    "Welcome e-mail sent": "Välkomstmejl skickat"
 }
