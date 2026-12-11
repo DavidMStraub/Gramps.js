@@ -67,12 +67,7 @@ export class GrampsjsFilterYears extends GrampsjsAppStateMixin(LitElement) {
     if (!yearFrom && !yearUntil) {
       fireEvent(this, 'filter-section:change', {rules: []})
     } else if (yearFrom && yearUntil && Number(yearUntil) >= Number(yearFrom)) {
-      const rule = yearsRule(
-        this.section,
-        yearFrom,
-        yearUntil,
-        this.appState.settings.serverLang
-      )
+      const rule = yearsRule(this.section, yearFrom, yearUntil)
       fireEvent(this, 'filter-section:change', {rules: [rule]})
     }
   }

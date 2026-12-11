@@ -82,7 +82,6 @@ export const GrampsjsNewNoteMixin = superClass =>
           ?loadingTypes="${this.loadingTypes}"
           typeName="note_types"
           .types="${this.types}"
-          .typesLocale="${this.typesLocale}"
           defaultValue="${this._noteDefaultType}"
           .allowedTypes="${this._noteAllowedTypes}"
         >

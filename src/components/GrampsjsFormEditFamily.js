@@ -20,7 +20,6 @@ class GrampsjsFormEditFamily extends GrampsjsObjectForm {
         typeName="family_relation_types"
         defaultValue="Unknown"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
         value=${this.data?.type?.string || this.data?.type || ''}
       >
       </grampsjs-form-select-type>

@@ -35,7 +35,6 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
       typeName: {type: String},
       typeNameCustom: {type: String},
       types: {type: Object},
-      typesLocale: {type: Object},
       value: {type: String},
       _hasCustomType: {type: Boolean},
       _touched: {type: Boolean},
@@ -56,7 +55,6 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
     this.typeName = ''
     this.typeNameCustom = ''
     this.types = {}
-    this.typesLocale = {}
     this.value = ''
     this._hasCustomType = false
     this._touched = false
@@ -172,8 +170,8 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
     `
   }
 
-  getTypes(nonLocal = true) {
-    const types = nonLocal ? this.types : this.typesLocale
+  getTypes() {
+    const {types} = this
     const defaultTypesAll = types?.default || {}
     const customTypesAll = types?.custom || {}
     const defaultTypes =

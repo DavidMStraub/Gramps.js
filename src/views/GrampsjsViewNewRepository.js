@@ -41,7 +41,6 @@ export class GrampsjsViewNewRepository extends GrampsjsViewNewObject {
         ?loadingTypes="${this.loadingTypes}"
         typeName="repository_types"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       >
       </grampsjs-form-select-type>
 

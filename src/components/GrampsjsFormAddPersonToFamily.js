@@ -49,7 +49,6 @@ class GrampsjsFormAddPersonToFamily extends GrampsjsObjectForm {
         typeName="child_reference_types"
         defaultValue="Birth"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       ></grampsjs-form-select-type>
       <grampsjs-form-select-type
         required
@@ -60,7 +59,6 @@ class GrampsjsFormAddPersonToFamily extends GrampsjsObjectForm {
         typeName="child_reference_types"
         defaultValue="Birth"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       ></grampsjs-form-select-type>
     `
   }

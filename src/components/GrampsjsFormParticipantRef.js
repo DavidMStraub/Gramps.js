@@ -29,7 +29,6 @@ class GrampsjsFormParticipantRef extends GrampsjsObjectForm {
           typeName="event_role_types"
           ?loadingTypes="${this.loadingTypes}"
           .types="${this.types}"
-          .typesLocale="${this.typesLocale}"
         ></grampsjs-form-select-type>`
       )}
     `

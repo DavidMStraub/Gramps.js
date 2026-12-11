@@ -25,7 +25,6 @@ class GrampsjsFormEditRepositoryType extends GrampsjsObjectForm {
           typeName="repository_types"
           value=${this.data.type}
           .types="${this.types}"
-          .typesLocale="${this.typesLocale}"
         >
         </grampsjs-form-select-type>
       </div>

@@ -185,8 +185,8 @@ export const GrampsjsNewPersonMixin = superClass =>
       const handlePerson = makeHandle()
       const handleBirth = makeHandle()
       const handleDeath = makeHandle()
-      const birthString = this.translateTypeName(false, 'event_types', 'Birth')
-      const deathString = this.translateTypeName(false, 'event_types', 'Death')
+      const birthString = 'Birth'
+      const deathString = 'Death'
       // type is the family relation type set by GrampsjsFormNewSpouse; strip it
       // so it doesn't leak into the Person payload (_type silences unused-var lint)
       const {

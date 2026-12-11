@@ -59,7 +59,6 @@ export class GrampsjsFormNewEvent extends GrampsjsNewObjectTagsMixin(
         typeName="event_role_types"
         ?loadingTypes=${this.loadingTypes}
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       >
       </grampsjs-form-select-type>
     `

@@ -21,7 +21,6 @@ export const GrampsjsNewEventMixin = superClass =>
           ?loadingTypes="${this.loadingTypes}"
           typeName="event_types"
           .types="${this.types}"
-          .typesLocale="${this.typesLocale}"
           value="${typeString(this.data?.type)}"
         >
         </grampsjs-form-select-type>

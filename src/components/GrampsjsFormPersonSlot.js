@@ -66,7 +66,6 @@ export class GrampsjsFormPersonSlot extends GrampsjsNewPersonMixin(
     return {
       showRelTypes: {type: Boolean},
       types: {type: Object},
-      typesLocale: {type: Object},
       loadingTypes: {type: Boolean},
       _mode: {type: String, state: true},
       _selectedHandles: {type: Array, state: true},
@@ -79,7 +78,6 @@ export class GrampsjsFormPersonSlot extends GrampsjsNewPersonMixin(
     super()
     this.showRelTypes = false
     this.types = {}
-    this.typesLocale = {}
     this.loadingTypes = false
     this._mode = 'select'
     this._selectedHandles = []
@@ -149,7 +147,6 @@ export class GrampsjsFormPersonSlot extends GrampsjsNewPersonMixin(
           typeName="child_reference_types"
           defaultValue="Birth"
           .types="${this.types}"
-          .typesLocale="${this.typesLocale}"
         ></grampsjs-form-select-type>
         <grampsjs-form-select-type
           required
@@ -160,22 +157,9 @@ export class GrampsjsFormPersonSlot extends GrampsjsNewPersonMixin(
           typeName="child_reference_types"
           defaultValue="Birth"
           .types="${this.types}"
-          .typesLocale="${this.typesLocale}"
         ></grampsjs-form-select-type>
       </div>
     `
-  }
-
-  translateTypeName(isCustom, typeKey, string) {
-    const types =
-      (this.types[isCustom ? 'custom' : 'default'] || {})[typeKey] || []
-    const ind = types.indexOf(string)
-    if (ind < 0) return string
-    try {
-      return this.typesLocale[isCustom ? 'custom' : 'default'][typeKey][ind]
-    } catch {
-      return string
-    }
   }
 
   _setMode(mode) {
