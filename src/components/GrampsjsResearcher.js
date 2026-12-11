@@ -5,6 +5,7 @@ import '@material/web/button/outlined-button'
 import '@material/web/textfield/filled-text-field'
 
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
+import {sharedStyles} from '../SharedStyles.js'
 import {fireEvent} from '../util.js'
 
 const FIELDS = [
@@ -37,42 +38,49 @@ export class GrampsjsResearcher extends GrampsjsAppStateMixin(LitElement) {
   }
 
   static get styles() {
-    return css`
-      th,
-      td {
-        font-size: 1em;
-        font-weight: var(--grampsjs-font-weight-body);
-        padding: 6px 24px 6px 0;
-        text-align: left;
-        vertical-align: top;
-      }
+    return [
+      sharedStyles,
+      css`
+        th,
+        td {
+          font-size: 1em;
+          font-weight: var(--grampsjs-font-weight-body);
+          padding: 6px 24px 6px 0;
+          text-align: left;
+          vertical-align: top;
+        }
 
-      th {
-        font-weight: 500;
-        color: var(--md-sys-color-on-surface-variant, inherit);
-        white-space: nowrap;
-      }
+        th {
+          font-weight: 500;
+          color: var(--md-sys-color-on-surface-variant, inherit);
+          white-space: nowrap;
+        }
 
-      .form-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: 16px 24px;
-        margin-top: 1em;
-      }
+        .form-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+          gap: 16px 24px;
+          margin-top: 1em;
+        }
 
-      .form-actions {
-        margin-top: 1.2em;
-        display: flex;
-        gap: 0.75em;
-      }
-    `
+        .form-actions {
+          margin-top: 1.2em;
+          display: flex;
+          gap: 0.75em;
+        }
+      `,
+    ]
   }
 
   render() {
-    if (!this.readonly && this._editing) {
+    if (this._canEdit() && this._editing) {
       return this._renderEditForm()
     }
     return this._renderReadOnly()
+  }
+
+  _canEdit() {
+    return !this.readonly && !!this.appState.permissions?.canEditTree
   }
 
   _renderReadOnly() {
@@ -109,7 +117,7 @@ export class GrampsjsResearcher extends GrampsjsAppStateMixin(LitElement) {
             </tr>`
           : ''}
       </table>
-      ${!this.readonly
+      ${this._canEdit()
         ? html`<p>
             <md-outlined-button @click="${() => (this._editing = true)}">
               ${this._('Edit')}
