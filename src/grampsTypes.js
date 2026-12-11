@@ -6,19 +6,30 @@ custom type, so it marks them stale, and the next caller loads them again.
 */
 
 let cache = null
-let stale = false
+// counts the changes to the data
+let generation = 0
 
 window.addEventListener('db:changed', () => {
-  stale = true
+  generation += 1
 })
+
+function treeOf(appState) {
+  return appState?.auth?.tabTreeId ?? null
+}
+
+// Changes when the types may have changed, i.e. after a change to the data or
+// for another tree. A caller holding types loaded under another key should
+// load them again.
+export function grampsTypesKey(appState) {
+  return `${generation}:${treeOf(appState)}`
+}
 
 // Resolves to the API response, {data} or {error}
 export function getGrampsTypes(appState) {
-  const tree = appState?.auth?.tabTreeId ?? null
-  if (cache && !stale && cache.tree === tree) {
+  const key = grampsTypesKey(appState)
+  if (cache?.key === key) {
     return cache.promise
   }
-  stale = false
   const promise = appState.apiGet('/api/types/').then(res => {
     // a failed request is tried again by the next caller
     if (!('data' in res) && cache?.promise === promise) {
@@ -26,12 +37,11 @@ export function getGrampsTypes(appState) {
     }
     return res
   })
-  cache = {tree, promise}
+  cache = {key, promise}
   return promise
 }
 
 // For tests
 export function clearGrampsTypes() {
   cache = null
-  stale = false
 }

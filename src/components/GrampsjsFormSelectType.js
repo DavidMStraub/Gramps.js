@@ -8,7 +8,7 @@ import '@material/web/select/select-option.js'
 import '@material/web/textfield/filled-text-field.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
-import {getGrampsTypes} from '../grampsTypes.js'
+import {getGrampsTypes, grampsTypesKey} from '../grampsTypes.js'
 import {fireEvent} from '../util.js'
 
 class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
@@ -61,28 +61,36 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
     this._types = null
   }
 
-  #typesRequested = false
+  // the key the types were requested under, see grampsTypesKey
+  #typesKey = null
 
-  connectedCallback() {
-    super.connectedCallback()
-    // load again when shown again, in case the data has changed
-    this.#typesRequested = false
-    this.requestUpdate()
-  }
+  #typesFailed = false
 
+  // Views that are not shown don't update, so this runs when the select is
+  // shown again: it loads the types again if the data changed meanwhile, or
+  // if the last attempt failed.
   willUpdate(changed) {
     super.willUpdate(changed)
-    if (!this.#typesRequested && this.appState) {
-      this.#typesRequested = true
-      this.#loadTypes()
+    if (!this.appState) return
+    const key = grampsTypesKey(this.appState)
+    if (
+      key !== this.#typesKey ||
+      (this.#typesFailed && changed.has('appState'))
+    ) {
+      this.#loadTypes(key)
     }
   }
 
-  async #loadTypes() {
+  async #loadTypes(key) {
+    this.#typesKey = key
+    this.#typesFailed = false
     const res = await getGrampsTypes(this.appState)
+    // a later request has taken over
+    if (key !== this.#typesKey) return
     if ('data' in res) {
       this._types = res.data || {}
     } else {
+      this.#typesFailed = true
       this._types = this._types ?? {}
       fireEvent(this, 'grampsjs:error', {message: res.error})
     }

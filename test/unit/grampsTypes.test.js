@@ -1,6 +1,11 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
-import {clearGrampsTypes, getGrampsTypes} from '../../src/grampsTypes.js'
+import {
+  clearGrampsTypes,
+  getGrampsTypes,
+  grampsTypesKey,
+} from '../../src/grampsTypes.js'
+import '../../src/components/GrampsjsFormSelectType.js'
 
 const TYPES = {default: {event_types: ['Birth']}, custom: {}}
 
@@ -52,5 +57,73 @@ describe('getGrampsTypes', () => {
     expect(res.error).toBe('Network error')
     await getGrampsTypes(appState)
     expect(appState.apiGet).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('grampsTypesKey', () => {
+  it('changes after the data changed and for another tree', () => {
+    const appState = makeAppState()
+    const key = grampsTypesKey(appState)
+    expect(grampsTypesKey(appState)).toBe(key)
+    window.dispatchEvent(new CustomEvent('db:changed'))
+    const changed = grampsTypesKey(appState)
+    expect(changed).not.toBe(key)
+    appState.auth.tabTreeId = 'tree-b'
+    expect(grampsTypesKey(appState)).not.toBe(changed)
+  })
+})
+
+describe('grampsjs-form-select-type', () => {
+  afterEach(() => {
+    clearGrampsTypes()
+  })
+
+  const flush = () => new Promise(resolve => setTimeout(resolve, 0))
+
+  // An update as when the view that holds the select is shown
+  async function show(select, appState) {
+    // eslint-disable-next-line no-param-reassign
+    select.appState = appState
+    select.willUpdate(new Map([['appState', undefined]]))
+    await flush()
+  }
+
+  function makeSelect() {
+    const select = document.createElement('grampsjs-form-select-type')
+    select.typeName = 'event_types'
+    return select
+  }
+
+  it('loads the types again when shown after the data changed', async () => {
+    const appState = makeAppState()
+    const select = makeSelect()
+    await show(select, appState)
+    expect(select.getTypes()).toEqual(['Birth'])
+
+    await show(select, {...appState})
+    expect(appState.apiGet).toHaveBeenCalledTimes(1)
+
+    const custom = {...TYPES, custom: {event_types: ['Graduation party']}}
+    appState.apiGet.mockResolvedValue({data: custom})
+    window.dispatchEvent(new CustomEvent('db:changed'))
+    await show(select, {...appState})
+    expect(appState.apiGet).toHaveBeenCalledTimes(2)
+    expect(select.getTypes()).toEqual(['Birth', 'Graduation party'])
+  })
+
+  it('tries again when shown after an error, not on its own update', async () => {
+    const appState = makeAppState({error: 'Network error'})
+    const select = makeSelect()
+    await show(select, appState)
+    expect(select._types).toEqual({})
+
+    select.willUpdate(new Map([['_types', null]]))
+    await flush()
+    expect(appState.apiGet).toHaveBeenCalledTimes(1)
+
+    appState.apiGet.mockResolvedValue({data: TYPES})
+    await show(select, {...appState})
+    expect(appState.apiGet).toHaveBeenCalledTimes(2)
+    expect(select.getTypes()).toEqual(['Birth'])
   })
 })
