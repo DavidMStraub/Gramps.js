@@ -374,7 +374,12 @@ class GrampsjsImg extends LitElement {
     return this._renderImageFull()
   }
 
+  // Only images that failed or have not loaded yet (e.g. lazy, off-screen)
+  // need the new token; re-creating loaded ones would make them flicker.
   _handleTokenRefreshed() {
+    const img = this.renderRoot?.querySelector('img')
+    const loaded = img?.complete && img.naturalWidth > 0
+    if (!this._error && loaded) return
     this._error = false
     this._imgGeneration++
   }
