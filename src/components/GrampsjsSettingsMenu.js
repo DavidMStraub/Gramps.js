@@ -73,13 +73,19 @@ class GrampsjsSettingsMenu extends GrampsjsAppStateMixin(LitElement) {
         }
         /* the picture of the person the user is linked to; a full-bleed
            photo looks larger than the add button of the same height, so it
-           stays a little smaller */
+           stays a little smaller. In the compact app bar it sits among
+           24px icons and is smaller still. */
         img.avatar {
           display: block;
           width: 36px;
           height: 36px;
           border-radius: 50%;
           object-fit: cover;
+        }
+
+        img.avatar.compact {
+          width: 28px;
+          height: 28px;
         }
 
         md-menu-item.red {
@@ -136,7 +142,7 @@ class GrampsjsSettingsMenu extends GrampsjsAppStateMixin(LitElement) {
     const url = person ? getImageUrl(person, 100) : ''
     if (url && url !== this._failedImageUrl) {
       return html`<img
-        class="avatar"
+        class="avatar ${this.appState.screenSize === 'small' ? 'compact' : ''}"
         src="${url}"
         alt=""
         decoding="async"
