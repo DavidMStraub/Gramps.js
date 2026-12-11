@@ -104,6 +104,9 @@ export class GrampsjsBlogPostForm extends GrampsjsNewObjectTagsMixin(
     this.source = null
     this.defaultAuthor = ''
     this.data = initialData(null)
+    // the text as saved, the editor's initialData; data.text is the text
+    // being edited
+    this._savedText = this.data.text
     this._media = {}
     // changes when the form starts afresh, so the fields are created anew
     this._formKey = 0
@@ -174,7 +177,7 @@ export class GrampsjsBlogPostForm extends GrampsjsNewObjectTagsMixin(
           id="blog-post-content-editor"
           allowImages
           savedByForm
-          .initialData="${this.data.text}"
+          .initialData="${this._savedText}"
           .appState="${this.appState}"
         ></grampsjs-editor>
       </p>
@@ -232,6 +235,7 @@ export class GrampsjsBlogPostForm extends GrampsjsNewObjectTagsMixin(
   // Starts afresh with the values of the source
   _start() {
     this.data = initialData(this.source, this.defaultAuthor)
+    this._savedText = this.data.text
     this._media = Object.fromEntries(
       (this.source?.extended?.media ?? [])
         .filter(Boolean)

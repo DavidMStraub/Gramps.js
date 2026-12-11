@@ -398,6 +398,39 @@ describe('blog post form: rendering', () => {
       form.remove()
     }
   })
+
+  // a draft records initialData as its base and is dropped when the base
+  // differs from the saved text, so the edited text must not become it
+  it('keeps the saved text as the initial data of the editor', async () => {
+    const form = document.createElement('grampsjs-blog-post-form')
+    form.appState = {
+      path: {page: 'blog', pageId: 'S1'},
+      i18n: {lang: 'en', strings: {}},
+      permissions: {canEdit: true},
+      apiGet: vi.fn().mockResolvedValue({data: []}),
+    }
+    form.source = source()
+    document.body.appendChild(form)
+    try {
+      await form.updateComplete
+      form._handleEditor({detail: {data: text('Edited')}, stopPropagation() {}})
+      await form.updateComplete
+      const editor = form.shadowRoot.querySelector('grampsjs-editor')
+      expect(form.data.text).toEqual(text('Edited'))
+      expect(editor.initialData).toEqual(text('Hello'))
+      form.source = source({
+        extended: {
+          ...source().extended,
+          notes: [{handle: 'note-handle', text: text('Edited')}],
+        },
+      })
+      await form.updateComplete
+      const newEditor = form.shadowRoot.querySelector('grampsjs-editor')
+      expect(newEditor.initialData).toEqual(text('Edited'))
+    } finally {
+      form.remove()
+    }
+  })
 })
 
 describe('blog post form: source link', () => {
