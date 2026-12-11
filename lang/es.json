@@ -548,5 +548,7 @@
     "Unknown rule": "Regla desconocida",
     "Merge into…": "Fusionar a…",
     "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "El usuario «%s» será eliminado. Sus métodos de inicio de sesión enlazados, vales de acceso y edición de historial trasladados al usuario seleccionado, el quien mantenga su propio enlace de calendario si tiene uno.",
-    "Users merged": "Usuarios fusionados"
+    "Users merged": "Usuarios fusionados",
+    "Show in menu": "Mostrar en el menú",
+    "Plugins": "Complementos"
 }
