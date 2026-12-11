@@ -24,6 +24,7 @@ import {sharedStyles, appBarIconButtonStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import './GrampsjsIcon.js'
 import {clickKeyHandler} from '../util.js'
+import {getImageUrl} from '../charts/util.js'
 
 const menuItems = [
   ['User settings', '/settings/user', mdiAccountCogOutline, false],
@@ -34,6 +35,17 @@ const menuItems = [
 ]
 
 class GrampsjsSettingsMenu extends GrampsjsAppStateMixin(LitElement) {
+  static get properties() {
+    return {
+      _failedImageUrl: {type: String, state: true},
+    }
+  }
+
+  constructor() {
+    super()
+    this._failedImageUrl = ''
+  }
+
   static get styles() {
     return [
       sharedStyles,
@@ -59,6 +71,17 @@ class GrampsjsSettingsMenu extends GrampsjsAppStateMixin(LitElement) {
             transparent
           );
         }
+        /* the picture of the person the user is linked to; a full-bleed
+           photo looks larger than the add button of the same height, so it
+           stays a little smaller */
+        img.avatar {
+          display: block;
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          object-fit: cover;
+        }
+
         md-menu-item.red {
           --md-menu-item-label-text-color: var(--grampsjs-logout-font-color);
           --icon-color: var(--grampsjs-logout-font-color);
@@ -75,10 +98,7 @@ class GrampsjsSettingsMenu extends GrampsjsAppStateMixin(LitElement) {
           @click="${this._handleClickSettings}"
           id="button_settings"
         >
-          <grampsjs-icon
-            path="${mdiAccountCircleOutline}"
-            color="currentColor"
-          ></grampsjs-icon>
+          ${this._renderButtonIcon()}
         </md-icon-button>
 
         <md-menu
@@ -107,6 +127,28 @@ class GrampsjsSettingsMenu extends GrampsjsAppStateMixin(LitElement) {
         </md-menu>
       </div>
     `
+  }
+
+  // The picture of the person the user is linked to, in the size of the tree
+  // charts so that it shares their cached thumbnail, or the account icon
+  _renderButtonIcon() {
+    const person = this.appState?.linkedPerson
+    const url = person ? getImageUrl(person, 100) : ''
+    if (url && url !== this._failedImageUrl) {
+      return html`<img
+        class="avatar"
+        src="${url}"
+        alt=""
+        decoding="async"
+        @error="${() => {
+          this._failedImageUrl = url
+        }}"
+      />`
+    }
+    return html`<grampsjs-icon
+      path="${mdiAccountCircleOutline}"
+      color="currentColor"
+    ></grampsjs-icon>`
   }
 
   // Link to the page where the provider hosting this instance lets owners manage

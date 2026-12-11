@@ -14,12 +14,15 @@ export function canLinkInTree(user, ownTree, isMulti) {
 
 // Returns the people with these handles, keyed by handle. People who don't
 // exist or are hidden are left out.
-export async function fetchLinkedPeople(appState, handles) {
+export async function fetchLinkedPeople(
+  appState,
+  handles,
+  keys = 'handle,gramps_id,primary_name'
+) {
   const unique = [...new Set(handles.filter(Boolean))]
   if (unique.length === 0) {
     return {}
   }
-  const keys = 'handle,gramps_id,primary_name'
   const res = await appState.apiGet(
     `/api/people/?handles=${unique.join(',')}&keys=${keys}`,
     {background: true}
@@ -38,13 +41,17 @@ export function personHandleChange(before, after) {
   return old === value ? undefined : value
 }
 
-// The Gramps ID of the person the signed-in user is linked to, or ''.
-export async function linkedPersonGrampsId(appState) {
+// The keys of the linked person of the signed-in user: the media list holds
+// their picture.
+export const LINKED_PERSON_KEYS = 'handle,gramps_id,media_list'
+
+// The person the signed-in user is linked to, or null.
+export async function fetchLinkedPerson(appState) {
   const res = await appState.apiGet('/api/users/-/', {background: true})
   const handle = res?.data?.person_handle
   if (!handle) {
-    return ''
+    return null
   }
-  const people = await fetchLinkedPeople(appState, [handle])
-  return people[handle]?.gramps_id ?? ''
+  const people = await fetchLinkedPeople(appState, [handle], LINKED_PERSON_KEYS)
+  return people[handle] ?? null
 }

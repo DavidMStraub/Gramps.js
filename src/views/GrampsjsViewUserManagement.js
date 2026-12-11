@@ -328,6 +328,10 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
       } else {
         this.error = false
         this._fetchUserData()
+        // the account button shows the picture of the own linked person
+        if (username === this._ownName && 'person_handle' in payload) {
+          fireEvent(window, 'linkedperson:changed')
+        }
       }
     })
   }

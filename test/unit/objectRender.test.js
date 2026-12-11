@@ -11,7 +11,7 @@ describe('renderIcon checksum', () => {
     expect(renderIcon(obj).values).to.include('abc123')
   })
 
-  it('resolves checksum from extended.media for non-media objects', () => {
+  it('leaves out the checksum for the picture of a non-media object', () => {
     const obj = {
       object_type: 'person',
       object: {
@@ -22,7 +22,7 @@ describe('renderIcon checksum', () => {
         },
       },
     }
-    expect(renderIcon(obj).values).to.include('def456')
+    expect(renderIcon(obj).values).not.to.include('def456')
   })
 })
 

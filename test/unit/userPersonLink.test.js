@@ -3,7 +3,8 @@ import {describe, expect, it, vi} from 'vitest'
 import {
   canLinkInTree,
   fetchLinkedPeople,
-  linkedPersonGrampsId,
+  fetchLinkedPerson,
+  LINKED_PERSON_KEYS,
   personHandleChange,
   supportsPersonLink,
 } from '../../src/userPersonLink.js'
@@ -89,7 +90,7 @@ describe('fetchLinkedPeople', () => {
   })
 })
 
-describe('linkedPersonGrampsId', () => {
+describe('fetchLinkedPerson', () => {
   const appState = responses => ({
     apiGet: vi.fn(url =>
       Promise.resolve(
@@ -98,35 +99,40 @@ describe('linkedPersonGrampsId', () => {
     ),
   })
 
-  it('returns the Gramps ID of the linked person', async () => {
+  it('returns the linked person with their media list', async () => {
+    const person = {handle: 'H1', gramps_id: 'I0044', media_list: []}
     const state = appState({
       user: {data: {name: 'a', person_handle: 'H1'}},
-      people: {data: [{handle: 'H1', gramps_id: 'I0044'}]},
+      people: {data: [person]},
     })
-    expect(await linkedPersonGrampsId(state)).toBe('I0044')
+    expect(await fetchLinkedPerson(state)).toEqual(person)
+    expect(state.apiGet.mock.calls[1][0]).toContain(
+      `keys=${LINKED_PERSON_KEYS}`
+    )
+    expect(LINKED_PERSON_KEYS).toContain('media_list')
   })
 
-  it('returns an empty string without a link', async () => {
+  it('returns null without a link', async () => {
     const state = appState({user: {data: {name: 'a', person_handle: null}}})
-    expect(await linkedPersonGrampsId(state)).toBe('')
+    expect(await fetchLinkedPerson(state)).toBeNull()
     expect(state.apiGet).toHaveBeenCalledTimes(1)
   })
 
-  it('returns an empty string for an API without links', async () => {
+  it('returns null for an API without links', async () => {
     const state = appState({user: {data: {name: 'a'}}})
-    expect(await linkedPersonGrampsId(state)).toBe('')
+    expect(await fetchLinkedPerson(state)).toBeNull()
   })
 
-  it('returns an empty string when the person is not found', async () => {
+  it('returns null when the person is not found', async () => {
     const state = appState({
       user: {data: {name: 'a', person_handle: 'H1'}},
       people: {data: []},
     })
-    expect(await linkedPersonGrampsId(state)).toBe('')
+    expect(await fetchLinkedPerson(state)).toBeNull()
   })
 
-  it('returns an empty string when the user request fails', async () => {
+  it('returns null when the user request fails', async () => {
     const state = appState({user: {error: 'Network error'}})
-    expect(await linkedPersonGrampsId(state)).toBe('')
+    expect(await fetchLinkedPerson(state)).toBeNull()
   })
 })
