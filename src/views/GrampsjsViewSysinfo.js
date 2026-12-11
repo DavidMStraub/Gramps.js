@@ -35,7 +35,6 @@ export class GrampsjsViewSysinfo extends GrampsjsView {
         : html`
             <h3>${this._('Researcher Information')}</h3>
             <grampsjs-researcher
-              readonly
               .appState="${this.appState}"
             ></grampsjs-researcher>
           `}
