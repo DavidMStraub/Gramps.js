@@ -2,7 +2,7 @@
 Component showing the relationship string for two people by handle
 */
 
-import {html} from 'lit'
+import {css, html} from 'lit'
 import {GrampsjsConnectedComponent} from './GrampsjsConnectedComponent.js'
 import {apiVersionAtLeast} from '../util.js'
 
@@ -31,7 +31,56 @@ export function connectionLabel(paths) {
   return ''
 }
 
+// The relationship and number of links of the first chain that goes through
+// a marriage and has a relationship, such as {label: 'father-in-law',
+// links: 2}, or null if no chain does
+export function marriageConnection(paths) {
+  for (const path of paths ?? []) {
+    const steps = path.steps ?? []
+    const label = steps.at(-1)?.relationship_string
+    if (label && steps.some(step => step.link === 'spouse')) {
+      return {label, links: steps.length - 1}
+    }
+  }
+  return null
+}
+
+// The number of parent and child links between two blood relatives, or null
+// if they are not blood relatives
+export function bloodDistance(data) {
+  const origin = data?.distance_common_origin
+  const other = data?.distance_common_other
+  if (!data?.relationship_string || !(origin >= 0) || !(other >= 0)) {
+    return null
+  }
+  return origin + other
+}
+
+// The relationships to show, closest first. A relationship through a
+// marriage comes first only if its chain is shorter than the blood
+// relationship.
+export function orderRelationships(blood, distance, marriage) {
+  if (!marriage || marriage.label === blood) {
+    return [blood]
+  }
+  if (marriage.links < distance) {
+    return [marriage.label, blood]
+  }
+  return [blood, marriage.label]
+}
+
 export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
+  static get styles() {
+    return [
+      super.styles,
+      css`
+        .other {
+          color: var(--grampsjs-body-font-color-60);
+        }
+      `,
+    ]
+  }
+
   static get properties() {
     return {
       person1: {type: String},
@@ -54,15 +103,25 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
   }
 
   // Without a blood relationship, the people may still be related through
-  // a marriage, such as a sister-in-law
+  // a marriage, such as a sister-in-law. A distant blood relative may also
+  // be related more closely through a marriage, such as a father-in-law
+  // who is also a fifteenth cousin: then both are shown, closest first.
   async _updateGetData(url) {
     await super._updateGetData(url)
+    const relation = this._data?.data
     if (
       this.getUrl() !== url ||
       this.person1 === this.person2 ||
-      this._data?.data?.relationship_string !== '' ||
+      relation?.relationship_string === undefined ||
       !supportsRelationPaths(this.appState?.dbInfo)
     ) {
+      return
+    }
+    const blood = relation.relationship_string
+    const distance = bloodDistance(relation)
+    // a chain through a marriage has at least two links, so it cannot be
+    // closer than a parent, sibling or grandparent
+    if (blood !== '' && !(distance > 2)) {
       return
     }
     const data = await this.appState.apiGet(
@@ -70,12 +129,31 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
         this.appState.i18n.lang || 'en'
       }`
     )
-    const label = connectionLabel(data.data)
     // the people may have changed while the chains were loading
-    if (!label || this.getUrl() !== url) {
+    if (this.getUrl() !== url) {
       return
     }
-    this._data = {data: {...this._data.data, relationship_string: label}}
+    if (blood === '') {
+      const label = connectionLabel(data.data)
+      if (label) {
+        this._data = {data: {...relation, relationship_string: label}}
+      }
+      return
+    }
+    const [first, second] = orderRelationships(
+      blood,
+      distance,
+      marriageConnection(data.data)
+    )
+    if (second) {
+      this._data = {
+        data: {
+          ...relation,
+          relationship_string: first,
+          other_relationship_string: second,
+        },
+      }
+    }
   }
 
   // eslint-disable-next-line class-methods-use-this
@@ -93,6 +171,11 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
     }
     if (relation === '') {
       return html`${this._('Not Related')}`
+    }
+    const other = this._data.data.other_relationship_string
+    if (other) {
+      return html`${relation}
+        <div class="other">${other}</div>`
     }
     return html`${relation}`
   }

@@ -1,5 +1,10 @@
 import {describe, it, expect, afterEach, vi} from 'vitest'
-import {connectionLabel} from '../../src/components/GrampsjsPersonRelationship.js'
+import {
+  bloodDistance,
+  connectionLabel,
+  marriageConnection,
+  orderRelationships,
+} from '../../src/components/GrampsjsPersonRelationship.js'
 
 const step = (handle, link, label) => ({
   handle,
@@ -23,6 +28,99 @@ const sisterInLaw = {
     step('C', 'sibling', 'sister-in-law'),
   ],
 }
+
+// A father-in-law: through the wife to her father
+const fatherInLaw = {
+  steps: [
+    step('A', null, ''),
+    step('S', 'spouse', 'wife'),
+    step('C', 'parent', 'father-in-law'),
+  ],
+}
+// The wife's first cousin, five links away
+const cousinInLaw = {
+  steps: [
+    step('A', null, ''),
+    step('S', 'spouse', 'wife'),
+    step('SP', 'parent', 'father-in-law'),
+    step('SG', 'parent', 'grandfather-in-law'),
+    step('SU', 'child', 'uncle-in-law'),
+    step('C', 'child', 'cousin-in-law'),
+  ],
+}
+// A blood relative found as a chain, without a marriage
+const cousin = {
+  steps: [
+    step('A', null, ''),
+    step('P', 'parent', 'father'),
+    step('G', 'parent', 'grandfather'),
+    step('U', 'child', 'uncle'),
+    step('C', 'child', 'first cousin'),
+  ],
+}
+
+describe('marriageConnection', () => {
+  it('returns the first labelled chain through a marriage', () => {
+    expect(marriageConnection([cousin, twoMarriages, fatherInLaw])).toEqual({
+      label: 'father-in-law',
+      links: 2,
+    })
+  })
+
+  it('returns null without a labelled chain through a marriage', () => {
+    expect(marriageConnection([cousin, twoMarriages])).toBe(null)
+    expect(marriageConnection(undefined)).toBe(null)
+  })
+})
+
+describe('bloodDistance', () => {
+  it('adds the generations to the common ancestor', () => {
+    expect(
+      bloodDistance({
+        relationship_string: 'first cousin',
+        distance_common_origin: 2,
+        distance_common_other: 2,
+      })
+    ).toBe(4)
+  })
+
+  it('returns null without a blood relationship', () => {
+    expect(
+      bloodDistance({
+        relationship_string: '',
+        distance_common_origin: -1,
+        distance_common_other: -1,
+      })
+    ).toBe(null)
+    expect(bloodDistance({relationship_string: 'brother'})).toBe(null)
+    expect(bloodDistance(undefined)).toBe(null)
+  })
+})
+
+describe('orderRelationships', () => {
+  const marriage = {label: 'father-in-law', links: 2}
+
+  it('puts a shorter chain through a marriage first', () => {
+    expect(orderRelationships('15th cousin', 31, marriage)).toEqual([
+      'father-in-law',
+      '15th cousin',
+    ])
+  })
+
+  it('keeps the blood relationship first if it is as close', () => {
+    expect(orderRelationships('nephew', 2, marriage)).toEqual([
+      'nephew',
+      'father-in-law',
+    ])
+  })
+
+  it('shows a relationship only once', () => {
+    expect(orderRelationships('father-in-law', 4, marriage)).toEqual([
+      'father-in-law',
+    ])
+    expect(orderRelationships('cousin', 4, null)).toEqual(['cousin'])
+  })
+})
 
 describe('connectionLabel', () => {
   it('returns the label of the first chain that has one', () => {
@@ -53,7 +151,13 @@ function createElement({version = '3.26.0', relations = {}, paths = {}}) {
     if (rest) {
       return paths[key] ?? Promise.resolve({data: []})
     }
-    return Promise.resolve({data: {relationship_string: relations[key] ?? ''}})
+    const relation = relations[key] ?? ''
+    return Promise.resolve({
+      data:
+        typeof relation === 'string'
+          ? {relationship_string: relation}
+          : relation,
+    })
   })
   const el = document.createElement('grampsjs-person-relationship')
   el.appState = {
@@ -65,6 +169,12 @@ function createElement({version = '3.26.0', relations = {}, paths = {}}) {
   el.person2 = 'C'
   return {el, apiGet}
 }
+
+const blood = (label, origin, other) => ({
+  relationship_string: label,
+  distance_common_origin: origin,
+  distance_common_other: other,
+})
 
 const pathCalls = apiGet =>
   apiGet.mock.calls.filter(([url]) => url.includes('/paths'))
@@ -97,12 +207,62 @@ describe('GrampsjsPersonRelationship', () => {
     )
   })
 
-  it('keeps a blood relationship without loading the chains', async () => {
-    const {el, apiGet} = createElement({relations: {'A-C': 'fourth cousin'}})
+  it('keeps a close blood relationship without loading the chains', async () => {
+    const {el, apiGet} = createElement({
+      relations: {'A-C': blood('grandfather', 2, 0)},
+    })
     element = el
     document.body.append(el)
-    expect(await settled(el)).toBe('fourth cousin')
+    expect(await settled(el)).toBe('grandfather')
     expect(pathCalls(apiGet)).toHaveLength(0)
+  })
+
+  it('shows a closer relationship through a marriage first', async () => {
+    const {el} = createElement({
+      relations: {'A-C': blood('fifteenth cousin', 16, 15)},
+      paths: {'A-C': Promise.resolve({data: [fatherInLaw]})},
+    })
+    element = el
+    document.body.append(el)
+    await settled(el)
+    await vi.waitFor(() =>
+      expect(el.shadowRoot.querySelector('.other')).toBeTruthy()
+    )
+    expect(el.shadowRoot.textContent.trim()).toMatch(
+      /^father-in-law\s+fifteenth cousin$/
+    )
+    expect(el.shadowRoot.querySelector('.other').textContent).toBe(
+      'fifteenth cousin'
+    )
+  })
+
+  it('shows a farther relationship through a marriage second', async () => {
+    const {el} = createElement({
+      relations: {'A-C': blood('first cousin', 2, 2)},
+      paths: {'A-C': Promise.resolve({data: [cousin, cousinInLaw]})},
+    })
+    element = el
+    document.body.append(el)
+    await settled(el)
+    await vi.waitFor(() =>
+      expect(el.shadowRoot.querySelector('.other')).toBeTruthy()
+    )
+    expect(el.shadowRoot.querySelector('.other').textContent).toBe(
+      'cousin-in-law'
+    )
+    expect(el.shadowRoot.textContent.trim()).toMatch(/^first cousin\s/)
+  })
+
+  it('shows a distant blood relationship alone without a marriage', async () => {
+    const {el, apiGet} = createElement({
+      relations: {'A-C': blood('first cousin', 2, 2)},
+      paths: {'A-C': Promise.resolve({data: [cousin]})},
+    })
+    element = el
+    document.body.append(el)
+    await vi.waitFor(() => expect(pathCalls(apiGet)).toHaveLength(1))
+    expect(await settled(el)).toBe('first cousin')
+    expect(el.shadowRoot.querySelector('.other')).toBe(null)
   })
 
   it('shows Not Related when no chain has a label', async () => {
