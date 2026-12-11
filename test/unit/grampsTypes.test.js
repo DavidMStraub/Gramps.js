@@ -111,6 +111,20 @@ describe('grampsjs-form-select-type', () => {
     expect(select.getTypes()).toEqual(['Birth', 'Graduation party'])
   })
 
+  it('sets the default on the first load only', async () => {
+    const select = makeSelect()
+    select.defaultValue = 'Birth'
+    await show(select, makeAppState())
+    select.updated(new Map([['_types', null]]))
+    expect(select.value).toBe('Birth')
+
+    // a custom type being entered when the types are loaded again
+    select._hasCustomType = true
+    select.value = 'Interview'
+    select.updated(new Map([['_types', TYPES]]))
+    expect(select.value).toBe('Interview')
+  })
+
   it('tries again when shown after an error, not on its own update', async () => {
     const appState = makeAppState({error: 'Network error'})
     const select = makeSelect()

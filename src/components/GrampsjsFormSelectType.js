@@ -107,7 +107,9 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
   }
 
   updated(changed) {
-    if (changed.has('_types')) {
+    // Set the default once the types are first loaded. Types loaded again
+    // while the form is open must not overwrite the user's input.
+    if (changed.has('_types') && changed.get('_types') === null) {
       const types = this.getTypes()
       if (
         Array.isArray(types) &&
