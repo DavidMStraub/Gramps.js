@@ -66,7 +66,7 @@ class GrampsjsRelogin extends GrampsjsAppStateMixin(LitElement) {
     let accounts = null
     if (config?.enabled) {
       const res = await this.appState.apiGet('/api/users/-/oidc-accounts/')
-      // older API versions can't list them
+      // on an error, fall back to the provider from the token's claim
       accounts = 'error' in res ? null : res.data
     }
     this._providers = reloginProviders(

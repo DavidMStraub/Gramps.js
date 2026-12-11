@@ -142,23 +142,18 @@ export async function handleOIDCComplete(errorCallback, appState) {
       return
     }
 
-    const resp = code
-      ? await fetch(`${__APIHOST__}/api/oidc/tokens/`, {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({code}),
-        })
-      : // Older API versions return the tokens from cookies, which this GET clears.
-        await fetch(`${__APIHOST__}/api/oidc/tokens/`, {
-          method: 'GET',
-          credentials: 'include',
-          headers: {
-            Accept: 'application/json',
-          },
-        })
+    if (!code) {
+      throw new Error('Authorization code missing')
+    }
+
+    const resp = await fetch(`${__APIHOST__}/api/oidc/tokens/`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({code}),
+    })
 
     if (!resp.ok) {
       const errorText = await resp.text()

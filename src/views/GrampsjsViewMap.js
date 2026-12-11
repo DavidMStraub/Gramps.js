@@ -24,7 +24,6 @@ import '../components/GrampsjsPersonBox.js'
 import '../components/GrampsjsMapTileLayer.js'
 import '../components/GrampsjsMapVectorLayer.js'
 import {
-  apiVersionAtLeast,
   fireEvent,
   getGregorianYears,
   personAndFamilyEventHandles,
@@ -1095,21 +1094,14 @@ export class GrampsjsViewMap extends GrampsjsStaleDataMixin(GrampsjsView) {
 
   // Places with the shape {handle, profile: {name, lat, long}}
   async _getPlaces() {
-    if (apiVersionAtLeast(this.appState.dbInfo, 3, 23)) {
-      const data = await this.appState.apiGet('/api/places/coordinates/')
-      if (!('data' in data)) return data
-      return {
-        data: data.data.map(({handle, name, lat, long}) => ({
-          handle,
-          profile: {name, lat, long},
-        })),
-      }
+    const data = await this.appState.apiGet('/api/places/coordinates/')
+    if (!('data' in data)) return data
+    return {
+      data: data.data.map(({handle, name, lat, long}) => ({
+        handle,
+        profile: {name, lat, long},
+      })),
     }
-    return this.appState.apiGet(
-      `/api/places/?locale=${
-        this.appState.i18n.lang || 'en'
-      }&profile=self&place_hierarchy=0&keys=handle,profile`
-    )
   }
 
   async _fetchPlaces() {

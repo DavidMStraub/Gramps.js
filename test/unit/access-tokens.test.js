@@ -81,13 +81,6 @@ describe('access tokens in the user settings view', () => {
     return view
   }
 
-  it('hides access token controls for unsupported API versions', () => {
-    const content = templateMarkup(createView('3.17.0').renderContent())
-
-    expect(content).not.to.contain('<h3>Access tokens</h3>')
-    expect(content).not.to.contain('<grampsjs-access-tokens')
-  })
-
   it('refreshes the token component each time the view is shown', async () => {
     const refresh = vi
       .spyOn(GrampsjsAccessTokens.prototype, 'refresh')
@@ -128,15 +121,6 @@ describe('access tokens in the user settings view', () => {
 describe('single-token scopes', () => {
   afterEach(() => {
     vi.restoreAllMocks()
-  })
-
-  it('does not load tokens for unsupported API versions', () => {
-    const apiGet = vi.fn()
-    const element = createTokens({apiGet, version: '3.17.0'})
-
-    element._loadIfNeeded()
-
-    expect(apiGet).not.toHaveBeenCalled()
   })
 
   it('renders an active token', async () => {
