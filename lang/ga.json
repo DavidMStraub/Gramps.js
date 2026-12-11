@@ -555,5 +555,22 @@
     "Cover image": "Íomhá chlúdaigh",
     "Merge into…": "Cumaisc isteach i…",
     "User \"%s\" will be deleted. Their linked sign-in methods, access tokens and edit history move to the selected user, who keeps their own calendar link if they have one.": "Scriosfar an t-úsáideoir \"%s\". Aistreofar na modhanna logáil isteach atá nasctha leis, na comharthaí rochtana agus an stair eagarthóireachta chuig an úsáideoir roghnaithe; coimeádfaidh an t-úsáideoir sin a nasc féilire féin, má tá ceann aige.",
-    "Users merged": "Úsáideoirí cumaiscthe"
+    "Users merged": "Úsáideoirí cumaiscthe",
+    "Show in menu": "Taispeáin sa roghchlár",
+    "Plugins": "Breiseáin",
+    "Plugins run with your permissions. Load only plugins you trust.": "Ritheann breiseáin le do cheadanna. Ná luchtaigh ach breiseáin a bhfuil muinín agat astu.",
+    "Remove %s?": "Bain %s?",
+    "It is removed for everyone in this tree.": "Baintear é do gach duine sa chrann seo.",
+    "Conflicts with %s": "Coinbhleachtaí le %s",
+    "Withdrawn": "Tarraingthe siar",
+    "The information below applies to this child in this family.": "Baineann an fhaisnéis thíos leis an leanbh seo sa teaghlach seo.",
+    "The information below applies to this media object for this person.": "Baineann an fhaisnéis thíos leis an réad meán seo don duine seo.",
+    "The information below applies to this media object for this family.": "Baineann an fhaisnéis thíos leis an réad meán seo don teaghlach seo.",
+    "The information below applies to this media object for this event.": "Baineann an fhaisnéis thíos leis an réad meán seo don imeacht seo.",
+    "The information below applies to this media object for this place.": "Baineann an fhaisnéis thíos leis an réad meán seo don áit seo.",
+    "The information below applies to this media object for this source.": "Baineann an fhaisnéis thíos leis an réad meán seo don fhoinse seo.",
+    "The information below applies to this media object for this citation.": "Baineann an fhaisnéis thíos leis an réad meán seo don lua seo.",
+    "Send welcome e-mail": "Seol ríomhphost fáilte",
+    "Welcome e-mail sent": "Ríomhphost fáilte seolta",
+    "All users": "Gach úsáideoir"
 }
