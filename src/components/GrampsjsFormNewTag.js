@@ -139,9 +139,7 @@ class GrampsjsFormNewTag extends GrampsjsObjectForm {
   }
 
   firstUpdated() {
-    // md-dialog.open is set asynchronously; re-render after a microtask so
-    // dialogIsOpen is true and renderForm() runs before the fetch completes.
-    Promise.resolve().then(() => this.requestUpdate())
+    super.firstUpdated()
     this._fetchData()
   }
 

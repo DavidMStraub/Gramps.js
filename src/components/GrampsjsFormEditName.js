@@ -35,10 +35,8 @@ class GrampsjsFormEditName extends GrampsjsObjectForm {
         label="${this._('Name type')}"
         .appState="${this.appState}"
         typeName="name_types"
-        ?loadingTypes=${this.loadingTypes}
         defaultValue="Birth Name"
         value=${this.data?.type?.string || this.data?.type || null}
-        .types="${this.types}"
         @formdata:changed="${this._handleFormData}"
       >
       </grampsjs-form-select-type>
@@ -47,10 +45,8 @@ class GrampsjsFormEditName extends GrampsjsObjectForm {
         origintype
         id="name"
         @formdata:changed="${this._handleFormData}"
-        ?loadingTypes=${this.loadingTypes}
         .appState="${this.appState}"
         .data="${this.data}"
-        .types="${this.types}"
       >
       </grampsjs-form-name>
       ${this.renderRefCitationsAndNotes()}

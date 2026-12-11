@@ -65,8 +65,6 @@ export class GrampsjsFormPersonSlot extends GrampsjsNewPersonMixin(
   static get properties() {
     return {
       showRelTypes: {type: Boolean},
-      types: {type: Object},
-      loadingTypes: {type: Boolean},
       _mode: {type: String, state: true},
       _selectedHandles: {type: Array, state: true},
       _frel: {type: Object, state: true},
@@ -77,8 +75,6 @@ export class GrampsjsFormPersonSlot extends GrampsjsNewPersonMixin(
   constructor() {
     super()
     this.showRelTypes = false
-    this.types = {}
-    this.loadingTypes = false
     this._mode = 'select'
     this._selectedHandles = []
     this._frel = null
@@ -143,20 +139,16 @@ export class GrampsjsFormPersonSlot extends GrampsjsNewPersonMixin(
           id="child-frel"
           heading="${this._('Relationship to _Father:').replace(':', '')}"
           .appState="${this.appState}"
-          ?loadingTypes="${this.loadingTypes}"
           typeName="child_reference_types"
           defaultValue="Birth"
-          .types="${this.types}"
         ></grampsjs-form-select-type>
         <grampsjs-form-select-type
           required
           id="child-mrel"
           heading="${this._('Relationship to _Mother:').replace(':', '')}"
           .appState="${this.appState}"
-          ?loadingTypes="${this.loadingTypes}"
           typeName="child_reference_types"
           defaultValue="Birth"
-          .types="${this.types}"
         ></grampsjs-form-select-type>
       </div>
     `

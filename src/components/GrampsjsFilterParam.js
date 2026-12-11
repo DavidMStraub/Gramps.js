@@ -59,8 +59,6 @@ export class GrampsjsFilterParam extends GrampsjsAppStateMixin(LitElement) {
       value: {type: String},
       // parameter type, see filterBuilder.js
       paramType: {type: Object},
-      // data of /api/types/, for parameters of a Gramps type
-      grampsTypes: {type: Object},
       // names of the tags of the tree
       tags: {type: Array},
       required: {type: Boolean},
@@ -76,7 +74,6 @@ export class GrampsjsFilterParam extends GrampsjsAppStateMixin(LitElement) {
     this.label = ''
     this.value = ''
     this.paramType = {type: 'text'}
-    this.grampsTypes = {}
     this.tags = []
     this.required = false
     this._object = null
@@ -180,7 +177,6 @@ export class GrampsjsFilterParam extends GrampsjsAppStateMixin(LitElement) {
         typeName="${this.paramType.default_types}"
         typeNameCustom="${this.paramType.custom_types}"
         .value="${this.value}"
-        .types="${this.grampsTypes}"
         @formdata:changed="${this._handleTypeChange}"
       ></grampsjs-form-select-type>
     `

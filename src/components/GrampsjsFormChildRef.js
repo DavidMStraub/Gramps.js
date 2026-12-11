@@ -71,11 +71,9 @@ class GrampsjsFormChildRef extends GrampsjsObjectForm {
         id="child-frel"
         heading="${this._('Relationship to _Father:').replace(':', '')}"
         .appState="${this.appState}"
-        ?loadingTypes=${this.loadingTypes}
         typeName="child_reference_types"
         defaultValue="Birth"
         .value="${this.data.frel || ''}"
-        .types="${this.types}"
       >
       </grampsjs-form-select-type>
       <grampsjs-form-select-type
@@ -83,11 +81,9 @@ class GrampsjsFormChildRef extends GrampsjsObjectForm {
         id="child-mrel"
         heading="${this._('Relationship to _Mother:').replace(':', '')}"
         .appState="${this.appState}"
-        ?loadingTypes=${this.loadingTypes}
         typeName="child_reference_types"
         defaultValue="Birth"
         .value="${this.data.mrel || ''}"
-        .types="${this.types}"
       >
       </grampsjs-form-select-type>
       ${this.#isExistingRef ? this.renderRefCitationsAndNotes() : ''}

@@ -18,10 +18,8 @@ export class GrampsjsFormNewSpouse extends GrampsjsFormNewPerson {
         id="family-rel-type"
         heading="${this._('Relationship type:').replace(':', '')}"
         .appState="${this.appState}"
-        ?loadingTypes=${this.loadingTypes}
         typeName="family_relation_types"
         defaultValue="Unknown"
-        .types="${this.types}"
       ></grampsjs-form-select-type>
     `
   }

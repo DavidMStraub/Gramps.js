@@ -8,6 +8,8 @@ import '@material/web/select/select-option.js'
 import '@material/web/textfield/filled-text-field.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
+import {getGrampsTypes} from '../grampsTypes.js'
+import {fireEvent} from '../util.js'
 
 class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
@@ -24,40 +26,66 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
   static get properties() {
     return {
       disabled: {type: Boolean},
-      loadingTypes: {type: Boolean},
       nocustom: {type: Boolean},
       noheading: {type: Boolean},
       required: {type: Boolean},
-      allowedTypes: {type: Array},
+      excludedTypes: {type: Array},
       defaultValue: {type: String},
       heading: {type: String},
       label: {type: String},
       typeName: {type: String},
       typeNameCustom: {type: String},
-      types: {type: Object},
       value: {type: String},
       _hasCustomType: {type: Boolean},
       _touched: {type: Boolean},
+      _types: {state: true},
     }
   }
 
   constructor() {
     super()
     this.disabled = false
-    this.loadingTypes = false
     this.nocustom = false
     this.noheading = false
     this.required = false
-    this.allowedTypes = []
+    this.excludedTypes = []
     this.defaultValue = 'General'
     this.heading = ''
     this.label = ''
     this.typeName = ''
     this.typeNameCustom = ''
-    this.types = {}
     this.value = ''
     this._hasCustomType = false
     this._touched = false
+    // null while loading
+    this._types = null
+  }
+
+  #typesRequested = false
+
+  connectedCallback() {
+    super.connectedCallback()
+    // load again when shown again, in case the data has changed
+    this.#typesRequested = false
+    this.requestUpdate()
+  }
+
+  willUpdate(changed) {
+    super.willUpdate(changed)
+    if (!this.#typesRequested && this.appState) {
+      this.#typesRequested = true
+      this.#loadTypes()
+    }
+  }
+
+  async #loadTypes() {
+    const res = await getGrampsTypes(this.appState)
+    if ('data' in res) {
+      this._types = res.data || {}
+    } else {
+      this._types = this._types ?? {}
+      fireEvent(this, 'grampsjs:error', {message: res.error})
+    }
   }
 
   reset() {
@@ -71,7 +99,7 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
   }
 
   updated(changed) {
-    if (changed.has('types')) {
+    if (changed.has('_types')) {
       const types = this.getTypes()
       if (
         Array.isArray(types) &&
@@ -91,7 +119,7 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
     return html`
       ${this.noheading ? '' : this.#renderHeading()}
       <p>
-        ${this.loadingTypes ? this.#renderLoading() : this.#renderInputs()}
+        ${this._types === null ? this.#renderLoading() : this.#renderInputs()}
         ${this.nocustom ? '' : this.#renderCustomSwitch()}
       </p>
     `
@@ -161,7 +189,7 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
         style="margin-top: 4px;"
         id="button-switch-type"
         @click="${this.#toggleCustomType}"
-        ?disabled="${this.disabled || this.loadingTypes}"
+        ?disabled="${this.disabled || this._types === null}"
       >
         ${this._hasCustomType
           ? this._('Switch to default type')
@@ -171,7 +199,7 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
   }
 
   getTypes() {
-    const {types} = this
+    const types = this._types
     const defaultTypesAll = types?.default || {}
     const customTypesAll = types?.custom || {}
     const defaultTypes =
@@ -180,11 +208,9 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
       this.typeNameCustom || this.typeName in customTypesAll
         ? customTypesAll[this.typeNameCustom || this.typeName]
         : []
-    const allTypes = defaultTypes.concat(customTypes)
-    if (this.allowedTypes.length > 0) {
-      return allTypes.filter(t => this.allowedTypes.includes(t))
-    }
-    return allTypes
+    return defaultTypes
+      .concat(customTypes)
+      .filter(t => !this.excludedTypes.includes(t))
   }
 
   #toggleCustomType() {

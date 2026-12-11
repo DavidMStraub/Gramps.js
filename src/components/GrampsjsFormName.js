@@ -59,8 +59,6 @@ class GrampsjsFormName extends GrampsjsAppStateMixin(LitElement) {
     return {
       data: {type: Object},
       showMore: {type: Boolean},
-      loadingTypes: {type: Boolean},
-      types: {type: Object},
       origintype: {type: Boolean},
     }
   }
@@ -69,8 +67,6 @@ class GrampsjsFormName extends GrampsjsAppStateMixin(LitElement) {
     super()
     this.data = {_class: 'Name'}
     this.showMore = false
-    this.types = {}
-    this.loadingTypes = false
     this.origintype = false
   }
 
@@ -178,8 +174,6 @@ class GrampsjsFormName extends GrampsjsAppStateMixin(LitElement) {
             @formdata:changed="${this._handleFormData}"
             .appState="${this.appState}"
             .data="${obj}"
-            .types="${this.types}"
-            ?loadingTypes=${this.loadingTypes}
           >
           </grampsjs-form-surname>
           <hr />

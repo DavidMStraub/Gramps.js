@@ -52,16 +52,10 @@ export const GrampsjsNewNoteMixin = superClass =>
       return NOTE_TYPE_FOR_OBJECT[this.objType] || 'General'
     }
 
-    get _noteAllowedTypes() {
+    get _noteExcludedTypes() {
       const objectNoteType = NOTE_TYPE_FOR_OBJECT[this.objType]
       if (!objectNoteType) return []
-      const allTypes = [
-        ...(this.types?.default?.note_types || []),
-        ...(this.types?.custom?.note_types || []),
-      ]
-      return allTypes.filter(
-        t => !ALL_OBJECT_NOTE_TYPES.has(t) || t === objectNoteType
-      )
+      return [...ALL_OBJECT_NOTE_TYPES].filter(t => t !== objectNoteType)
     }
 
     renderForm() {
@@ -79,11 +73,9 @@ export const GrampsjsNewNoteMixin = superClass =>
         <grampsjs-form-select-type
           id="select-note-type"
           .appState="${this.appState}"
-          ?loadingTypes="${this.loadingTypes}"
           typeName="note_types"
-          .types="${this.types}"
           defaultValue="${this._noteDefaultType}"
-          .allowedTypes="${this._noteAllowedTypes}"
+          .excludedTypes="${this._noteExcludedTypes}"
         >
         </grampsjs-form-select-type>
 

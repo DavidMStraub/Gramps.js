@@ -38,9 +38,7 @@ export class GrampsjsViewNewRepository extends GrampsjsViewNewObject {
         required
         id="select-repository-type"
         .appState="${this.appState}"
-        ?loadingTypes="${this.loadingTypes}"
         typeName="repository_types"
-        .types="${this.types}"
       >
       </grampsjs-form-select-type>
 

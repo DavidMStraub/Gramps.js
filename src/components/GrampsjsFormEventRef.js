@@ -69,8 +69,6 @@ class GrampsjsFormEventRef extends GrampsjsObjectForm {
         heading="${this._('Role')}"
         .appState="${this.appState}"
         typeName="event_role_types"
-        ?loadingTypes=${this.loadingTypes}
-        .types="${this.types}"
         value="${this.data?.role?.string || this.data?.role || ''}"
       >
       </grampsjs-form-select-type>

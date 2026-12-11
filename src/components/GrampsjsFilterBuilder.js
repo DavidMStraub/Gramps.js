@@ -320,7 +320,6 @@ export class GrampsjsFilterBuilder extends GrampsjsAppStateMixin(LitElement) {
       _error: {state: true},
       _pickerPath: {state: true},
       _search: {state: true},
-      _grampsTypes: {state: true},
       _tags: {state: true},
       // '' while editing the tree, 'saved' for the list of saved filters,
       // 'save' for naming the filter to save
@@ -344,7 +343,6 @@ export class GrampsjsFilterBuilder extends GrampsjsAppStateMixin(LitElement) {
     this._error = ''
     this._pickerPath = null
     this._search = ''
-    this._grampsTypes = {}
     this._tags = []
     this._menuPath = []
     this._panel = ''
@@ -638,7 +636,6 @@ export class GrampsjsFilterBuilder extends GrampsjsAppStateMixin(LitElement) {
                         .value="${condition.values[i] ?? ''}"
                         .paramType="${type}"
                         ?required="${isRequiredParam(type)}"
-                        .grampsTypes="${this._grampsTypes}"
                         .tags="${this._tags}"
                         @filter-param:change="${e =>
                           this._setValue(path, i, e.detail.value)}"
@@ -741,7 +738,6 @@ export class GrampsjsFilterBuilder extends GrampsjsAppStateMixin(LitElement) {
     this._loadSavedFilters()
     this.renderRoot.querySelector('md-dialog')?.show()
     this._fetchCatalogue()
-    this._fetchGrampsTypes()
     this._fetchTags()
   }
 
@@ -777,15 +773,6 @@ export class GrampsjsFilterBuilder extends GrampsjsAppStateMixin(LitElement) {
       this._catalogueKey = key
     } else {
       this._error = data.error
-    }
-  }
-
-  async _fetchGrampsTypes() {
-    const data = await this.appState.apiGet('/api/types/')
-    if ('data' in data) {
-      this._grampsTypes = data.data ?? {}
-    } else if ('error' in data) {
-      fireEvent(this, 'grampsjs:error', {message: data.error})
     }
   }
 
