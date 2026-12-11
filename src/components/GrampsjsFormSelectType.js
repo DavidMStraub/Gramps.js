@@ -96,28 +96,36 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
     }
   }
 
+  // Whether the value is still to be set to the default: initially and after
+  // a reset, until the user chooses a value. Types loaded again while the
+  // form is open must not overwrite the user's input.
+  #defaultPending = true
+
   reset() {
     this._hasCustomType = false
     this._touched = false
     this.value = ''
-    const selectElement = this.renderRoot.querySelector('#select-type')
-    if (selectElement) {
-      selectElement.select(this.defaultValue)
+    // the default is set in the next update, after the form has reset its
+    // data, which would otherwise overwrite it
+    this.#defaultPending = true
+    this.requestUpdate()
+  }
+
+  updated() {
+    if (this.#defaultPending) {
+      this.#applyDefault()
     }
   }
 
-  updated(changed) {
-    // Set the default once the types are first loaded. Types loaded again
-    // while the form is open must not overwrite the user's input.
-    if (changed.has('_types') && changed.get('_types') === null) {
-      const types = this.getTypes()
-      if (
-        Array.isArray(types) &&
-        !types.includes(this.value) &&
-        types.includes(this.defaultValue)
-      ) {
-        this.#setValue(this.defaultValue)
-      }
+  // Waits for types that contain the default, e.g. after a failed load
+  #applyDefault() {
+    if (this._types === null || this._hasCustomType) return
+    const types = this.getTypes()
+    if (types.includes(this.value)) {
+      this.#defaultPending = false
+    } else if (types.includes(this.defaultValue)) {
+      this.#defaultPending = false
+      this.#setValue(this.defaultValue)
     }
   }
 
@@ -224,6 +232,7 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
   }
 
   #toggleCustomType() {
+    this.#defaultPending = false
     this._hasCustomType = !this._hasCustomType
     if (this._hasCustomType) {
       this._touched = false
@@ -232,6 +241,7 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
   }
 
   #handleSelectChange(e) {
+    this.#defaultPending = false
     this.#setValue(e.target.value)
   }
 
@@ -240,6 +250,7 @@ class GrampsjsFormSelectType extends GrampsjsAppStateMixin(LitElement) {
   }
 
   #handleTextFieldInput(e) {
+    this.#defaultPending = false
     this.#setValue(e.target.value)
   }
 

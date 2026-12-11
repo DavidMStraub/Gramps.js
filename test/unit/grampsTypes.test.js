@@ -111,18 +111,51 @@ describe('grampsjs-form-select-type', () => {
     expect(select.getTypes()).toEqual(['Birth', 'Graduation party'])
   })
 
-  it('sets the default on the first load only', async () => {
+  it('sets the default once the types are loaded', async () => {
     const select = makeSelect()
     select.defaultValue = 'Birth'
     await show(select, makeAppState())
-    select.updated(new Map([['_types', null]]))
+    select.updated()
     expect(select.value).toBe('Birth')
+  })
 
-    // a custom type being entered when the types are loaded again
+  it('keeps a custom type being entered when the types load again', async () => {
+    const select = makeSelect()
+    select.defaultValue = 'Birth'
+    await show(select, makeAppState())
+    select.updated()
     select._hasCustomType = true
     select.value = 'Interview'
-    select.updated(new Map([['_types', TYPES]]))
+    // the types loaded again, e.g. after a tag was created in the form
+    select._types = {...TYPES}
+    select.updated()
     expect(select.value).toBe('Interview')
+  })
+
+  it('restores the default after a reset', async () => {
+    const select = makeSelect()
+    select.defaultValue = 'Birth'
+    await show(select, makeAppState())
+    select.updated()
+    select.value = 'Death'
+    select.reset()
+    expect(select.value).toBe('')
+    select.updated()
+    expect(select.value).toBe('Birth')
+  })
+
+  it('sets the default when the types load after an error', async () => {
+    const appState = makeAppState({error: 'Network error'})
+    const select = makeSelect()
+    select.defaultValue = 'Birth'
+    await show(select, appState)
+    select.updated()
+    expect(select.value).toBe('')
+
+    appState.apiGet.mockResolvedValue({data: TYPES})
+    await show(select, {...appState})
+    select.updated()
+    expect(select.value).toBe('Birth')
   })
 
   it('tries again when shown after an error, not on its own update', async () => {
