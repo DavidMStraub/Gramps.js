@@ -22,7 +22,6 @@ export class GrampsjsFormNewSpouse extends GrampsjsFormNewPerson {
         typeName="family_relation_types"
         defaultValue="Unknown"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       ></grampsjs-form-select-type>
     `
   }

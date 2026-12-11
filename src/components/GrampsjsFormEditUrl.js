@@ -21,7 +21,6 @@ class GrampsjsFormEditUrl extends GrampsjsObjectForm {
           typeName="url_types"
           ?loadingTypes=${this.loadingTypes}
           .types="${this.types}"
-          .typesLocale="${this.typesLocale}"
           value=${this.data?.type ?? ''}
         >
         </grampsjs-form-select-type>

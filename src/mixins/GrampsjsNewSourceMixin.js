@@ -89,7 +89,6 @@ export const GrampsjsNewSourceMixin = superClass =>
             typeName="source_media_types"
             defaultValue="Unknown"
             .types="${this.types}"
-            .typesLocale="${this.typesLocale}"
           >
           </grampsjs-form-select-type>
         </div>

@@ -21,7 +21,7 @@ All builders take the translation function `_` and return translated labels.
 The active filters are pills, each an object `{sectionId, rule}`.
 */
 
-import {dateSpanLocal, filterMime} from './util.js'
+import {filterMime} from './util.js'
 
 export function yearsFilter(_, {label, rule, index = 0, numArgs = 3}) {
   return {
@@ -138,15 +138,9 @@ export function indexedRule(section, value) {
   return {name: section.rule, values}
 }
 
-// The rule for a span of years, using the date syntax of the server locale
-export function yearsRule(section, yearFrom, yearUntil, serverLang) {
-  const localized = serverLang
-    ? dateSpanLocal(yearFrom, yearUntil, serverLang)
-    : null
-  return indexedRule(
-    section,
-    localized ?? `from ${yearFrom} until ${yearUntil}`
-  )
+// The rule for a span of years, in the English date syntax of the server
+export function yearsRule(section, yearFrom, yearUntil) {
+  return indexedRule(section, `between ${yearFrom} and ${yearUntil}`)
 }
 
 // The first and last year of a span in a years rule, or empty strings

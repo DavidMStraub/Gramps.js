@@ -38,7 +38,6 @@ class GrampsjsFormEditAttribute extends GrampsjsObjectForm {
         value=${this.data?.type ?? ''}
         .appState="${this.appState}"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       >
       </grampsjs-form-select-type>
       <grampsjs-form-string

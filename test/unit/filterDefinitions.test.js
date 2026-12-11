@@ -88,26 +88,12 @@ describe('rules', () => {
     })
   })
 
-  it('uses English date syntax without a server locale', () => {
+  it('uses English date syntax', () => {
     const section = yearsFilter(_, {label: 'Birth year', rule: 'HasBirth'})
     expect(yearsRule(section, '1800', '1850')).toEqual({
       name: 'HasBirth',
-      values: ['from 1800 until 1850', '', ''],
+      values: ['between 1800 and 1850', '', ''],
     })
-  })
-
-  it('uses the date syntax of the server locale', () => {
-    const section = yearsFilter(_, {label: 'Birth year', rule: 'HasBirth'})
-    expect(yearsRule(section, '1800', '1850', 'de').values[0]).toBe(
-      'zwischen 1800 und 1850'
-    )
-  })
-
-  it('falls back to English syntax for an unknown server locale', () => {
-    const section = yearsFilter(_, {label: 'Birth year', rule: 'HasBirth'})
-    expect(yearsRule(section, '1800', '1850', 'xx').values[0]).toBe(
-      'from 1800 until 1850'
-    )
   })
 
   it('parses years from a localized span', () => {

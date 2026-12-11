@@ -68,7 +68,6 @@ class GrampsjsFormNewParentFamily extends GrampsjsObjectForm {
         typeName="family_relation_types"
         defaultValue="Unknown"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       ></grampsjs-form-select-type>
 
       <grampsjs-form-select-type
@@ -80,7 +79,6 @@ class GrampsjsFormNewParentFamily extends GrampsjsObjectForm {
         typeName="child_reference_types"
         defaultValue="Birth"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       ></grampsjs-form-select-type>
       <grampsjs-form-select-type
         required
@@ -91,7 +89,6 @@ class GrampsjsFormNewParentFamily extends GrampsjsObjectForm {
         typeName="child_reference_types"
         defaultValue="Birth"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       ></grampsjs-form-select-type>
     `
   }

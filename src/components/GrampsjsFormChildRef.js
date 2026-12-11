@@ -76,7 +76,6 @@ class GrampsjsFormChildRef extends GrampsjsObjectForm {
         defaultValue="Birth"
         .value="${this.data.frel || ''}"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       >
       </grampsjs-form-select-type>
       <grampsjs-form-select-type
@@ -89,7 +88,6 @@ class GrampsjsFormChildRef extends GrampsjsObjectForm {
         defaultValue="Birth"
         .value="${this.data.mrel || ''}"
         .types="${this.types}"
-        .typesLocale="${this.typesLocale}"
       >
       </grampsjs-form-select-type>
       ${this.#isExistingRef ? this.renderRefCitationsAndNotes() : ''}
