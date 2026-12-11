@@ -34,7 +34,7 @@ import {
 
 import {appStateUpdatePermissions, getInitialAppState} from './appState.js'
 import {HistoryPoller, historyNotifications} from './historyPoller.js'
-import {linkedPersonGrampsId, supportsPersonLink} from './userPersonLink.js'
+import {fetchLinkedPerson, supportsPersonLink} from './userPersonLink.js'
 import {
   LOADING_STATE_INITIAL,
   LOADING_STATE_UNAUTHORIZED,
@@ -119,6 +119,8 @@ export class GrampsJs extends LitElement {
     this._homePersonLoadedId = null
     // the tree for which the home person was looked up from the user's link
     this._linkedHomePersonTree = null
+    // counts the lookups of the linked person; only the latest one applies
+    this._linkedPersonGeneration = 0
     this._historyPoller = new HistoryPoller(
       (endpoint, options) => this.appState.apiGet(endpoint, options),
       () => this.appState.auth.claims.sub
@@ -802,7 +804,7 @@ export class GrampsJs extends LitElement {
           this._setReady()
         }
         this._loadHomePersonInfo()
-        this._setHomePersonFromLink()
+        this._loadLinkedPerson()
       }
     })
   }
@@ -908,22 +910,34 @@ export class GrampsJs extends LitElement {
       })
   }
 
-  // Without a home person on this device, the person the user is linked to
-  // becomes the home person. Looked up once per tree and session.
-  async _setHomePersonFromLink() {
+  // The person the signed-in user is linked to, whose picture the account
+  // button shows. Looked up again with the metadata after every edit, which
+  // includes changing the link, so a new link or picture shows at once.
+  async _loadLinkedPerson() {
+    this._linkedPersonGeneration += 1
+    const generation = this._linkedPersonGeneration
     const tree = getTreeId()
-    if (
-      getSettings().homePerson ||
-      this._linkedHomePersonTree === tree ||
-      !supportsPersonLink(this.appState.dbInfo)
-    ) {
+    const person = supportsPersonLink(this.appState.dbInfo)
+      ? await fetchLinkedPerson(this.appState)
+      : null
+    // a later lookup or a logout came meanwhile
+    if (generation !== this._linkedPersonGeneration) {
+      return
+    }
+    this._setHomePersonFromLink(person, tree)
+    this._updateAppState({linkedPerson: person})
+  }
+
+  // Without a home person on this device, the person the user is linked to
+  // becomes the home person, once per tree and session.
+  _setHomePersonFromLink(person, tree) {
+    if (getSettings().homePerson || this._linkedHomePersonTree === tree) {
       return
     }
     this._linkedHomePersonTree = tree
-    const grampsId = await linkedPersonGrampsId(this.appState)
-    // the home person may have been set, or the tree changed, meanwhile
-    if (grampsId && getTreeId() === tree && !getSettings().homePerson) {
-      this.appState.updateSettings({homePerson: grampsId}, true)
+    // the tree may have changed meanwhile
+    if (person?.gramps_id && getTreeId() === tree) {
+      this.appState.updateSettings({homePerson: person.gramps_id}, true)
     }
   }
 
@@ -1252,6 +1266,8 @@ export class GrampsJs extends LitElement {
 
   _handleLogout(e) {
     this._historyPoller.stop()
+    this._linkedPersonGeneration += 1
+    this._updateAppState({linkedPerson: null})
     this._metadataConfirmed = false
     // On an OIDC logout the browser is about to leave for the identity
     // provider; showing the login view here would re-enter the OIDC flow

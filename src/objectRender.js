@@ -145,14 +145,13 @@ function _getMediaRect(obj) {
   return []
 }
 
+// The checksum of a media object's own thumbnail. The picture of another
+// object, such as a person, goes without one: the person avatars in lists and
+// the charts rarely know it, and the same picture would be cached twice, once
+// with and once without the checksum.
 function _getMediaChecksum(obj) {
   if (obj.object_type === 'media') {
     return obj.object.checksum || ''
-  }
-  if (obj.object?.media_list?.length) {
-    const ref = obj.object.media_list[0].ref
-    const mediaObj = obj.object.extended?.media?.find(m => m.handle === ref)
-    return mediaObj?.checksum || ''
   }
   return ''
 }
