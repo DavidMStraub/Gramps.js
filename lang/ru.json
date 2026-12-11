@@ -526,8 +526,8 @@
     "No notifications": "Нет уведомлений",
     "Preparing changes...": "Подготовка изменений...",
     "%s changes": "%s изменений",
-    "The information below applies to this family in this event.": "Приведенная ниже информация относится к данной семье в этом событии.",
-    "The information below applies to this person in this event.": "Приведенная ниже информация относится к данному лицу в этом событии.",
+    "The information below applies to this family in this event.": "Приведенная ниже информация относится к этой семье в данном событии.",
+    "The information below applies to this person in this event.": "Приведенная ниже информация относится к этому лицу в данном событии.",
     "Saved filters": "Сохраненные фильтры",
     "Saved on this device": "Сохранено на этом устройстве",
     "Unknown rule": "Неизвестное правило",
@@ -560,5 +560,16 @@
     "Plugins run with your permissions. Load only plugins you trust.": "Плагины запускаются с вашими правами доступа. Загружайте только те плагины, которым вы доверяете.",
     "Remove %s?": "Удалить %s?",
     "It is removed for everyone in this tree.": "Удалено для всех в этом древе.",
-    "Conflicts with %s": "Конфликты с %s"
+    "Conflicts with %s": "Конфликты с %s",
+    "Withdrawn": "Отозвано",
+    "The information below applies to this child in this family.": "Информация ниже относится к этому ребенку в данной семье.",
+    "The information below applies to this media object for this person.": "Информация ниже относится к этому медиаобъекту для данного лица.",
+    "The information below applies to this media object for this family.": "Информация ниже относится к этому медиаобъекту для данной семьи.",
+    "The information below applies to this media object for this event.": "Информация ниже относится к этому медиаобъекту для данного события.",
+    "The information below applies to this media object for this place.": "Информация ниже относится к этому медиаобъекту для данного места.",
+    "The information below applies to this media object for this source.": "Информация ниже относится к этому медиаобъекту для данного источника.",
+    "The information below applies to this media object for this citation.": "Информация ниже относится к этому медиаобъекту для данной цитаты.",
+    "Send welcome e-mail": "Отправить приветственное письмо",
+    "Welcome e-mail sent": "Приветственное письмо отправлено",
+    "All users": "Все пользователи"
 }
