@@ -82,7 +82,7 @@ import {
 } from './plugins/loader.js'
 import {CONSENT_STORAGE_KEY, getConsent} from './plugins/install.js'
 
-const MINIMUM_API_VERSION = '3.17.0'
+const MINIMUM_API_VERSION = '3.24.0'
 
 export class GrampsJs extends LitElement {
   static get properties() {

@@ -28,7 +28,7 @@ import './GrampsjsHelpButton.js'
 import './GrampsjsIcon.js'
 import {renderIconSvg} from '../icons.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
-import {apiVersionAtLeast, fireEvent, clickKeyHandler} from '../util.js'
+import {fireEvent, clickKeyHandler} from '../util.js'
 import {
   findSection,
   indexedRule,
@@ -177,16 +177,9 @@ export class GrampsjsFilters extends GrampsjsAppStateMixin(LitElement) {
     this._tree = null
   }
 
-  // whether the backend has the MatchesQuery rule
-  get _hasGoql() {
-    return apiVersionAtLeast(this.appState?.dbInfo, 3, 24)
-  }
-
-  // the view's sections and, if supported, the GOQL section
+  // the view's sections and the GOQL section
   get _sections() {
-    return this._hasGoql
-      ? [...this.definitions, GOQL_SECTION]
-      : this.definitions
+    return [...this.definitions, GOQL_SECTION]
   }
 
   // the sections whose rules go to the server
@@ -261,13 +254,11 @@ export class GrampsjsFilters extends GrampsjsAppStateMixin(LitElement) {
             ? html`${this.definitions.map(section =>
                 this._renderSection(section)
               )}
-              ${this._hasGoql
-                ? this._renderDetails(
-                    GOQL_SECTION.id,
-                    GOQL_SECTION.label,
-                    this._renderGoql()
-                  )
-                : nothing}`
+              ${this._renderDetails(
+                GOQL_SECTION.id,
+                GOQL_SECTION.label,
+                this._renderGoql()
+              )}`
             : html`${this._renderAdvancedNotice()}
               ${this.definitions
                 .filter(section => section.local)

@@ -6,7 +6,7 @@ import '@material/web/select/filled-select'
 import '@material/web/select/select-option'
 import '@material/web/textfield/filled-text-field'
 
-import {supportsPersistentAccessTokens} from '../components/GrampsjsAccessTokens.js'
+import '../components/GrampsjsAccessTokens.js'
 import '../components/GrampsjsCollapsibleSection.js'
 import '../components/GrampsjsFormSelectObjectList.js'
 import {userRoles} from '../components/GrampsjsFormUser.js'
@@ -159,14 +159,10 @@ export class GrampsjsViewSettingsUser extends GrampsjsView {
               <h3>${this._('Change password')}</h3>
               ${this.renderChangePw()}
             `}
-        ${supportsPersistentAccessTokens(this.appState?.dbInfo)
-          ? html`
-              <h3>${this._('Access tokens')}</h3>
-              <grampsjs-access-tokens
-                .appState="${this.appState}"
-              ></grampsjs-access-tokens>
-            `
-          : ''}
+        <h3>${this._('Access tokens')}</h3>
+        <grampsjs-access-tokens
+          .appState="${this.appState}"
+        ></grampsjs-access-tokens>
         <grampsjs-oidc-accounts
           @oidc-accounts:changed="${this._handleOidcAccountsChanged}"
           .appState="${this.appState}"

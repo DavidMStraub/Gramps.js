@@ -659,7 +659,11 @@ describe('map view: ancestors', () => {
     view.appState.apiGet.mockImplementation(async url => {
       if (url.startsWith('/api/people/?')) return {data: [branch[0]]}
       if (url.startsWith('/api/events/?')) return {data: EVENTS}
-      if (url.startsWith('/api/places/?')) return {data: PLACES}
+      if (url === '/api/places/coordinates/') {
+        return {
+          data: PLACES.map(({handle, profile}) => ({handle, ...profile})),
+        }
+      }
       return {data: []}
     })
 

@@ -3,7 +3,6 @@ import {
   appStateUpdatePermissions,
   getInitialAppState,
   isTaskActive,
-  isTaskInTree,
 } from '../../src/appState.js'
 
 // Minimal fake JWT with known permissions claims.
@@ -143,21 +142,6 @@ describe('appStateUpdatePermissions', () => {
     )
     appStateUpdatePermissions(BASE_STATE)
     expect(BASE_STATE.permissions).to.deep.equal({})
-  })
-})
-
-describe('isTaskInTree', () => {
-  it('keeps tasks of the current tree and drops those of other trees', () => {
-    expect(isTaskInTree({tree: 'tree-a'}, 'tree-a')).to.be.true
-    expect(isTaskInTree({tree: 'tree-b'}, 'tree-a')).to.be.false
-  })
-
-  it('keeps tasks without a tree field', () => {
-    expect(isTaskInTree({task_id: 'x'}, 'tree-a')).to.be.true
-  })
-
-  it('keeps all tasks when the current tree is unknown', () => {
-    expect(isTaskInTree({tree: 'tree-b'}, undefined)).to.be.true
   })
 })
 

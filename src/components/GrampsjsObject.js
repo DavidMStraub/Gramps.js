@@ -36,7 +36,7 @@ import './GrampsjsObjectToc.js'
 import './GrampsjsObjectRevisions.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
-import {fireEvent, endpointToObjectClass, apiVersionAtLeast} from '../util.js'
+import {fireEvent, endpointToObjectClass} from '../util.js'
 import {getMediaUrl} from '../api.js'
 
 /*
@@ -936,13 +936,8 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
     )
   }
 
-  // The object-scoped change history endpoint requires API version 3.22
   _showRevisions() {
-    return (
-      this.appState.permissions.canViewPrivate &&
-      !this.preview &&
-      apiVersionAtLeast(this.appState.dbInfo, 3, 22)
-    )
+    return this.appState.permissions.canViewPrivate && !this.preview
   }
 
   _handleCancelDialog() {
