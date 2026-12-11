@@ -382,6 +382,10 @@ class GrampsjsEditor extends GrampsjsAppStateMixin(LitElement) {
 
   static get properties() {
     return {
+      // The text as last saved, not the text being edited: a draft records
+      // it as its base, so that a draft of an older text is not restored,
+      // and discarding a draft returns to it. Hosts must not pass the edited
+      // text back in while the user types.
       initialData: {type: Object},
       allowImages: {type: Boolean},
       // the form containing the editor saves its text, so the editor ignores

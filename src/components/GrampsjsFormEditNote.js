@@ -5,9 +5,12 @@ import {mdiInformationOutline} from '@mdi/js'
 import {GrampsjsObjectForm} from './GrampsjsObjectForm.js'
 import './GrampsjsEditor.js'
 import './GrampsjsIcon.js'
+import {fireEvent} from '../util.js'
 
 // Dialog editing the text of an existing note. `data` is the note as Gramps
-// stores it; on save, `object:save` carries it with the edited text.
+// stores it; on save, `object:save` carries it with the edited text. The
+// text is read from the editor on save and not kept in `data`, so that the
+// editor's initialData stays the saved text.
 export class GrampsjsFormEditNote extends GrampsjsObjectForm {
   static get styles() {
     return [
@@ -35,17 +38,35 @@ export class GrampsjsFormEditNote extends GrampsjsObjectForm {
       ...super.properties,
       // the note is also attached to other objects
       shared: {type: Boolean},
+      // a save is pending; saving again is disabled until it settles
+      saving: {type: Boolean},
+      // the text as last saved, the editor's initialData
+      _savedText: {type: Object, attribute: false},
     }
   }
 
   constructor() {
     super()
     this.shared = false
+    this.saving = false
     this.isFormValid = true
+    this._savedText = undefined
   }
 
   get isValid() {
-    return this.isFormValid
+    return this.isFormValid && !this.saving
+  }
+
+  willUpdate(changed) {
+    super.willUpdate?.(changed)
+    if (changed.has('data') && this._savedText === undefined) {
+      this._savedText = this.data.text
+    }
+  }
+
+  // The host saved `text`, while the dialog may stay open
+  markSaved(text) {
+    this._savedText = text
   }
 
   // No types to fetch. md-dialog.open is set asynchronously; re-render after
@@ -71,7 +92,7 @@ export class GrampsjsFormEditNote extends GrampsjsObjectForm {
         id="note-editor-${this.data.handle}"
         allowImages
         savedByForm
-        .initialData="${this.data.text}"
+        .initialData="${this._savedText}"
         .appState="${this.appState}"
         @formdata:changed="${this._handleEditor}"
         @keydown="${e => e.stopImmediatePropagation()}"
@@ -85,9 +106,13 @@ export class GrampsjsFormEditNote extends GrampsjsObjectForm {
 
   _handleEditor(e) {
     e.stopPropagation()
-    const text = e.detail.data
-    this.isFormValid = text.string.trim() !== ''
-    this.data = {...this.data, text}
+    this.isFormValid = e.detail.data.string.trim() !== ''
+  }
+
+  _handleDialogSave() {
+    fireEvent(this, 'object:save', {
+      data: {...this.data, text: this.editor.data},
+    })
   }
 }
 

@@ -159,6 +159,7 @@ export class GrampsjsViewObjectNotes extends GrampsjsViewObjectsDetail {
               <md-icon-button
                 @click="${() => this._handleNoteEditClick(obj)}"
                 id="edit-note-${i}"
+                aria-label="${this._('Edit Note')}"
               >
                 <grampsjs-icon
                   path="${mdiPencil}"
@@ -177,6 +178,7 @@ export class GrampsjsViewObjectNotes extends GrampsjsViewObjectsDetail {
               <md-icon-button
                 @click="${() => this._handleNoteRefDel(i)}"
                 id="del-note-${i}"
+                aria-label="${this._('Remove note')}"
               >
                 <grampsjs-icon
                   path="${mdiLinkOff}"
@@ -213,20 +215,27 @@ export class GrampsjsViewObjectNotes extends GrampsjsViewObjectsDetail {
   }
 
   // The note is saved on its own, not as part of the object being edited.
-  // The dialog stays open until the save succeeded.
+  // The dialog stays open until the save succeeded; saving is disabled while
+  // a save is pending, so that an older text never overwrites a newer one.
   async _handleNoteEditSave(e) {
     e.preventDefault()
     e.stopPropagation()
     const form = e.target
     const {editor} = form
     const {data} = e.detail
+    if (form.saving) {
+      return
+    }
+    form.saving = true
     const res = await this.appState.apiPut(`/api/notes/${data.handle}`, data)
+    form.saving = false
     if ('error' in res) {
       fireEvent(this, 'grampsjs:error', {message: res.error})
       return
     }
     // Keep editing if the text changed in the meantime
     if (editor.data !== data.text) {
+      form.markSaved(data.text)
       return
     }
     editor.discardDraft()
