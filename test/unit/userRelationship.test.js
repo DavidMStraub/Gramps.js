@@ -41,6 +41,7 @@ describe('relationship in the users list', () => {
     expect(relationship.getAttribute('person1')).toBe('A')
     expect(relationship.getAttribute('person2')).toBe('B')
     expect(relationship.hasAttribute('hide-unrelated')).toBe(true)
+    expect(relationship.hasAttribute('blood-first')).toBe(true)
   })
 
   it('shows none for the own person', () => {

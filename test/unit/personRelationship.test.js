@@ -274,6 +274,28 @@ describe('GrampsjsPersonRelationship', () => {
     expect(await settled(el)).toBe('Not Related')
   })
 
+  it('keeps a distant blood relationship without loading the chains if asked to', async () => {
+    const {el, apiGet} = createElement({
+      relations: {'A-C': blood('fifteenth cousin', 16, 15)},
+      paths: {'A-C': Promise.resolve({data: [fatherInLaw]})},
+    })
+    el.bloodFirst = true
+    element = el
+    document.body.append(el)
+    expect(await settled(el)).toBe('fifteenth cousin')
+    expect(pathCalls(apiGet)).toHaveLength(0)
+  })
+
+  it('still finds a relationship through a marriage without blood if asked to look for blood first', async () => {
+    const {el} = createElement({
+      paths: {'A-C': Promise.resolve({data: [twoMarriages, sisterInLaw]})},
+    })
+    el.bloodFirst = true
+    element = el
+    document.body.append(el)
+    expect(await settled(el)).toBe('sister-in-law')
+  })
+
   it('shows nothing for people who are not related if asked to', async () => {
     const {el} = createElement({
       paths: {'A-C': Promise.resolve({data: [twoMarriages]})},
