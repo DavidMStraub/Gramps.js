@@ -51,7 +51,9 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
         md-tabs {
           margin: 0 20px;
           width: max-content;
-          max-width: 100%;
+          /* the margins included, so that tabs too wide for the screen
+             scroll in the bar instead of the page */
+          max-width: calc(100% - 40px);
         }
 
         md-primary-tab {
