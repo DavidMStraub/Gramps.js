@@ -30,6 +30,7 @@ import {filterUsers, isPending, userFilterDefinitions} from '../userFilters.js'
 
 import './GrampsjsFilters.js'
 import './GrampsjsImg.js'
+import './GrampsjsObjectLink.js'
 import './GrampsjsTable.js'
 import './GrampsjsTooltip.js'
 import './GrampsjsIcon.js'
@@ -367,7 +368,12 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
     if (!person) {
       return ''
     }
-    return html`<a href="/person/${person.gramps_id}">${personName(person)}</a>`
+    // the link of the other lists, with the hover preview of the person
+    return html`<grampsjs-object-link
+      object-type="person"
+      gramps-id="${person.gramps_id}"
+      >${personName(person)}</grampsjs-object-link
+    >`
   }
 
   // The number of users and the help next to the heading, as in the other
