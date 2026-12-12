@@ -571,5 +571,6 @@
     "The information below applies to this media object for this citation.": "以下の情報は、この引用における当該メディアオブジェクトに適用されます。",
     "Send welcome e-mail": "ウェルカムメールを送信する",
     "Welcome e-mail sent": "ウェルカムメールを送信しました",
-    "All users": "すべてのユーザー"
+    "All users": "すべてのユーザー",
+    "This note is also attached to other objects. Your changes will show there too.": "このメモは他のオブジェクトにも添付されます。変更内容もそこに表示されます。"
 }
