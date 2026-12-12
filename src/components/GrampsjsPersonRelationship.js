@@ -85,6 +85,8 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
     return {
       person1: {type: String},
       person2: {type: String},
+      // show nothing instead of "Not Related", for lists of many people
+      hideUnrelated: {type: Boolean, attribute: 'hide-unrelated'},
     }
   }
 
@@ -92,6 +94,7 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
     super()
     this.person1 = ''
     this.person2 = ''
+    this.hideUnrelated = false
   }
 
   getUrl() {
@@ -170,7 +173,7 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
       return html`&nbsp;`
     }
     if (relation === '') {
-      return html`${this._('Not Related')}`
+      return this.hideUnrelated ? '' : html`${this._('Not Related')}`
     }
     const other = this._data.data.other_relationship_string
     if (other) {

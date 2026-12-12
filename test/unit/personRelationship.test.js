@@ -274,6 +274,16 @@ describe('GrampsjsPersonRelationship', () => {
     expect(await settled(el)).toBe('Not Related')
   })
 
+  it('shows nothing for people who are not related if asked to', async () => {
+    const {el} = createElement({
+      paths: {'A-C': Promise.resolve({data: [twoMarriages]})},
+    })
+    el.hideUnrelated = true
+    element = el
+    document.body.append(el)
+    expect(await settled(el)).toBe('')
+  })
+
   it('does not load the chains from an API before 3.26', async () => {
     const {el, apiGet} = createElement({version: '3.25.3'})
     element = el
