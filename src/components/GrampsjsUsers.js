@@ -263,7 +263,7 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
     >
       ${this._renderAvatar(user)}
       <span style="display:flex;flex-direction:column;min-width:0;">
-        <span style="font-weight:500;overflow-wrap:anywhere;"
+        <span style="font-weight:500;"
           >${user.full_name || user.name}${isOwn
             ? html` <span
                 style="font-weight:400;color:var(--grampsjs-text-secondary-color);"
@@ -273,7 +273,7 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
         >
         ${user.full_name
           ? html`<span
-              style="font-size:13px;color:var(--grampsjs-text-secondary-color);overflow-wrap:anywhere;"
+              style="font-size:13px;color:var(--grampsjs-text-secondary-color);"
               >${user.name}</span
             >`
           : ''}
