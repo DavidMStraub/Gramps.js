@@ -395,6 +395,7 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
         person1="${own.handle}"
         person2="${person.handle}"
         hide-unrelated
+        blood-first
         .appState="${this.appState}"
         style="font-size:13px;color:var(--grampsjs-text-secondary-color);"
       ></grampsjs-person-relationship>
