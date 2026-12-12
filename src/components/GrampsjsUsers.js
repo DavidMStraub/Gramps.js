@@ -30,6 +30,8 @@ import {filterUsers, isPending, userFilterDefinitions} from '../userFilters.js'
 
 import './GrampsjsFilters.js'
 import './GrampsjsImg.js'
+import './GrampsjsObjectLink.js'
+import './GrampsjsPersonRelationship.js'
 import './GrampsjsTable.js'
 import './GrampsjsTooltip.js'
 import './GrampsjsIcon.js'
@@ -363,11 +365,40 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
     return person ? personName(person) : ''
   }
 
+  // The person the signed-in user is linked to, taken from the list so that
+  // it follows a change of the link on this page
+  get _ownPerson() {
+    const own = this.ownName
+      ? this.data.find(user => user.name === this.ownName)
+      : null
+    return own ? this._linkedPerson(own) : null
+  }
+
+  // The link of the other lists, with the hover preview of the person, and
+  // the relationship to the person of the signed-in user below
   _renderPerson(person) {
     if (!person) {
       return ''
     }
-    return html`<a href="/person/${person.gramps_id}">${personName(person)}</a>`
+    const link = html`<grampsjs-object-link
+      object-type="person"
+      gramps-id="${person.gramps_id}"
+      >${personName(person)}</grampsjs-object-link
+    >`
+    const own = this._ownPerson
+    if (!own?.handle || own.handle === person.handle) {
+      return link
+    }
+    return html`<span style="display:flex;flex-direction:column;">
+      ${link}
+      <grampsjs-person-relationship
+        person1="${own.handle}"
+        person2="${person.handle}"
+        hide-unrelated
+        .appState="${this.appState}"
+        style="font-size:13px;color:var(--grampsjs-text-secondary-color);"
+      ></grampsjs-person-relationship>
+    </span>`
   }
 
   // The number of users and the help next to the heading, as in the other
