@@ -186,6 +186,7 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
         id="person"
         objectType="person"
         fixedMenuPosition
+        .defaultQuery="${this.data.full_name || ''}"
         .objectsInitial="${handle ? [{object_type: 'person', handle}] : []}"
         .appState="${this.appState}"
         @select-object:changed="${this._handlePersonChange}"

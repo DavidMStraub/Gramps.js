@@ -66,6 +66,8 @@ class GrampsjsFormSelectObject extends GrampsjsAppStateMixin(LitElement) {
       disabled: {type: Boolean},
       hideButton: {type: Boolean},
       initialQuery: {type: String},
+      // the search the picker opens with each time, unless initialQuery is set
+      defaultQuery: {type: String},
       iconPath: {type: String},
       allowNew: {type: Boolean},
       filter: {attribute: false},
@@ -83,6 +85,7 @@ class GrampsjsFormSelectObject extends GrampsjsAppStateMixin(LitElement) {
     this.disabled = false
     this.hideButton = false
     this.initialQuery = ''
+    this.defaultQuery = ''
     this.iconPath = mdiLinkPlus
     this.allowNew = false
     this.filter = null
@@ -214,7 +217,7 @@ class GrampsjsFormSelectObject extends GrampsjsAppStateMixin(LitElement) {
   }
 
   open() {
-    const query = this.initialQuery
+    const query = this.initialQuery || this.defaultQuery
     this.initialQuery = ''
     this.renderRoot.querySelector('grampsjs-object-picker-dialog')?.open(query)
   }
