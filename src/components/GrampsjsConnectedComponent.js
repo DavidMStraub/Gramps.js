@@ -99,8 +99,9 @@ export class GrampsjsConnectedComponent extends GrampsjsStaleDataMixin(
 
   async _updateData(clearData = true) {
     const url = this.getUrl()
+    const {postData} = this
     this._oldUrl = url
-    this._oldPostData = this.postData
+    this._oldPostData = postData
     if (url === '') {
       return
     }
@@ -115,11 +116,27 @@ export class GrampsjsConnectedComponent extends GrampsjsStaleDataMixin(
     } else {
       await this._updateGetData(url)
     }
-    this.loading = false
+    // a later request is still loading
+    if (this._isCurrentRequest(url, postData)) {
+      this.loading = false
+    }
+  }
+
+  // Whether a response is for the latest request. Requests can finish in any
+  // order, so the response of an earlier one, for example for other people
+  // after the element was reused in a list, must not replace the data.
+  _isCurrentRequest(url, postData) {
+    return (
+      url === this._oldUrl &&
+      (this.method !== 'POST' || postData === this._oldPostData)
+    )
   }
 
   async _updateGetData(url) {
     const data = await this.appState.apiGet(url)
+    if (!this._isCurrentRequest(url)) {
+      return
+    }
     if ('data' in data) {
       this._data = {data: data.data}
       this.error = false
@@ -132,10 +149,14 @@ export class GrampsjsConnectedComponent extends GrampsjsStaleDataMixin(
   }
 
   async _updatePostData(url) {
-    const data = await this.appState.apiPost(url, this.postData, {
+    const {postData} = this
+    const data = await this.appState.apiPost(url, postData, {
       dbChanged: false,
       saving: false,
     })
+    if (!this._isCurrentRequest(url, postData)) {
+      return
+    }
     if ('data' in data) {
       this._data = {data: data.data}
       this.error = false
