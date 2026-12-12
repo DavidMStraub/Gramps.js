@@ -233,14 +233,17 @@ export class GrampsjsViewObjectNotes extends GrampsjsViewObjectsDetail {
       fireEvent(this, 'grampsjs:error', {message: res.error})
       return
     }
+    this._reloadNotes()
     // Keep editing if the text changed in the meantime
     if (editor.data !== data.text) {
       form.markSaved(data.text)
       return
     }
-    editor.discardDraft()
-    this.dialogContent = ''
-    await this._reloadNotes()
+    // The dialog may have been cancelled, and another opened, meanwhile
+    if (form.isConnected) {
+      editor.discardDraft()
+      this.dialogContent = ''
+    }
   }
 
   // Fetch the notes again without showing the loading skeleton
