@@ -405,6 +405,24 @@ export const sharedStyles = css`
     --md-list-item-pressed-state-layer-color: var(--md-sys-color-on-surface);
     --md-list-item-pressed-state-layer-opacity: 0.12;
   }
+
+  /* Short text in a circle the size of a list avatar, such as the years of
+     an anniversary or the initials of a user without a picture */
+  .text-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: var(--grampsjs-tonal-color);
+    color: var(--grampsjs-on-tonal-color);
+    font-family: var(--grampsjs-heading-font-family);
+    font-weight: var(--grampsjs-font-weight-body);
+    font-size: 15px;
+    user-select: none;
+  }
 `
 
 /* A leading list icon or thumbnail as a 40px circle */

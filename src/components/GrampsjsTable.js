@@ -195,6 +195,40 @@ export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
           display: none;
         }
 
+        /* Narrow (card) mode: long words such as e-mail addresses wrap
+           instead of running out of their cell */
+        table:not(.wide) tbody td > .cell-content {
+          overflow-wrap: anywhere;
+        }
+
+        /* Narrow (card) mode: the column marked cardTitle heads the card,
+           across its whole width and without a label */
+        table:not(.wide) tbody td.card-title {
+          grid-column: 1 / -1;
+        }
+
+        table:not(.wide) tbody td.card-title::before,
+        table:not(.wide) tbody td.card-actions::before {
+          content: none;
+        }
+
+        /* Narrow (card) mode: the column marked cardActions, e.g. of
+           buttons, goes to the top right corner of the card, next to the
+           title */
+        table:not(.wide) tbody tr:has(td.card-actions) {
+          position: relative;
+        }
+
+        table:not(.wide) tbody td.card-actions {
+          position: absolute;
+          top: 10px;
+          right: 0;
+        }
+
+        table:not(.wide) tbody tr:has(td.card-actions) td.card-title {
+          padding-right: var(--grampsjs-table-card-actions-width, 96px);
+        }
+
         .mobile-sort {
           position: relative;
           margin-top: 5px;
@@ -386,10 +420,13 @@ export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
                   ${item.map(
                     (value, colIndex) => html`
                       <td
-                        class="${this.columns[colIndex].hideWhenEmpty &&
-                        this._isEmpty(value)
-                          ? 'empty'
-                          : ''}"
+                        class="${classMap({
+                          empty:
+                            !!this.columns[colIndex].hideWhenEmpty &&
+                            this._isEmpty(value),
+                          'card-title': !!this.columns[colIndex].cardTitle,
+                          'card-actions': !!this.columns[colIndex].cardActions,
+                        })}"
                         data-label="${this._colLabel(
                           this.columns[colIndex].name
                         )}"
@@ -438,7 +475,7 @@ export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
         </md-icon-button>
         <md-menu id="sort-menu" anchor="btn-sort-menu">
           ${this.columns
-            .filter(col => !this.serverSort || col.sortKey)
+            .filter(col => this._isColumnSortable(col))
             .map((column, columnIndex) => {
               const realIndex = this.columns.indexOf(column)
               const isSelected = this.serverSort
@@ -503,7 +540,7 @@ export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
 
   _renderHeaderCell(column, columnIndex) {
     const label = this._colLabel(column.name)
-    if (!this.sortable || (this.serverSort && !column.sortKey)) {
+    if (!this._isColumnSortable(column)) {
       return html`<th>${label}</th>`
     }
     const isCurrent = this.serverSort
@@ -526,6 +563,12 @@ export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
         )}
       </button>
     </th>`
+  }
+
+  // A column with `sortable: false`, e.g. one of buttons, is never sorted by
+  _isColumnSortable(column) {
+    if (!this.sortable || column.sortable === false) return false
+    return !this.serverSort || !!column.sortKey
   }
 
   _toggleSort(columnIndex) {

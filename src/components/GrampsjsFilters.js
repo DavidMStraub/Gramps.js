@@ -156,6 +156,9 @@ export class GrampsjsFilters extends GrampsjsAppStateMixin(LitElement) {
       // condition builder
       namespace: {type: String},
       open: {type: Boolean},
+      // hides the GOQL section, e.g. for a list that is only filtered
+      // locally and has no server query the expression could go to
+      nogoql: {type: Boolean},
       // set by the view while its last request failed
       errorGoql: {type: Boolean},
       // hides the error while the expression is edited
@@ -171,6 +174,7 @@ export class GrampsjsFilters extends GrampsjsAppStateMixin(LitElement) {
     this.definitions = []
     this.namespace = ''
     this.open = false
+    this.nogoql = false
     this.errorGoql = false
     this._goqlErrorHidden = false
     this._pills = []
@@ -254,11 +258,13 @@ export class GrampsjsFilters extends GrampsjsAppStateMixin(LitElement) {
             ? html`${this.definitions.map(section =>
                 this._renderSection(section)
               )}
-              ${this._renderDetails(
-                GOQL_SECTION.id,
-                GOQL_SECTION.label,
-                this._renderGoql()
-              )}`
+              ${this.nogoql
+                ? nothing
+                : this._renderDetails(
+                    GOQL_SECTION.id,
+                    GOQL_SECTION.label,
+                    this._renderGoql()
+                  )}`
             : html`${this._renderAdvancedNotice()}
               ${this.definitions
                 .filter(section => section.local)

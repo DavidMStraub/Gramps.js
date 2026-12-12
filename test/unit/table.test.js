@@ -104,4 +104,29 @@ describe('grampsjs-table sort header', () => {
     expect(firstColumn(el)).toEqual(['Smith', 'Jones', 'Adams'])
     expect(ariaSort(el)[0]).toBe('descending')
   })
+
+  it('renders a plain label for a column marked unsortable', async () => {
+    const el = await mount({
+      columns: [columns[0], columns[1], {name: 'Note', sortable: false}],
+    })
+    expect(sortButton(el, 0)).not.toBeNull()
+    expect(sortButton(el, 2)).toBeNull()
+    expect(ariaSort(el)[2]).toBeNull()
+  })
+
+  it('marks the card title and card actions cells', async () => {
+    const el = await mount({
+      columns: [
+        {name: 'Name', cardTitle: true},
+        {name: 'Birth Date'},
+        {name: '', cardActions: true, sortable: false},
+      ],
+    })
+    const cells = [...el.shadowRoot.querySelector('tbody tr').children]
+    expect(cells.map(td => td.className.trim())).toEqual([
+      'card-title',
+      '',
+      'card-actions',
+    ])
+  })
 })

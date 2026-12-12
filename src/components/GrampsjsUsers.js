@@ -1,78 +1,104 @@
-import {html, css} from 'lit'
+import {html, css, LitElement} from 'lit'
 
 import '@material/web/dialog/dialog.js'
 import '@material/web/button/text-button.js'
 import '@material/web/button/filled-button.js'
 import '@material/web/select/filled-select.js'
 import '@material/web/select/select-option.js'
-import '@material/web/textfield/filled-text-field.js'
 import '@material/web/iconbutton/icon-button.js'
+import '@material/web/button/outlined-button.js'
 
 import {
+  mdiAccount,
   mdiAccountMultiplePlus,
   mdiAccountPlus,
   mdiDeleteForever,
   mdiDownload,
-  mdiFilterOff,
   mdiPencil,
 } from '@mdi/js'
 
-import {GrampsjsTableBase} from './GrampsjsTableBase.js'
+import {sharedStyles} from '../SharedStyles.js'
+import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {userRoles} from './GrampsjsFormUser.js'
 import {fireEvent} from '../util.js'
 import {personName} from '../personName.js'
 import {mergeTargets} from '../userMerge.js'
 import {canLinkInTree} from '../userPersonLink.js'
+import {userInitials} from '../userInitials.js'
+import {linkedProviderNames} from '../userSignIn.js'
+import {filterUsers, isPending, userFilterDefinitions} from '../userFilters.js'
 
+import './GrampsjsFilters.js'
+import './GrampsjsImg.js'
+import './GrampsjsTable.js'
 import './GrampsjsTooltip.js'
 import './GrampsjsIcon.js'
 import './GrampsjsHelpButton.js'
 
-const ALL_ROLES = '__all__'
-
-export class GrampsjsUsers extends GrampsjsTableBase {
+export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
     return [
-      super.styles,
+      sharedStyles,
       css`
-        .filter-bar {
+        /* the size of the titles of the collapsible sections above, so the
+           three sections of the page read as one level */
+        h3 {
           display: flex;
-          flex-wrap: wrap;
-          flex-direction: row;
           align-items: center;
           gap: 8px;
-          margin-top: 16px;
-          margin-bottom: 4px;
         }
 
-        .toolbar {
+        /* the size and weight of the titles of the collapsible sections
+           above, so the three sections of the page read as one level */
+        h3.section-title {
+          font-size: 1.5em;
+          font-weight: 500;
+        }
+
+        .count {
+          font-size: 14px;
+          font-weight: var(--grampsjs-font-weight-body);
+          line-height: 22px;
+          padding: 0 9px;
+          border-radius: 11px;
+          background-color: var(--grampsjs-tonal-color);
+          color: var(--grampsjs-on-tonal-color);
+        }
+
+        /* the labelled actions of a section, like the backups' */
+        .actions {
           display: flex;
-          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
         }
 
-        md-filled-text-field {
-          flex: 1 1 200px;
-          min-width: 140px;
+        grampsjs-filters {
+          display: block;
+          margin-top: 20px;
         }
 
-        md-filled-select {
-          flex: 0 1 160px;
-          min-width: 130px;
+        /* more space after the pending accounts, so that the filters read
+           as part of the list below them */
+        /* the heading belongs to the table right below it */
+        h3.pending {
+          margin-bottom: 8px;
         }
 
-        .clear-filters {
-          display: flex;
-          align-items: center;
-          gap: 4px;
-          cursor: pointer;
-          background: none;
-          border: none;
-          padding: 4px 0;
-          color: var(--mdc-theme-secondary);
+        h3.pending + grampsjs-table {
+          margin-top: 0;
         }
 
-        .clear-filters:hover {
-          text-decoration: underline;
+        h3.pending + grampsjs-table + grampsjs-filters {
+          margin-top: 48px;
+        }
+
+        /* the space the object lists leave between filters and table */
+        grampsjs-table {
+          margin-top: 20px;
+        }
+
+        #downloadanchor {
+          display: none;
         }
       `,
     ]
@@ -80,6 +106,7 @@ export class GrampsjsUsers extends GrampsjsTableBase {
 
   static get properties() {
     return {
+      data: {type: Array},
       dialogContent: {type: String},
       ismulti: {type: Boolean},
       canmerge: {type: Boolean},
@@ -88,15 +115,18 @@ export class GrampsjsUsers extends GrampsjsTableBase {
       personlink: {type: Boolean},
       ownTree: {type: String},
       people: {type: Object},
+      // the sign-in providers of the server, see linkedProviderNames
+      providers: {type: Array},
       _downloadUrl: {type: String},
       _userData: {type: Array},
-      _filterText: {type: String},
-      _filterRole: {type: String},
+      // the rules of the filters, which all apply here
+      _localFilters: {type: Array},
     }
   }
 
   constructor() {
     super()
+    this.data = []
     this.dialogContent = ''
     this.ismulti = false
     this.canmerge = false
@@ -105,231 +135,301 @@ export class GrampsjsUsers extends GrampsjsTableBase {
     this.personlink = false
     this.ownTree = ''
     this.people = {}
+    this.providers = []
     this._mergeTarget = ''
     this._downloadUrl = ''
     this._userData = []
-    this._filterText = ''
-    this._filterRole = ALL_ROLES
+    this._localFilters = []
   }
 
+  // The users with a role; the pending ones have a list of their own
   get _filteredData() {
-    const text = this._filterText.toLowerCase()
-    return this.data.filter(obj => {
-      const matchesText =
-        !text ||
-        (obj.name || '').toLowerCase().includes(text) ||
-        (obj.full_name || '').toLowerCase().includes(text) ||
-        (obj.email || '').toLowerCase().includes(text)
-      const matchesRole =
-        this._filterRole === ALL_ROLES || String(obj.role) === this._filterRole
-      return matchesText && matchesRole
-    })
+    return filterUsers(
+      this.data.filter(user => !isPending(user)),
+      this._localFilters,
+      user => this._linkedPersonName(user)
+    )
   }
 
   render() {
     if (this.data.length === 0) {
       return html``
     }
-    const filtered = this._filteredData
     return html`
-      ${this._renderButtons()} ${this._renderFilterBar()}
-      <table>
-        <thead>
-          <tr>
-            <th>${this._('Username: ').replace(':', '')}</th>
-            <th>${this._('Full Name')}</th>
-            <th>${this._('E-mail')}</th>
-            <th>${this._('Role')}</th>
-            <th>${this._('Account Source')}</th>
-            ${this.personlink ? html`<th>${this._('Person')}</th>` : ''}
-            <th></th>
-          </tr>
-        </thead>
-        ${filtered.map(
-          (obj, index) => html`
-            <tr>
-              <td>${obj.name}</td>
-              <td>${obj.full_name}</td>
-              <td>${obj.email}</td>
-              <td>${this._(userRoles[obj.role])}</td>
-              <td>${obj.account_source || this._('Password')}</td>
-              ${this.personlink
-                ? html`<td>${this._renderPerson(obj)}</td>`
-                : ''}
-              <td>
-                <md-icon-button
-                  class="edit"
-                  aria-label="${this._('Edit user')}"
-                  @click="${e => this._handleEditClick(e, obj.name)}"
-                  id="button-edit-${index}"
-                >
-                  <grampsjs-icon
-                    path="${mdiPencil}"
-                    height="20"
-                    width="20"
-                    color="var(--mdc-theme-secondary)"
-                  ></grampsjs-icon>
-                </md-icon-button>
-                <grampsjs-tooltip for="button-edit-${index}">
-                  ${this._('Edit user')}
-                </grampsjs-tooltip>
-                <md-icon-button
-                  class="error"
-                  aria-label="${this._('Delete user')}"
-                  @click="${e => this._handleDeleteClick(e, obj.name)}"
-                  id="button-del-${index}"
-                >
-                  <grampsjs-icon
-                    path="${mdiDeleteForever}"
-                    height="20"
-                    width="20"
-                    color="var(--grampsjs-alert-error-font-color)"
-                  ></grampsjs-icon>
-                </md-icon-button>
-                <grampsjs-tooltip for="button-del-${index}">
-                  ${this._('Delete user')}
-                </grampsjs-tooltip>
-              </td>
-            </tr>
-          `
-        )}
-      </table>
+      ${this._renderHeading()} ${this._renderButtons()} ${this._renderPending()}
+      ${this._renderFilters()} ${this._renderTable(this._filteredData)}
       ${this.dialogContent}
     `
+  }
+
+  // Disabled users wait for an owner to give them a role, and unconfirmed
+  // ones may be spam to delete: both are dealt with here, while there are any
+  _renderPending() {
+    const pending = this.data.filter(isPending)
+    if (pending.length === 0) {
+      return ''
+    }
+    return html`<h3 class="pending">
+        ${this._('Pending accounts')}
+        <span class="count">${pending.length}</span>
+        <grampsjs-help-button
+          path="user-guide/registration/"
+          .appState="${this.appState}"
+        ></grampsjs-help-button>
+      </h3>
+      ${this._renderTable(pending)}`
+  }
+
+  _renderTable(users) {
+    // the table sorts the rows itself, so each cell holds what it sorts by
+    const data = users.map((user, index) => [
+      user,
+      user.email || '',
+      user.role,
+      ...(this._showSignIns
+        ? [linkedProviderNames(user, this.providers).join(', ')]
+        : []),
+      ...(this.personlink ? [this._linkedPerson(user)] : []),
+      {user, index},
+    ])
+    return html`<grampsjs-table
+      .appState="${this.appState}"
+      .columns="${this._columns}"
+      .data="${data}"
+      sortable
+      .sort="${0}"
+    ></grampsjs-table>`
+  }
+
+  // Only servers with sign-in providers can have linked accounts
+  get _showSignIns() {
+    return (
+      this.providers.length > 0 ||
+      this.data.some(user => user.oidc_accounts?.length)
+    )
+  }
+
+  // Cells are rendered inside grampsjs-table, which the styles of this
+  // component don't reach, hence the inline styles.
+  get _columns() {
+    const lower = value => (value || '').toLocaleLowerCase()
+    return [
+      {
+        name: 'Name',
+        cardTitle: true,
+        format: user => this._renderUser(user),
+        sortValue: user => lower(user.full_name || user.name),
+      },
+      {name: 'E-mail', sortValue: lower, hideWhenEmpty: true},
+      {
+        name: 'Role',
+        format: role => this._renderRole(role),
+      },
+      ...(this._showSignIns
+        ? [
+            {
+              name: 'Linked sign-in methods',
+              sortValue: lower,
+              hideWhenEmpty: true,
+            },
+          ]
+        : []),
+      ...(this.personlink
+        ? [
+            {
+              name: 'Person',
+              format: person => this._renderPerson(person),
+              sortValue: person => lower(person ? personName(person) : ''),
+              hideWhenEmpty: true,
+            },
+          ]
+        : []),
+      {
+        name: '',
+        sortable: false,
+        cardActions: true,
+        format: ({user, index}) => this._renderActions(user, index),
+      },
+    ]
+  }
+
+  // The picture and name of the user, with the username below
+  _renderUser(user) {
+    const isOwn = !!this.ownName && user.name === this.ownName
+    return html`<span
+      style="display:inline-flex;align-items:center;gap:12px;max-width:100%;"
+    >
+      ${this._renderAvatar(user)}
+      <span style="display:flex;flex-direction:column;min-width:0;">
+        <span style="font-weight:500;overflow-wrap:anywhere;"
+          >${user.full_name || user.name}${isOwn
+            ? html` <span
+                style="font-weight:400;color:var(--grampsjs-text-secondary-color);"
+                >${this._('(you)')}</span
+              >`
+            : ''}</span
+        >
+        ${user.full_name
+          ? html`<span
+              style="font-size:13px;color:var(--grampsjs-text-secondary-color);overflow-wrap:anywhere;"
+              >${user.name}</span
+            >`
+          : ''}
+      </span>
+    </span>`
+  }
+
+  // The picture of the linked person, or the initials of the user. The
+  // classes come from the shared styles of grampsjs-table, which renders it.
+  _renderAvatar(user) {
+    const media = this._linkedPerson(user)?.media_list?.[0]
+    if (media?.ref) {
+      return html`<grampsjs-img
+        handle="${media.ref}"
+        .rect="${media.rect || []}"
+        circle
+        square
+        size="40"
+        mime=""
+        fallbackIcon="${mdiAccount}"
+        style="flex:none;width:40px;height:40px;"
+      ></grampsjs-img>`
+    }
+    return html`<span class="text-avatar" aria-hidden="true"
+      >${userInitials(user)}</span
+    >`
+  }
+
+  // Disabled and unconfirmed accounts are greyed out
+  _renderRole(role) {
+    const label = this._(userRoles[role])
+    if (role < 0) {
+      return html`<span style="color:var(--grampsjs-text-secondary-color);"
+        >${label}</span
+      >`
+    }
+    return label
+  }
+
+  _renderActions(user, index) {
+    return html`<span style="display:inline-flex;white-space:nowrap;">
+      <md-icon-button
+        class="edit"
+        aria-label="${this._('Edit user')}"
+        @click="${e => this._handleEditClick(e, user.name)}"
+        id="button-edit-${index}"
+      >
+        <grampsjs-icon
+          path="${mdiPencil}"
+          height="20"
+          width="20"
+          color="var(--mdc-theme-secondary)"
+        ></grampsjs-icon>
+      </md-icon-button>
+      <grampsjs-tooltip for="button-edit-${index}" .appState="${this.appState}">
+        ${this._('Edit user')}
+      </grampsjs-tooltip>
+      <md-icon-button
+        class="error"
+        aria-label="${this._('Delete user')}"
+        @click="${e => this._handleDeleteClick(e, user.name)}"
+        id="button-del-${index}"
+      >
+        <grampsjs-icon
+          path="${mdiDeleteForever}"
+          height="20"
+          width="20"
+          color="var(--grampsjs-alert-error-font-color)"
+        ></grampsjs-icon>
+      </md-icon-button>
+      <grampsjs-tooltip for="button-del-${index}" .appState="${this.appState}">
+        ${this._('Delete user')}
+      </grampsjs-tooltip>
+    </span>`
   }
 
   _canLinkPerson(user) {
     return this.personlink && canLinkInTree(user, this.ownTree, this.ismulti)
   }
 
-  _renderPerson(user) {
-    const person = this._canLinkPerson(user)
-      ? this.people[user.person_handle]
+  _linkedPerson(user) {
+    return this._canLinkPerson(user)
+      ? this.people[user.person_handle] ?? null
       : null
+  }
+
+  _linkedPersonName(user) {
+    const person = this._linkedPerson(user)
+    return person ? personName(person) : ''
+  }
+
+  _renderPerson(person) {
     if (!person) {
       return ''
     }
     return html`<a href="/person/${person.gramps_id}">${personName(person)}</a>`
   }
 
-  _renderFilterBar() {
-    return html`
-      <div class="filter-bar">
-        <md-filled-text-field
-          type="search"
-          label="${this._('Search')}"
-          .value="${this._filterText}"
-          @input="${e => {
-            this._filterText = e.target.value
-          }}"
-        ></md-filled-text-field>
-        <md-filled-select
-          label="${this._('Role')}"
-          .value="${this._filterRole}"
-          @change="${e => {
-            this._filterRole = e.target.value
-          }}"
-        >
-          <md-select-option value="${ALL_ROLES}">
-            <div slot="headline">${this._('All')}</div>
-          </md-select-option>
-          ${Object.keys(userRoles)
-            .map(Number)
-            .sort((a, b) => a - b)
-            .map(
-              role => html`
-                <md-select-option value="${role}">
-                  <div slot="headline">${this._(userRoles[role])}</div>
-                </md-select-option>
-              `
-            )}
-        </md-filled-select>
-        ${this._filterText || this._filterRole !== ALL_ROLES
-          ? html`
-              <button
-                class="clear-filters"
-                id="btn-clear-filters"
-                @click="${this._clearFilters}"
-              >
-                <grampsjs-icon
-                  path="${mdiFilterOff}"
-                  height="24"
-                  width="24"
-                  color="var(--mdc-theme-secondary)"
-                ></grampsjs-icon>
-              </button>
-              <grampsjs-tooltip for="btn-clear-filters">
-                ${this._('Clear all filters')}
-              </grampsjs-tooltip>
-            `
-          : ''}
-      </div>
-    `
-  }
-
-  _clearFilters() {
-    this._filterText = ''
-    this._filterRole = ALL_ROLES
+  // The number of users and the help next to the heading, as in the other
+  // settings sections
+  _renderHeading() {
+    return html`<h3 class="section-title">
+      ${this._('Users')}
+      <span class="count">${this.data.length}</span>
+      <grampsjs-help-button
+        path="administration/users/"
+        .appState="${this.appState}"
+      ></grampsjs-help-button>
+    </h3>`
   }
 
   _renderButtons() {
     return html`
-      <p class="toolbar">
-        <md-icon-button
-          class="edit"
-          aria-label="${this._('Add a new user')}"
-          @click="${this._handleAddClick}"
-          id="button-add"
-        >
+      <div class="actions">
+        <md-outlined-button @click="${this._handleAddClick}">
           <grampsjs-icon
+            slot="icon"
             path="${mdiAccountPlus}"
-            color="var(--mdc-theme-secondary)"
+            color="currentColor"
           ></grampsjs-icon>
-        </md-icon-button>
-        <grampsjs-tooltip for="button-add">
           ${this._('Add a new user')}
-        </grampsjs-tooltip>
-
-        <md-icon-button
-          class="edit"
-          aria-label="${this._('Import user accounts')}"
-          id="button-import"
-          @click="${this._handleImportClick}"
-        >
+        </md-outlined-button>
+        <md-outlined-button @click="${this._handleImportClick}">
           <grampsjs-icon
+            slot="icon"
             path="${mdiAccountMultiplePlus}"
-            color="var(--mdc-theme-secondary)"
+            color="currentColor"
           ></grampsjs-icon>
-        </md-icon-button>
-        <grampsjs-tooltip for="button-import">
-          ${this._('Import user accounts')}
-        </grampsjs-tooltip>
-
-        <md-icon-button
-          class="edit"
-          aria-label="${this._('Export user details')}"
-          id="button-export"
-          @click="${this._handleExportClick}"
-        >
+          ${this._('Import')}
+        </md-outlined-button>
+        <md-outlined-button @click="${this._handleExportClick}">
           <grampsjs-icon
+            slot="icon"
             path="${mdiDownload}"
-            color="var(--mdc-theme-secondary)"
+            color="currentColor"
           ></grampsjs-icon>
-        </md-icon-button>
-        <grampsjs-tooltip for="button-export">
-          ${this._('Export user details')}
-        </grampsjs-tooltip>
-        <grampsjs-help-button
-          path="administration/users/"
-          .appState="${this.appState}"
-        ></grampsjs-help-button>
-        <a
-          download="grampsweb-export-users.json"
-          href="${this._downloadUrl}"
-          id="downloadanchor"
-          >&nbsp;</a
-        >
-      </p>
+          ${this._('Export')}
+        </md-outlined-button>
+      </div>
+      <a
+        download="grampsweb-export-users.json"
+        href="${this._downloadUrl}"
+        id="downloadanchor"
+        aria-hidden="true"
+      ></a>
+    `
+  }
+
+  _renderFilters() {
+    return html`
+      <grampsjs-filters
+        .appState="${this.appState}"
+        nogoql
+        .definitions="${userFilterDefinitions(str => this._(str))}"
+        @filters:changed="${e => {
+          this._localFilters = e.detail.localFilters ?? []
+        }}"
+      ></grampsjs-filters>
     `
   }
 

@@ -3,6 +3,7 @@ import {css, html} from 'lit'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsConnectedComponent} from './GrampsjsConnectedComponent.js'
 import {fireEvent} from '../util.js'
+import './GrampsjsHelpButton.js'
 
 // options for min_role_ai
 const roleAiOptions = {
@@ -55,6 +56,10 @@ export class GrampsjsChatPermissions extends GrampsjsConnectedComponent {
           `
         )}
       </md-filled-select>
+      <grampsjs-help-button
+        path="user-guide/chat/"
+        .appState="${this.appState}"
+      ></grampsjs-help-button>
     </p> `
   }
 

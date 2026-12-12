@@ -10,6 +10,7 @@ import '@material/web/checkbox/checkbox.js'
 import {sharedStyles} from '../SharedStyles.js'
 import './GrampsjsFormString.js'
 import './GrampsjsFormSelectObjectList.js'
+import './GrampsjsHelpButton.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
 export const userRoles = {
@@ -44,6 +45,17 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
           display: flex;
           align-items: center;
           gap: 8px;
+        }
+
+        p.role {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+
+        p.role md-filled-select {
+          flex: 1;
+          min-width: 0;
         }
       `,
     ]
@@ -139,12 +151,8 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
           value="${this.data.email || ''}"
         ></grampsjs-form-string>
       </p>
-      <p>
-        <md-filled-select
-          @change="${this._handleRoleChange}"
-          id="role"
-          style="width: 100%;"
-        >
+      <p class="role">
+        <md-filled-select @change="${this._handleRoleChange}" id="role">
           ${Object.keys(userRoles)
             .map(Number)
             .sort((a, b) => a - b)
@@ -160,6 +168,11 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
               `
             )}
         </md-filled-select>
+        <!-- what each role may do -->
+        <grampsjs-help-button
+          path="install_setup/users/"
+          .appState="${this.appState}"
+        ></grampsjs-help-button>
       </p>
       ${this.personLink ? this._renderPerson() : ''}
     `

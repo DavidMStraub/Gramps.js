@@ -59,4 +59,17 @@ describe('GrampsjsFilters local sections', () => {
     filters._handleBuilderApply({detail: {tree}})
     expect(filters._tree).toBe(tree)
   })
+
+  it('renders the GOQL section unless nogoql is set', async () => {
+    const filters = new GrampsjsFilters()
+    filters.appState = {i18n: {lang: 'en', strings: {}}}
+    filters.definitions = [status]
+    document.body.appendChild(filters)
+    await filters.updateComplete
+    expect(filters.shadowRoot.querySelector('#input-goql')).not.toBeNull()
+    filters.nogoql = true
+    await filters.updateComplete
+    expect(filters.shadowRoot.querySelector('#input-goql')).toBeNull()
+    filters.remove()
+  })
 })

@@ -24,23 +24,6 @@ export class GrampsjsViewAnniversaries extends GrampsjsConnectedComponent {
         h3 {
           margin-bottom: 15px;
         }
-
-        /* the size of a person's avatar, so the text lines up with the
-           other lists on the dashboard */
-        .years {
-          height: 40px;
-          width: 40px;
-          border-radius: 50%;
-          background-color: var(--mdc-theme-primary);
-          opacity: 0.6;
-          color: var(--mdc-theme-on-primary);
-          font-size: 15px;
-          line-height: 40px;
-          display: inline-block;
-          text-align: center;
-          font-family: var(--grampsjs-heading-font-family);
-          font-weight: var(--grampsjs-font-weight-body);
-        }
       `,
     ]
   }
@@ -92,7 +75,7 @@ export class GrampsjsViewAnniversaries extends GrampsjsConnectedComponent {
         <span slot="headline"
           >${eventTitleFromProfile(event.profile, false)}</span
         >
-        <span slot="start" class="years">${years}</span>
+        <span slot="start" class="text-avatar">${years}</span>
         <span slot="supporting-text">
           <grampsjs-timedelta
             timestamp="${timestamp}"

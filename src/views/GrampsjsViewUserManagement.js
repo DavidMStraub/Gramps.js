@@ -6,7 +6,7 @@ import '@material/web/select/select-option'
 import {GrampsjsView} from './GrampsjsView.js'
 import {GrampsjsStaleDataMixin} from '../mixins/GrampsjsStaleDataMixin.js'
 import {apiVersionAtLeast, fireEvent} from '../util.js'
-import {apiGetOIDCConfig} from '../api.js'
+import {apiGetOIDCConfig, apiGetRegistrationEnabled} from '../api.js'
 import {saveMergeResume, takeMergeResume} from '../userMerge.js'
 import {
   canLinkInTree,
@@ -14,6 +14,7 @@ import {
   personHandleChange,
   supportsPersonLink,
 } from '../userPersonLink.js'
+import '../components/GrampsjsCollapsibleSection.js'
 import '../components/GrampsjsUsers.js'
 import '../components/GrampsjsShareUrl.js'
 import '../components/GrampsjsChatPermissions.js'
@@ -59,6 +60,8 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
       _ownName: {type: String},
       _people: {type: Object},
       _localAuth: {type: Boolean},
+      _registrationEnabled: {type: Boolean},
+      _oidcProviders: {type: Array},
     }
   }
 
@@ -71,6 +74,10 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     this._peopleRequest = 0
     // known once the authentication config has loaded
     this._localAuth = false
+    // false once the server says nobody can register in this tree
+    this._registrationEnabled = null
+    // the sign-in providers of the server, which name the linked accounts
+    this._oidcProviders = []
     // retried after signing in again
     this._pendingMerge = null
   }
@@ -112,24 +119,47 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     return `${url.origin}/register/${tree}`
   }
 
+  // The link leads to the registration of this tree, which only multi-tree
+  // servers need: single-tree servers offer it on the login page.
+  get _showRegisterLink() {
+    return (
+      !!this.dbInfo?.server?.multi_tree && this._registrationEnabled !== false
+    )
+  }
+
   renderContent() {
     return html`
+      ${this._showRegisterLink
+        ? html`<grampsjs-collapsible-section
+            heading="${this._('Registration')}"
+            description="${this._(
+              'How people can get an account in this tree'
+            )}"
+          >
+            <p>
+              ${this._(
+                'People who register with this link can sign in once you have given them a role.'
+              )}
+            </p>
+            <p class="register-link">
+              <span class="url">${this._registerUrl}</span>
+              <grampsjs-share-url
+                href="${this._registerUrl}"
+                .appState="${this.appState}"
+              ></grampsjs-share-url>
+            </p>
+          </grampsjs-collapsible-section>`
+        : ''}
       ${this.dbInfo?.server?.chat
-        ? html`<grampsjs-chat-permissions
-            .appState="${this.appState}"
-          ></grampsjs-chat-permissions>`
-        : ''}
-      ${this.dbInfo?.server?.multi_tree
-        ? html` <p class="register-link">
-            ${this._('Registration link')}:
-            <span class="url">${this._registerUrl}</span>
-            <grampsjs-share-url
-              href="${this._registerUrl}"
+        ? html`<grampsjs-collapsible-section
+            heading="${this._('Assistant')}"
+            description="${this._('Who may use AI features')}"
+          >
+            <grampsjs-chat-permissions
               .appState="${this.appState}"
-            ></grampsjs-share-url>
-          </p>`
+            ></grampsjs-chat-permissions>
+          </grampsjs-collapsible-section>`
         : ''}
-
       <grampsjs-users
         .appState="${this.appState}"
         .data="${this.userData}"
@@ -140,6 +170,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
         ?personlink="${this._personLink}"
         ownTree="${this._ownTree}"
         .people="${this._people}"
+        .providers="${this._oidcProviders}"
         @user:updated="${this._handleUserChanged}"
         @user:added="${this._handleUserAdded}"
         @user:deleted="${this._handleUserDeleted}"
@@ -161,12 +192,19 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     this._fetchUserData()
     this._fetchOwnName()
     this._fetchAuthConfig()
+    this._fetchRegistrationEnabled()
+  }
+
+  async _fetchRegistrationEnabled() {
+    this._registrationEnabled = await apiGetRegistrationEnabled(this._ownTree)
   }
 
   async _fetchAuthConfig() {
     const config = await apiGetOIDCConfig()
     this._localAuth =
       !('error' in config) && !(config.enabled && config.disable_local_auth)
+    this._oidcProviders =
+      !('error' in config) && config.enabled ? config.providers ?? [] : []
   }
 
   async _fetchOwnName() {
@@ -374,7 +412,12 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     const handles = this.userData
       .filter(user => canLinkInTree(user, this._ownTree, this._isMulti))
       .map(user => user.person_handle)
-    const people = await fetchLinkedPeople(this.appState, handles)
+    // the media list holds their picture
+    const people = await fetchLinkedPeople(
+      this.appState,
+      handles,
+      'handle,gramps_id,primary_name,media_list'
+    )
     if (request === this._peopleRequest) {
       this._people = people
     }
