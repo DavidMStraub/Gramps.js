@@ -573,5 +573,11 @@
     "Send welcome e-mail": "Odoslať uvítací e-mail",
     "Welcome e-mail sent": "Uvítací e-mail bol odoslaný",
     "All users": "Všetci používatelia",
-    "This note is also attached to other objects. Your changes will show there too.": "Táto poznámka je pripojená aj k iným objektom. Vaše zmeny sa tam tiež prejavia."
+    "This note is also attached to other objects. Your changes will show there too.": "Táto poznámka je pripojená aj k iným objektom. Vaše zmeny sa tam tiež prejavia.",
+    "(you)": "(vy)",
+    "Registration": "Registrácia",
+    "How people can get an account in this tree": "Ako si ľudia môžu vytvoriť účet v tomto rodokmeni",
+    "People who register with this link can sign in once you have given them a role.": "Ľudia, ktorí sa zaregistrujú prostredníctvom tohto odkazu, sa budú môcť prihlásiť, akonáhle im pridelíte rolu.",
+    "Who may use AI features": "Kto môže využívať funkcie umelej inteligencie",
+    "Pending accounts": "Čakajúce účty"
 }
