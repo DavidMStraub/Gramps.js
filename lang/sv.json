@@ -572,5 +572,11 @@
     "The information below applies to this media object for this citation.": "Informationen nedan gäller detta medieobjekt för denna citering.",
     "Send welcome e-mail": "Skicka välkomstmejl",
     "Welcome e-mail sent": "Välkomstmejl skickat",
-    "All users": "Alla användare"
+    "All users": "Alla användare",
+    "(you)": "(du)",
+    "Pending accounts": "Ej aktiverade konton",
+    "Registration": "Registrering",
+    "How people can get an account in this tree": "Hur man skaffar ett konto i det här det här släktträdet",
+    "People who register with this link can sign in once you have given them a role.": "De som registrerar sig via den här länken kan logga in så snart du har gett dem en roll.",
+    "Who may use AI features": "Vem som får använda AI-funktioner"
 }
