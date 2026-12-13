@@ -221,7 +221,14 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
         format: user => this._renderUser(user),
         sortValue: user => lower(user.full_name || user.name),
       },
-      {name: 'E-mail', sortValue: lower, hideWhenEmpty: true},
+      {
+        name: 'E-mail',
+        // a link that opens the mail program, as in the researcher details
+        format: email =>
+          email ? html`<a href="mailto:${email}">${email}</a>` : '',
+        sortValue: lower,
+        hideWhenEmpty: true,
+      },
       {
         name: 'Role',
         format: role => this._renderRole(role),
