@@ -572,5 +572,11 @@
     "Send welcome e-mail": "ウェルカムメールを送信する",
     "Welcome e-mail sent": "ウェルカムメールを送信しました",
     "All users": "すべてのユーザー",
-    "This note is also attached to other objects. Your changes will show there too.": "このメモは他のオブジェクトにも添付されます。変更内容もそこに表示されます。"
+    "This note is also attached to other objects. Your changes will show there too.": "このメモは他のオブジェクトにも添付されます。変更内容もそこに表示されます。",
+    "(you)": "(あなた)",
+    "Pending accounts": "保留中のアカウント",
+    "Registration": "登録",
+    "How people can get an account in this tree": "このツリーでアカウントを取得する方法",
+    "People who register with this link can sign in once you have given them a role.": "このリンクから登録した人は、あなたがその人に役割を割り当てると、サインインできるようになります。",
+    "Who may use AI features": "AI 機能を利用できる人"
 }
