@@ -573,5 +573,12 @@
     "The information below applies to this media object for this citation.": "A informação abaixo aplica-se a esta multimédia desta citação.",
     "Send welcome e-mail": "Enviar mensagem de boas-vindas",
     "Welcome e-mail sent": "Mensagem de boas-vindas enviada",
-    "All users": "Todos os utilizadores"
+    "All users": "Todos os utilizadores",
+    "(you)": "(você)",
+    "Pending accounts": "Contas pendentes",
+    "Registration": "Registo",
+    "How people can get an account in this tree": "Como obter uma conta nesta árvore",
+    "People who register with this link can sign in once you have given them a role.": "Quem se registar com esta ligação pode iniciar sessão assim que tiverem um papel.",
+    "Who may use AI features": "Quem pode usar a IA",
+    "This note is also attached to other objects. Your changes will show there too.": "A nota está associada a outros objectos. As alterações reflectir-se-ão neles."
 }
