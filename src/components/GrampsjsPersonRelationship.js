@@ -85,12 +85,6 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
     return {
       person1: {type: String},
       person2: {type: String},
-      // show nothing instead of "Not Related", for lists of many people
-      hideUnrelated: {type: Boolean, attribute: 'hide-unrelated'},
-      // look for a relationship through a marriage only without a blood
-      // relationship, for lists of many people: the search is slow, and
-      // each person would need one
-      bloodFirst: {type: Boolean, attribute: 'blood-first'},
     }
   }
 
@@ -98,8 +92,6 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
     super()
     this.person1 = ''
     this.person2 = ''
-    this.hideUnrelated = false
-    this.bloodFirst = false
   }
 
   getUrl() {
@@ -129,7 +121,7 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
     const distance = bloodDistance(relation)
     // a chain through a marriage has at least two links, so it cannot be
     // closer than a parent, sibling or grandparent
-    if (blood !== '' && (this.bloodFirst || !(distance > 2))) {
+    if (blood !== '' && !(distance > 2)) {
       return
     }
     const data = await this.appState.apiGet(
@@ -178,7 +170,7 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
       return html`&nbsp;`
     }
     if (relation === '') {
-      return this.hideUnrelated ? '' : html`${this._('Not Related')}`
+      return html`${this._('Not Related')}`
     }
     const other = this._data.data.other_relationship_string
     if (other) {
