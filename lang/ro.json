@@ -347,5 +347,7 @@
     "A number": "Un număr",
     "A file system path": "O cale de sistem de fișiere",
     "Any text": "Orice text",
-    "A list of text values. Each entry in the list represents one line of text.": "O listă de valori de text. Fiecare intrare din listă reprezintă o linie de text."
+    "A list of text values. Each entry in the list represents one line of text.": "O listă de valori de text. Fiecare intrare din listă reprezintă o linie de text.",
+    "Edit repository reference": "Editează referința repository",
+    "Unsaved changes restored": "Modificările nesalvate au fost restaurate"
 }
