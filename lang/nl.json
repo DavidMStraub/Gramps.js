@@ -572,5 +572,12 @@
     "The information below applies to this media object for this citation.": "Onderstaande informatie geldt voor dit mediaobject voor dit citaat.",
     "Send welcome e-mail": "Welkomstmail sturen",
     "Welcome e-mail sent": "Welkomstmail verstuurd",
-    "All users": "Alle gebruikers"
+    "All users": "Alle gebruikers",
+    "(you)": "(u)",
+    "Registration": "Registratie",
+    "How people can get an account in this tree": "Hoe mensen een account in deze stamboom kunnen krijgen",
+    "People who register with this link can sign in once you have given them a role.": "Mensen die zich met deze link registreren kunnen zich aanmelden wanneer u ze een rol hebt gegeven.",
+    "Who may use AI features": "Wie AI-functies mogen gebruiken",
+    "This note is also attached to other objects. Your changes will show there too.": "Deze notitie wordt ook aan andere objecten gehecht. Uw wijzigingen worden dat ook getoond.",
+    "Pending accounts": "Account in afwachting"
 }
