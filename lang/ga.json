@@ -572,5 +572,12 @@
     "The information below applies to this media object for this citation.": "Baineann an fhaisnéis thíos leis an réad meán seo don lua seo.",
     "Send welcome e-mail": "Seol ríomhphost fáilte",
     "Welcome e-mail sent": "Ríomhphost fáilte seolta",
-    "All users": "Gach úsáideoir"
+    "All users": "Gach úsáideoir",
+    "(you)": "(tú)",
+    "Pending accounts": "Cuntais ar feitheamh",
+    "Registration": "Clárú",
+    "How people can get an account in this tree": "Conas is féidir le daoine cuntas a fháil sa chrann seo",
+    "People who register with this link can sign in once you have given them a role.": "Is féidir le daoine a chláraíonn tríd an nasc seo logáil isteach nuair a bheidh ról sannta agat dóibh.",
+    "Who may use AI features": "Cé ar féidir leo gnéithe AI a úsáid",
+    "This note is also attached to other objects. Your changes will show there too.": "Tá an nóta seo ceangailte le rudaí eile freisin. Beidh do chuid athruithe le feiceáil ansin freisin."
 }
