@@ -321,5 +321,13 @@
     "Enter a search URL with template variables for person data. Available variables:": "Introdu un URL de căutare cu variabile șablon pentru datele persoanei. Variabile disponibile:",
     "Unfortunately, your browser does not support the display of PDF files. To view the file anyway, you can download it using the button below.": "Din păcate, browserul tău nu suportă afișarea fișierelor PDF. Pentru a vizualiza fișierul oricum, îl poți descărca folosind butonul de mai jos.",
     "%s generations": "%s generații",
-    "Show less": "Afișează mai puțin"
+    "Show less": "Afișează mai puțin",
+    "Most specific position on the human Y chromosome tree": "Cea mai specifică poziție din arborele cromozomului Y uman",
+    "Paternal Lineage": "Linia paternă",
+    "Add Y-DNA data": "Adaugă date Y-DNA",
+    "User Documentation": "Documentație utilizator",
+    "Administrator Documentation": "Documentație administrator",
+    "Forum": "Forum",
+    "Quick Access": "Access Rapid",
+    "Documentation": "Quick Access"
 }
