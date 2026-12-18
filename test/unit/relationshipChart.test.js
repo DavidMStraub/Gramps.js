@@ -528,6 +528,154 @@ describe('RelationshipChart', () => {
     }
   })
 
+  it('breaks a bar where a line of another family crosses it', async () => {
+    // The children of two couples marry each other, so the bars of the two
+    // couples run one above the other, crossed by the lines down from them
+    const fGM = family('fGM', 'G', 'M', [
+      childRef('A'),
+      childRef('K'),
+      childRef('L'),
+      childRef('O'),
+    ])
+    const fHR = family('fHR', 'H', 'R', [
+      childRef('P'),
+      childRef('E'),
+      childRef('I'),
+    ])
+    const fPA = family('fPA', 'P', 'A', [])
+    const fKE = family('fKE', 'K', 'E', [])
+    const fOI = family('fOI', 'O', 'I', [])
+    const fFL = family('fFL', 'F', 'L', [])
+    const chart = new RelationshipChart()
+    chart.update(
+      await layoutRelationships(
+        new FamilyGraph([
+          person('G', {families: [fGM]}),
+          person('M', {families: [fGM]}),
+          person('H', {families: [fHR]}),
+          person('R', {families: [fHR]}),
+          person('A', {primary_parent_family: fGM, families: [fPA]}),
+          person('K', {primary_parent_family: fGM, families: [fKE]}),
+          person('L', {primary_parent_family: fGM, families: [fFL]}),
+          person('O', {primary_parent_family: fGM, families: [fOI]}),
+          person('P', {primary_parent_family: fHR, families: [fPA]}),
+          person('E', {primary_parent_family: fHR, families: [fKE]}),
+          person('I', {primary_parent_family: fHR, families: [fOI]}),
+          person('F', {families: [fFL]}),
+        ]),
+        'A'
+      ),
+      size
+    )
+    const paths = [...chart.node.querySelectorAll('path.link')]
+    // The vertical lines of every path, and the horizontal lines it draws,
+    // where a move starts a new piece
+    const segments = path => {
+      const result = []
+      let pen = null
+      for (const [, command, args] of path
+        .getAttribute('d')
+        .matchAll(/([MLQ])([^MLQ]*)/g)) {
+        const point = args
+          .trim()
+          .split(/[\s,]+/)
+          .map(Number)
+          .slice(-2)
+        if (command === 'L') {
+          result.push([pen, point])
+        }
+        pen = point
+      }
+      return result
+    }
+    const isVertical = ([a, b]) => Math.abs(a[0] - b[0]) < 0.5
+    const crossings = []
+    for (const path of paths) {
+      for (const [a, b] of segments(path).filter(s => !isVertical(s))) {
+        const [left, right] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])]
+        for (const other of paths) {
+          for (const [c, d] of segments(other).filter(isVertical)) {
+            const [top, bottom] = [Math.min(c[1], d[1]), Math.max(c[1], d[1])]
+            if (
+              c[0] > left + 0.5 &&
+              c[0] < right - 0.5 &&
+              a[1] > top + 0.5 &&
+              a[1] < bottom - 0.5
+            ) {
+              crossings.push(path.__data__.source.key)
+            }
+          }
+        }
+      }
+    }
+    // The lines cross the bars of both couples, which have gaps there, so
+    // no drawn horizontal piece is crossed by a vertical line
+    expect(
+      paths.some(path => path.getAttribute('d').match(/M/g).length > 1)
+    ).toBe(true)
+    expect(crossings).toEqual([])
+    const gaps = paths.flatMap(path => path.__data__.gaps)
+    expect(gaps.length).toBeGreaterThan(0)
+  })
+
+  it('breaks a bar where the line to a single child straight below crosses it', async () => {
+    // F and M have one child, C, straight below them. G and H have two
+    // children on either side of C, so their bar crosses C's line at the
+    // height where C's line is split into the stem and the branch.
+    const fFM = family('fFM', 'F', 'M', [childRef('C')])
+    const fGH = family('fGH', 'G', 'H', [childRef('D'), childRef('E')])
+    const layout = await layoutRelationships(
+      new FamilyGraph([
+        person('F', {families: [fFM]}),
+        person('M', {families: [fFM]}),
+        person('G', {families: [fGH]}),
+        person('H', {families: [fGH]}),
+        person('C', {primary_parent_family: fFM}),
+        person('D', {primary_parent_family: fGH}),
+        person('E', {primary_parent_family: fGH}),
+      ]),
+      'C'
+    )
+    const of = key => layout.links.filter(link => link.source.key === key)
+    const [single] = of('family:fFM')
+    const [x, y] = single.points[1]
+    single.points = [
+      single.points[0],
+      [x, y],
+      [x, y],
+      [x, single.points.at(-1)[1]],
+    ]
+    const [left, right] = [x - 300, x + 300]
+    for (const link of of('family:fGH')) {
+      const childX = link.target.key === 'person:D' ? left : right
+      link.points = [
+        link.points[0],
+        [link.points[0][0], y],
+        [childX, y],
+        [childX, link.points.at(-1)[1]],
+      ]
+    }
+    const chart = new RelationshipChart()
+    chart.update(layout, size)
+    const drawn = key =>
+      [...chart.node.querySelectorAll('path.link')]
+        .map(path => path.__data__)
+        .filter(link => link.source.key === key)
+    const gaps = drawn('family:fGH').flatMap(link => link.gaps)
+    expect(gaps).toHaveLength(1)
+    expectClose(gaps[0], [x, y])
+    // The stem and the branch of F and M join where they meet
+    expect(drawn('family:fFM').flatMap(link => link.gaps)).toEqual([])
+  })
+
+  it('leaves no gap where lines of one family join', async () => {
+    const chart = new RelationshipChart()
+    chart.update(await layoutRelationships(graph, 'R'), size)
+    for (const path of chart.node.querySelectorAll('path.link')) {
+      expect(path.__data__.gaps).toEqual([])
+    }
+  })
+
   it('fits the whole chart into the view when asked', async () => {
     const chart = new RelationshipChart()
     const layout = await layoutRelationships(graph, 'R')

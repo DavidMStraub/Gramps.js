@@ -1,5 +1,5 @@
 import {ChartCanvas, place} from './ChartCanvas.js'
-import {cornerRadius, roundedPath, sameX} from './connectors.js'
+import {cornerRadius, roundedPath, sameX, samePoint} from './connectors.js'
 import {
   appendFamilyMarker,
   familyMarkerPosition,
@@ -105,7 +105,119 @@ function trunksAndBranches(links) {
       }
     }
   }
-  return [...trunks.values(), ...branches]
+  const drawn = [...trunks.values(), ...branches]
+  addCrossingGaps(drawn)
+  return drawn
+}
+
+// Returns the lines that make up the path of a drawn link, each as the
+// points of its corners
+function linesOf(link) {
+  if (link.kind !== 'trunk') {
+    return [[...(link.lead ? [link.lead] : []), ...link.route]]
+  }
+  const [stemStart, stemEnd] = link.route
+  const {left, right} = link.barEnds
+  const [stemX, barY] = stemEnd
+  if (link.stemTurns) {
+    const end = sameX(stemX, link.left) ? right : left
+    return [[stemStart, stemEnd, [end, barY]]]
+  }
+  if (sameX(left, right)) {
+    return [[stemStart, stemEnd]]
+  }
+  return [
+    [stemStart, stemEnd],
+    [
+      [left, barY],
+      [right, barY],
+    ],
+  ]
+}
+
+// Joins the vertical pieces of one source that continue each other into one
+// line, such as the stem and the branch to a single child straight below,
+// which meet where the source's bar would be
+function joinVerticals(pieces) {
+  const sorted = [...pieces].sort(
+    (a, b) => a.source.localeCompare(b.source) || a.x - b.x || a.top - b.top
+  )
+  const joined = []
+  for (const piece of sorted) {
+    const last = joined.at(-1)
+    if (
+      last &&
+      last.source === piece.source &&
+      sameX(last.x, piece.x) &&
+      piece.top <= last.bottom + 0.5
+    ) {
+      last.bottom = Math.max(last.bottom, piece.bottom)
+    } else {
+      joined.push({...piece})
+    }
+  }
+  return joined
+}
+
+// Gives each drawn link the `gaps` of its horizontal lines: the points where
+// a vertical line crosses them. A vertical line that only ends at a
+// horizontal one joins it. So does a line of the same source that passes
+// through its bar where its pieces meet, like the stem and a branch straight
+// below it.
+function addCrossingGaps(links) {
+  const horizontal = []
+  const pieces = []
+  // Where the vertical pieces of each source end
+  const ends = new Map()
+  const addEnd = (source, end) => {
+    if (!ends.has(source)) {
+      ends.set(source, [])
+    }
+    ends.get(source).push(end)
+  }
+  const isEnd = (source, end) =>
+    (ends.get(source) ?? []).some(other => samePoint(other, end))
+  for (const link of links) {
+    link.gaps = []
+    const source = link.source.key
+    for (const line of linesOf(link)) {
+      for (let i = 1; i < line.length; i += 1) {
+        const [[x0, y0], [x1, y1]] = [line[i - 1], line[i]]
+        if (sameX(y0, y1) && !sameX(x0, x1)) {
+          horizontal.push({
+            link,
+            source,
+            y: y0,
+            left: Math.min(x0, x1),
+            right: Math.max(x0, x1),
+          })
+        } else if (sameX(x0, x1) && !sameX(y0, y1)) {
+          pieces.push({
+            source,
+            x: x0,
+            top: Math.min(y0, y1),
+            bottom: Math.max(y0, y1),
+          })
+          addEnd(source, [x0, y0])
+          addEnd(source, [x1, y1])
+        }
+      }
+    }
+  }
+  const vertical = joinVerticals(pieces)
+  const inside = (value, low, high) => value > low + 0.5 && value < high - 0.5
+  for (const {link, source, y, left, right} of horizontal) {
+    for (const other of vertical) {
+      const {x, top, bottom} = other
+      if (
+        inside(x, left, right) &&
+        inside(y, top, bottom) &&
+        !(other.source === source && isEnd(source, [x, y]))
+      ) {
+        link.gaps.push([x, y])
+      }
+    }
+  }
 }
 
 // Draws layouts from `layoutRelationships`. Nodes are matched across layouts
@@ -187,28 +299,16 @@ export class RelationshipChart extends ChartCanvas {
     return true
   }
 
-  // A link is drawn along its route, moved with its start
+  // A link is drawn along its route, moved with its start, with gaps where
+  // other lines cross it
   linkPath([start], link) {
     const {route} = link
     const [dx, dy] = [start[0] - route[0][0], start[1] - route[0][1]]
     const move = ([x, y]) => [x + dx, y + dy]
-    if (link.kind === 'trunk') {
-      const [stemStart, stemEnd] = route.map(move)
-      const [left, right] = [link.barEnds.left + dx, link.barEnds.right + dx]
-      const [stemX, barY] = stemEnd
-      if (link.stemTurns) {
-        const end = sameX(stemX, link.left + dx) ? right : left
-        return roundedPath([stemStart, stemEnd, [end, barY]])
-      }
-      if (sameX(left, right)) {
-        return roundedPath([stemStart, stemEnd])
-      }
-      return `${roundedPath([stemStart, stemEnd])}M${left},${barY}H${right}`
-    }
-    return roundedPath([
-      ...(link.lead ? [move(link.lead)] : []),
-      ...route.map(move),
-    ])
+    const gaps = (link.gaps ?? []).map(move)
+    return linesOf(link)
+      .map(line => roundedPath(line.map(move), gaps))
+      .join('')
   }
 
   styleLinks(links, palette) {
