@@ -1,5 +1,5 @@
 import {ChartCanvas, place} from './ChartCanvas.js'
-import {cornerRadius, roundedPath, sameX} from './connectors.js'
+import {cornerRadius, roundedPath, sameX, samePoint} from './connectors.js'
 import {
   appendFamilyMarker,
   familyMarkerPosition,
@@ -135,38 +135,85 @@ function linesOf(link) {
   ]
 }
 
+// Joins the vertical pieces of one source that continue each other into one
+// line, such as the stem and the branch to a single child straight below,
+// which meet where the source's bar would be
+function joinVerticals(pieces) {
+  const sorted = [...pieces].sort(
+    (a, b) => a.source.localeCompare(b.source) || a.x - b.x || a.top - b.top
+  )
+  const joined = []
+  for (const piece of sorted) {
+    const last = joined.at(-1)
+    if (
+      last &&
+      last.source === piece.source &&
+      sameX(last.x, piece.x) &&
+      piece.top <= last.bottom + 0.5
+    ) {
+      last.bottom = Math.max(last.bottom, piece.bottom)
+    } else {
+      joined.push({...piece})
+    }
+  }
+  return joined
+}
+
 // Gives each drawn link the `gaps` of its horizontal lines: the points where
-// a vertical line crosses them. Lines that join meet at the end of at least
-// one of them, so only lines that cross pass through each other.
+// a vertical line crosses them. A vertical line that only ends at a
+// horizontal one joins it. So does a line of the same source that passes
+// through its bar where its pieces meet, like the stem and a branch straight
+// below it.
 function addCrossingGaps(links) {
   const horizontal = []
-  const vertical = []
+  const pieces = []
+  // Where the vertical pieces of each source end
+  const ends = new Map()
+  const addEnd = (source, end) => {
+    if (!ends.has(source)) {
+      ends.set(source, [])
+    }
+    ends.get(source).push(end)
+  }
+  const isEnd = (source, end) =>
+    (ends.get(source) ?? []).some(other => samePoint(other, end))
   for (const link of links) {
     link.gaps = []
+    const source = link.source.key
     for (const line of linesOf(link)) {
       for (let i = 1; i < line.length; i += 1) {
         const [[x0, y0], [x1, y1]] = [line[i - 1], line[i]]
         if (sameX(y0, y1) && !sameX(x0, x1)) {
           horizontal.push({
             link,
+            source,
             y: y0,
             left: Math.min(x0, x1),
             right: Math.max(x0, x1),
           })
         } else if (sameX(x0, x1) && !sameX(y0, y1)) {
-          vertical.push({
+          pieces.push({
+            source,
             x: x0,
             top: Math.min(y0, y1),
             bottom: Math.max(y0, y1),
           })
+          addEnd(source, [x0, y0])
+          addEnd(source, [x1, y1])
         }
       }
     }
   }
+  const vertical = joinVerticals(pieces)
   const inside = (value, low, high) => value > low + 0.5 && value < high - 0.5
-  for (const {link, y, left, right} of horizontal) {
-    for (const {x, top, bottom} of vertical) {
-      if (inside(x, left, right) && inside(y, top, bottom)) {
+  for (const {link, source, y, left, right} of horizontal) {
+    for (const other of vertical) {
+      const {x, top, bottom} = other
+      if (
+        inside(x, left, right) &&
+        inside(y, top, bottom) &&
+        !(other.source === source && isEnd(source, [x, y]))
+      ) {
         link.gaps.push([x, y])
       }
     }

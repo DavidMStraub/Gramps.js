@@ -618,6 +618,56 @@ describe('RelationshipChart', () => {
     expect(gaps.length).toBeGreaterThan(0)
   })
 
+  it('breaks a bar where the line to a single child straight below crosses it', async () => {
+    // F and M have one child, C, straight below them. G and H have two
+    // children on either side of C, so their bar crosses C's line at the
+    // height where C's line is split into the stem and the branch.
+    const fFM = family('fFM', 'F', 'M', [childRef('C')])
+    const fGH = family('fGH', 'G', 'H', [childRef('D'), childRef('E')])
+    const layout = await layoutRelationships(
+      new FamilyGraph([
+        person('F', {families: [fFM]}),
+        person('M', {families: [fFM]}),
+        person('G', {families: [fGH]}),
+        person('H', {families: [fGH]}),
+        person('C', {primary_parent_family: fFM}),
+        person('D', {primary_parent_family: fGH}),
+        person('E', {primary_parent_family: fGH}),
+      ]),
+      'C'
+    )
+    const of = key => layout.links.filter(link => link.source.key === key)
+    const [single] = of('family:fFM')
+    const [x, y] = single.points[1]
+    single.points = [
+      single.points[0],
+      [x, y],
+      [x, y],
+      [x, single.points.at(-1)[1]],
+    ]
+    const [left, right] = [x - 300, x + 300]
+    for (const link of of('family:fGH')) {
+      const childX = link.target.key === 'person:D' ? left : right
+      link.points = [
+        link.points[0],
+        [link.points[0][0], y],
+        [childX, y],
+        [childX, link.points.at(-1)[1]],
+      ]
+    }
+    const chart = new RelationshipChart()
+    chart.update(layout, size)
+    const drawn = key =>
+      [...chart.node.querySelectorAll('path.link')]
+        .map(path => path.__data__)
+        .filter(link => link.source.key === key)
+    const gaps = drawn('family:fGH').flatMap(link => link.gaps)
+    expect(gaps).toHaveLength(1)
+    expectClose(gaps[0], [x, y])
+    // The stem and the branch of F and M join where they meet
+    expect(drawn('family:fFM').flatMap(link => link.gaps)).toEqual([])
+  })
+
   it('leaves no gap where lines of one family join', async () => {
     const chart = new RelationshipChart()
     chart.update(await layoutRelationships(graph, 'R'), size)
