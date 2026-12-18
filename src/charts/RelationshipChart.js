@@ -105,7 +105,72 @@ function trunksAndBranches(links) {
       }
     }
   }
-  return [...trunks.values(), ...branches]
+  const drawn = [...trunks.values(), ...branches]
+  addCrossingGaps(drawn)
+  return drawn
+}
+
+// Returns the lines that make up the path of a drawn link, each as the
+// points of its corners
+function linesOf(link) {
+  if (link.kind !== 'trunk') {
+    return [[...(link.lead ? [link.lead] : []), ...link.route]]
+  }
+  const [stemStart, stemEnd] = link.route
+  const {left, right} = link.barEnds
+  const [stemX, barY] = stemEnd
+  if (link.stemTurns) {
+    const end = sameX(stemX, link.left) ? right : left
+    return [[stemStart, stemEnd, [end, barY]]]
+  }
+  if (sameX(left, right)) {
+    return [[stemStart, stemEnd]]
+  }
+  return [
+    [stemStart, stemEnd],
+    [
+      [left, barY],
+      [right, barY],
+    ],
+  ]
+}
+
+// Gives each drawn link the `gaps` of its horizontal lines: the points where
+// a vertical line crosses them. Lines that join meet at the end of at least
+// one of them, so only lines that cross pass through each other.
+function addCrossingGaps(links) {
+  const horizontal = []
+  const vertical = []
+  for (const link of links) {
+    link.gaps = []
+    for (const line of linesOf(link)) {
+      for (let i = 1; i < line.length; i += 1) {
+        const [[x0, y0], [x1, y1]] = [line[i - 1], line[i]]
+        if (sameX(y0, y1) && !sameX(x0, x1)) {
+          horizontal.push({
+            link,
+            y: y0,
+            left: Math.min(x0, x1),
+            right: Math.max(x0, x1),
+          })
+        } else if (sameX(x0, x1) && !sameX(y0, y1)) {
+          vertical.push({
+            x: x0,
+            top: Math.min(y0, y1),
+            bottom: Math.max(y0, y1),
+          })
+        }
+      }
+    }
+  }
+  const inside = (value, low, high) => value > low + 0.5 && value < high - 0.5
+  for (const {link, y, left, right} of horizontal) {
+    for (const {x, top, bottom} of vertical) {
+      if (inside(x, left, right) && inside(y, top, bottom)) {
+        link.gaps.push([x, y])
+      }
+    }
+  }
 }
 
 // Draws layouts from `layoutRelationships`. Nodes are matched across layouts
@@ -187,28 +252,16 @@ export class RelationshipChart extends ChartCanvas {
     return true
   }
 
-  // A link is drawn along its route, moved with its start
+  // A link is drawn along its route, moved with its start, with gaps where
+  // other lines cross it
   linkPath([start], link) {
     const {route} = link
     const [dx, dy] = [start[0] - route[0][0], start[1] - route[0][1]]
     const move = ([x, y]) => [x + dx, y + dy]
-    if (link.kind === 'trunk') {
-      const [stemStart, stemEnd] = route.map(move)
-      const [left, right] = [link.barEnds.left + dx, link.barEnds.right + dx]
-      const [stemX, barY] = stemEnd
-      if (link.stemTurns) {
-        const end = sameX(stemX, link.left + dx) ? right : left
-        return roundedPath([stemStart, stemEnd, [end, barY]])
-      }
-      if (sameX(left, right)) {
-        return roundedPath([stemStart, stemEnd])
-      }
-      return `${roundedPath([stemStart, stemEnd])}M${left},${barY}H${right}`
-    }
-    return roundedPath([
-      ...(link.lead ? [move(link.lead)] : []),
-      ...route.map(move),
-    ])
+    const gaps = (link.gaps ?? []).map(move)
+    return linesOf(link)
+      .map(line => roundedPath(line.map(move), gaps))
+      .join('')
   }
 
   styleLinks(links, palette) {
