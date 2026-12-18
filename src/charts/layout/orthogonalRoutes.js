@@ -14,6 +14,13 @@
 export const trackSpacing = 10
 export const gapMargin = 20
 
+// Lines in a gap between two rows that has more room than they need are
+// spread over it, so that they are easier to tell apart: up to
+// `maxTrackSpacing` pixels apart and no closer than `spreadMargin` pixels to
+// the rows
+export const maxTrackSpacing = 20
+export const spreadMargin = 14
+
 // Least horizontal distance in pixels between a vertical line through a row
 // and the vertical lines of other links in the gaps on either side, and the
 // furthest such a line moves aside for that. Graphviz keeps a distance of
@@ -268,8 +275,22 @@ export function routeLinks(rows, links) {
     if (gap === rows.length - 1) {
       return top + gapMargin + track * trackSpacing
     }
-    const middle = (top + rows[gap + 1].top + shifts[gap + 1]) / 2
-    return middle + (track - Math.max(0, count - 1) / 2) * trackSpacing
+    const bottom = rows[gap + 1].top + shifts[gap + 1]
+    const middle = (top + bottom) / 2
+    return middle + (track - Math.max(0, count - 1) / 2) * spacing(gap, count)
+  }
+
+  // A gap that rows moved down for is just high enough for its lines at
+  // `trackSpacing`; in any other, the lines spread over the room there is
+  const spacing = (gap, count) => {
+    const room = rows[gap + 1].top - rows[gap].bottom
+    if (count < 2 || shifts[gap + 1] > shifts[gap]) {
+      return trackSpacing
+    }
+    return Math.min(
+      maxTrackSpacing,
+      Math.max(trackSpacing, (room - 2 * spreadMargin) / (count - 1))
+    )
   }
 
   const routes = routed.map((link, i) => {

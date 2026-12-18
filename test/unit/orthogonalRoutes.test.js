@@ -2,7 +2,9 @@ import {describe, it, expect} from 'vitest'
 import {
   assignTracks,
   gapMargin,
+  maxTrackSpacing,
   routeLinks,
+  spreadMargin,
   trackSpacing,
 } from '../../src/charts/layout/orthogonalRoutes.js'
 
@@ -90,7 +92,26 @@ describe('routeLinks', () => {
   it('puts the bars of families that overlap at different heights', () => {
     const {routes} = routeLinks(rows, [link('f', 0, 400), link('g', 200, -200)])
     const [f, g] = routes.map(route => route[1][1])
-    expect(Math.abs(f - g)).toBe(trackSpacing)
+    // The gap has room to spare, so the bars are as far apart as they get
+    expect(Math.abs(f - g)).toBe(maxTrackSpacing)
+    expect((f + g) / 2).toBe(100)
+  })
+
+  it('spreads the bars over a gap that has room for them', () => {
+    // 65 pixels between the rows, as in the relationship chart
+    const close = [0, 155].map(y => ({top: y - 45, bottom: y + 45}))
+    const bars = ['f', 'g', 'h'].map((owner, i) => ({
+      owner,
+      start: {row: 0, x: i * 100, y: 45},
+      end: {row: 1, x: 1000 - i * 100, y: 110},
+      legs: [{gap: 0, from: i * 100, to: 1000 - i * 100}],
+    }))
+    const {routes, shifts} = routeLinks(close, bars)
+    expect(shifts).toEqual([0, 0])
+    const heights = routes.map(route => route[1][1]).sort((a, b) => a - b)
+    expect(heights[0]).toBeCloseTo(45 + spreadMargin)
+    expect(heights[2]).toBeCloseTo(110 - spreadMargin)
+    expect(heights[1] - heights[0]).toBeGreaterThan(trackSpacing)
   })
 
   it('ends a line from above higher than a line going down at the same x', () => {
@@ -117,6 +138,8 @@ describe('routeLinks', () => {
     const heights = routes.map(route => route[1][1]).sort((a, b) => a - b)
     expect(heights[0]).toBe(45 + gapMargin)
     expect(heights.at(-1)).toBe(155 + shifts[1] - gapMargin)
+    // The rows moved apart just far enough for the bars, which do not spread
+    expect(heights[1] - heights[0]).toBe(trackSpacing)
     // The ends move with their rows
     for (const route of routes) {
       expect(route.at(-1)[1]).toBe(155 + shifts[1])
