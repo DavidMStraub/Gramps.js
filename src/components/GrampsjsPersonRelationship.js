@@ -89,6 +89,9 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
     return {
       person1: {type: String},
       person2: {type: String},
+      // The app path the relationship links to, such as a chart of how the
+      // two are related, or '' for no link
+      href: {type: String},
     }
   }
 
@@ -96,6 +99,7 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
     super()
     this.person1 = ''
     this.person2 = ''
+    this.href = ''
   }
 
   getUrl() {
@@ -177,11 +181,11 @@ export class GrampsjsPersonRelationship extends GrampsjsConnectedComponent {
       return html`${this._('Not Related')}`
     }
     const other = this._data.data.other_relationship_string
-    if (other) {
-      return html`${relation}
-        <div class="other">${other}</div>`
-    }
-    return html`${relation}`
+    const content = other
+      ? html`${relation}
+          <div class="other">${other}</div>`
+      : html`${relation}`
+    return this.href ? html`<a href="/${this.href}">${content}</a>` : content
   }
 }
 
