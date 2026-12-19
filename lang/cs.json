@@ -578,5 +578,8 @@
     "Registration": "Registrace",
     "How people can get an account in this tree": "Jak mohou lidé získat účet v tomto stromu",
     "People who register with this link can sign in once you have given them a role.": "Lidé, kteří se zaregistrují pomocí tohoto odkazu, se mohou přihlásit, jakmile jim přidělíte roli.",
-    "Who may use AI features": "Kdo smí používat funkce AI"
+    "Who may use AI features": "Kdo smí používat funkce AI",
+    "Connection to another person": "Vztah k další osobě",
+    "Blood relatives only": "Pouze pokrevní příbuzní",
+    "No relationship found": "Nebyl nalezen žádný příbuzenský vztah"
 }
