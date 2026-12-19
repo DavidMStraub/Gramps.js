@@ -428,5 +428,9 @@
     "Failed to fetch the Blog tag": "Блог билдәһен алып булманы",
     "Only the most recent revisions are shown.": "Тик һуңғы үҙгәртеүҙәр генә күрһәтелә.",
     "This Gramps Web instance has already been set up. Log in with an existing account.": "Gramps Web-тың был өлгөһө инде көйләнгән. Булған иҫәп яҙмаһы менән инегеҙ.",
-    "Profile picture": "Профиль рәсеме"
+    "Profile picture": "Профиль рәсеме",
+    "Add profile picture": "Профиль рәсемен өҫтәү",
+    "Desktop sync": "Компьютер менән синхронлау",
+    "Add sync device": "Синхронлау ҡоролмаһын өҫтәү",
+    "Device name": "Ҡоролма исеме"
 }
