@@ -579,5 +579,8 @@
     "How people can get an account in this tree": "Ako môžu ľudia získať účet v tomto strome",
     "People who register with this link can sign in once you have given them a role.": "Ľudia, ktorí sa zaregistrujú prostredníctvom tohto odkazu, sa budú môcť prihlásiť, akonáhle im pridelíte rolu.",
     "Who may use AI features": "Kto môže využívať funkcie umelej inteligencie",
-    "Pending accounts": "Čakajúce účty"
+    "Pending accounts": "Čakajúce účty",
+    "Connection to another person": "Vzťah k ďalšej osobe",
+    "Blood relatives only": "Iba pokrvní príbuzní",
+    "No relationship found": "Nenašiel sa žiadny vzťah"
 }
