@@ -533,5 +533,12 @@
     "The filter could not be saved.": "Le filtre n'a pas pu être enregistré.",
     "The file is too large for the server to accept.": "Le fichier est trop volumineux pour être accepté par le serveur.",
     "The server is unavailable or did not respond in time. Try again later.": "Le serveur est indisponible ou n'a pas répondu à temps. Réessayez plus tard.",
-    "Files were found for %s of %s media objects without a file.": "Des fichiers ont été trouvés pour %s des %s objets média sans fichier."
+    "Files were found for %s of %s media objects without a file.": "Des fichiers ont été trouvés pour %s des %s objets média sans fichier.",
+    "Show in menu": "Afficher dans le menu",
+    "Remove %s?": "Supprimer %s ?",
+    "It is removed for everyone in this tree.": "Il est supprimé pour tout le monde dans cet arbre.",
+    "Conflicts with %s": "Conflits avec %",
+    "Withdrawn": "Retiré",
+    "(you)": "(vous)",
+    "Registration": "Inscription"
 }
