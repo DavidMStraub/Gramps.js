@@ -14,6 +14,14 @@ export const LOADING_STATE_DB_SCHEMA_MISMATCH = 4
 export const LOADING_STATE_NO_TREE = 5
 export const LOADING_STATE_READY = 10
 
+// Returns the app path of a URL path without its leading slash, such as
+// `tree/relationship/I0001/I0002`: the page and up to three IDs, missing ones
+// empty
+export function parsePath(path) {
+  const [page, pageId = '', pageId2 = '', pageId3 = ''] = path.split('/')
+  return {page, pageId, pageId2, pageId3}
+}
+
 // Decide which pre-ready view (if any) to show for a given loading state.
 //
 // Pure: no `this`, no window, no rendering. Returns an object describing the

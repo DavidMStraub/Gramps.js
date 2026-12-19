@@ -9,7 +9,28 @@ import {
   LOADING_STATE_READY,
   selectPreReadyView,
   treeFromPath,
+  parsePath,
 } from '../../src/routing.js'
+
+describe('parsePath', () => {
+  it('reads the page and up to three IDs', () => {
+    expect(parsePath('tree/relationship/I0001/I0002')).toEqual({
+      page: 'tree',
+      pageId: 'relationship',
+      pageId2: 'I0001',
+      pageId3: 'I0002',
+    })
+  })
+
+  it('leaves missing IDs empty', () => {
+    expect(parsePath('people')).toEqual({
+      page: 'people',
+      pageId: '',
+      pageId2: '',
+      pageId3: '',
+    })
+  })
+})
 
 describe('selectPreReadyView', () => {
   it('shows the initial loading view', () => {
