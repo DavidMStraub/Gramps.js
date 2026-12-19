@@ -459,7 +459,7 @@ export class FanChart {
           })
         },
         exit: exit => {
-          exit.selectAll('text').remove()
+          exit.selectAll('text, .fan-line').remove()
           exit.select('.fan-arc').attr('id', null)
         },
         duration,
@@ -469,7 +469,7 @@ export class FanChart {
     })
     cells.select('.fan-arc').attr('id', d => d.key)
 
-    cells.selectAll('text').remove()
+    cells.selectAll('text, .fan-line').remove()
     if (continues) {
       this._drawArcs(this._motion.t)
     } else if (duration > 0 && relation.kind === 'lineage') {
@@ -540,7 +540,7 @@ export class FanChart {
 
   _drawNames() {
     const cells = this._arcs.selectChildren('.fan-cell')
-    cells.selectAll('text').remove()
+    cells.selectAll('text, .fan-line').remove()
     appendNames(cells, this._nameOptions)
   }
 }
@@ -597,10 +597,7 @@ function appendNames(cells, {nameDisplayFormat, palette, padding}) {
 
   const fontSize = d => Math.min(12, (((d.y0 + d.y1) / 2) * (d.x1 - d.x0)) / 10)
   // Shortens `s` to fit the arc of `d`, or the disc of the root person
-  const clipString = (s, d, isCenter = false) => {
-    const length = isCenter
-      ? 2 * d.y1
-      : ((d.x1 - d.x0) * (d.y1 + d.y0)) / 2 - padding
+  const clipString = (s, d, length) => {
     const nChar = length / (fontSize(d) * 0.6)
     if (s.length <= nChar) {
       return s
@@ -618,44 +615,61 @@ function appendNames(cells, {nameDisplayFormat, palette, padding}) {
     .style('fill', palette.fanText)
     .attr('font-weight', firstWeight)
     .attr('dy', '-0.6em')
-    .text(d => clipString(firstName(profile(d)) || '', d, true))
+    .text(d => clipString(firstName(profile(d)) || '', d, 2 * d.y1))
   centre
     .append('text')
     .style('fill', palette.fanText)
     .attr('font-weight', secondWeight)
     .attr('dy', '0.6em')
-    .text(d => clipString(secondName(profile(d)) || '', d, true))
+    .text(d => clipString(secondName(profile(d)) || '', d, 2 * d.y1))
 
-  // Text along the arc starts in its middle, and reads clockwise in the
-  // upper half and counterclockwise in the lower half
-  const startOffset = d =>
-    d.x0 >= Math.PI
-      ? (d.y1 + d.y0 / 2) * (d.x1 - d.x0) + (d.y1 - d.y0) - 3.5 * padding
-      : (d.y1 * (d.x1 - d.x0)) / 2 - padding
+  // Each line of a name runs along an arc of its own, read from left to
+  // right. The letters stand outward from it in both halves.
+  const lineRadius = (d, i) => {
+    // 0.35em below the middle of the letters
+    const middle = (d.y0 + d.y1 - padding) / 2 - 0.35 * fontSize(d)
+    const offset = (i - (lines.length - 1) / 2) * 1.2 * fontSize(d)
+    return d.x0 >= Math.PI ? middle + offset : middle - offset
+  }
+  const point = (x, r) =>
+    `${r * Math.cos(x - Math.PI)},${r * Math.sin(x - Math.PI)}`
+  const linePath = (d, i) => {
+    const r = lineRadius(d, i)
+    return d.x0 >= Math.PI
+      ? `M${point(d.x1, r)}A${r},${r},0,0,0,${point(d.x0, r)}`
+      : `M${point(d.x0, r)}A${r},${r},0,0,1,${point(d.x1, r)}`
+  }
   const ancestors = cells
     .filter(d => d.generation > 0)
     .filter(d => ((d.y0 + d.y1) / 2) * (d.x1 - d.x0) > 50)
   const lines = [
-    {name: firstName, weight: firstWeight, dy: -7, spacing: [20, 10]},
-    {name: secondName, weight: secondWeight, dy: 7, spacing: [40, 15]},
+    {name: firstName, weight: firstWeight},
+    {name: secondName, weight: secondWeight},
   ]
-  for (const {name, weight, dy, spacing} of lines) {
+  for (const [i, {name, weight}] of lines.entries()) {
+    ancestors
+      .append('path')
+      .attr('class', 'fan-line')
+      .attr('id', d => `${d.key}-line${i}`)
+      .attr('fill', 'none')
+      .attr('d', d => linePath(d, i))
     ancestors
       .append('text')
       .style('fill', palette.fanText)
       .attr('font-weight', weight)
       .attr('font-size', fontSize)
-      .attr('dy', d => (d.y1 - d.y0) / 2 + dy + 3)
+      // The letters hang from the line by their capital height
+      .attr('dy', d => (d.x0 >= Math.PI ? '0.7em' : 0))
       .append('textPath')
-      .attr('xlink:href', d => `#${d.key}`)
-      .style('fill', palette.fanText)
+      .attr('xlink:href', d => `#${d.key}-line${i}`)
+      .attr('startOffset', '50%')
       .style('text-anchor', 'middle')
-      .attr('startOffset', startOffset)
-      .style('letter-spacing', d =>
-        d.x0 < Math.PI
-          ? `${(1 / d.y1) * spacing[0]}em`
-          : `-${(1 / d.y1) * spacing[1]}em`
+      .text(d =>
+        clipString(
+          name(profile(d)) || '',
+          d,
+          (d.x1 - d.x0) * lineRadius(d, i) - padding
+        )
       )
-      .text(d => clipString(name(profile(d)) || '', d))
   }
 }
