@@ -471,6 +471,11 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
       this._data = data.data
       this._loadedUrl = url
       this._expanded = expanded
+      // People without the selected person, such as no connection to
+      // another person, leave no previous person below the chart
+      if (!this._data.some(p => p.gramps_id === this.grampsId)) {
+        this._selectedPerson = undefined
+      }
       this._fetchConnectedPerson()
     } else if ('error' in data) {
       this.error = true
@@ -1116,7 +1121,8 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
       )}&profile=self&locale=${this.appState.i18n?.lang || 'en'}`
     )
     const [person] = data?.data ?? []
-    if (person) {
+    // The connection may have changed while the person was loading
+    if (person && grampsId === this._connectedId) {
       this._connectedPerson = person
     }
   }

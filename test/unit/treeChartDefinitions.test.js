@@ -512,6 +512,51 @@ describe('GrampsjsViewTree', () => {
         expect(container.querySelector('p.no-connection')).not.toBeNull()
       })
 
+      it('shows no previous person below the chart when nothing connects the new one', async () => {
+        const {view, apiGet} = makeConnectedView()
+        apiGet.mockResolvedValueOnce({
+          data: [
+            {gramps_id: 'I1', handle: 'h1', profile: {}},
+            {gramps_id: 'I2', handle: 'h2', profile: {}},
+          ],
+        })
+        view._fetchIfNeeded()
+        await vi.waitFor(() => expect(view._loadedUrl).toBe(view._dataUrl))
+        view.willUpdate(new Map())
+        expect(view._selectedPerson.gramps_id).toBe('I1')
+        // Nothing connects I3 to I2
+        view.appState.path = {...view.appState.path, pageId2: 'I3'}
+        view.willUpdate(new Map())
+        apiGet.mockResolvedValue({data: []})
+        view._fetchIfNeeded()
+        // The previous person stays while the people are loading
+        expect(view._selectedPerson.gramps_id).toBe('I1')
+        await vi.waitFor(() => expect(view._loadedUrl).toBe(view._dataUrl))
+        view.willUpdate(new Map())
+        expect(view._selectedPerson).toBeUndefined()
+      })
+
+      it('keeps the name of the current connected person when an older one arrives later', async () => {
+        const {view, apiGet} = makeConnectedView()
+        const [older, newer] = [deferred(), deferred()]
+        apiGet.mockReturnValueOnce(older.promise)
+        view._fetchConnectedPerson()
+        view.appState.path = {...view.appState.path, pageId3: 'I3'}
+        view.willUpdate(new Map())
+        apiGet.mockReturnValueOnce(newer.promise)
+        view._fetchConnectedPerson()
+        const person = id => ({
+          gramps_id: id,
+          profile: {name_given: 'Maria', name_surname: id},
+        })
+        newer.resolve({data: [person('I3')]})
+        await vi.waitFor(() => expect(view.connectedName).toContain('I3'))
+        older.resolve({data: [person('I2')]})
+        await older.promise
+        await Promise.resolve()
+        expect(view.connectedName).toContain('I3')
+      })
+
       it('names the connected person from the people of the chart, or fetches them', async () => {
         const {view, apiGet} = makeConnectedView()
         const person = id => ({
