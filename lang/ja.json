@@ -578,5 +578,8 @@
     "Registration": "登録",
     "How people can get an account in this tree": "このツリーでアカウントを取得する方法",
     "People who register with this link can sign in once you have given them a role.": "このリンクから登録した人は、あなたがその人に役割を割り当てると、サインインできるようになります。",
-    "Who may use AI features": "AI 機能を利用できる人"
+    "Who may use AI features": "AI 機能を利用できる人",
+    "Connection to another person": "他者とのつながり",
+    "Blood relatives only": "血縁者のみ",
+    "No relationship found": "関連は見つかりませんでした"
 }
