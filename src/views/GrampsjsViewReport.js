@@ -5,7 +5,7 @@ import {GrampsjsView} from './GrampsjsView.js'
 import '../components/GrampsjsReportOptions.js'
 import '../components/GrampsjsTaskProgressIndicator.js'
 import {getExporterDownloadUrl} from '../api.js'
-import {fireEvent} from '../util.js'
+import {fireEvent, reportTexts} from '../util.js'
 
 const _terminalStates = ['SUCCESS', 'FAILURE', 'REVOKED']
 
@@ -31,6 +31,7 @@ export class GrampsjsViewReport extends GrampsjsView {
       data: {type: Object},
       _options: {type: Object},
       _submitting: {type: Boolean},
+      _strings: {type: Object},
     }
   }
 
@@ -40,6 +41,9 @@ export class GrampsjsViewReport extends GrampsjsView {
     this.data = {}
     this._options = {}
     this._submitting = false
+    this._strings = {}
+    this._stringsKey = ''
+    this._stringsFailed = false
     this._requestedReportId = ''
     // Report tasks started in this tab. This element serves every report and
     // stays mounted on other pages, so a finished task downloads its own file
@@ -69,7 +73,10 @@ export class GrampsjsViewReport extends GrampsjsView {
     }
     return html`
       ${this.data.description
-        ? html`<p class="description">${this._(this.data.description)}</p>`
+        ? html`<p class="description">
+            ${this._strings[this.data.description] ??
+            this._(this.data.description)}
+          </p>`
         : ''}
 
       <h3>${this._('Options')}</h3>
@@ -77,6 +84,8 @@ export class GrampsjsViewReport extends GrampsjsView {
       <grampsjs-report-options
         .optionsDict="${this.data.options_dict}"
         .optionsHelp="${this.data.options_help}"
+        .optionsLabels="${this.data.options_labels ?? {}}"
+        .strings="${this._strings}"
         @report-options:changed="${this._handleOptionsChanged}"
         .appState="${this.appState}"
       ></grampsjs-report-options>
@@ -111,6 +120,7 @@ export class GrampsjsViewReport extends GrampsjsView {
     if ('data' in data) {
       this.error = false
       this.data = data.data
+      this._loadStrings()
       fireEvent(this, 'page-title:changed', {
         page: 'report',
         pageId: reportId,
@@ -133,6 +143,46 @@ export class GrampsjsViewReport extends GrampsjsView {
       this._options = {}
       this._fetchData()
     }
+    if (changed.has('active') && this._stringsFailed) {
+      // Retry failed translations on the next visit.
+      this._stringsKey = ''
+    }
+    if ((changed.has('appState') || changed.has('active')) && this.data.id) {
+      this._loadStrings()
+    }
+  }
+
+  // Loads the translations of the report's texts, which come from Gramps
+  // and its addons, in the user's language
+  async _loadStrings() {
+    const lang = this.appState?.i18n?.lang
+    const key = `${this.data.id}:${lang}`
+    if (!lang || key === this._stringsKey) {
+      return
+    }
+    this._stringsKey = key
+    this._stringsFailed = false
+    this._strings = {}
+    const strings = reportTexts(this.data)
+    if (lang === 'en' || strings.length === 0) {
+      return
+    }
+    const result = await this.appState.apiPost(
+      `/api/translations/${lang}`,
+      {strings},
+      {dbChanged: false, saving: false}
+    )
+    // the report or the language changed in the meantime
+    if (key !== this._stringsKey) {
+      return
+    }
+    if (!('data' in result)) {
+      this._stringsFailed = true
+      return
+    }
+    this._strings = Object.fromEntries(
+      result.data.map(item => [item.original, item.translation])
+    )
   }
 
   _ownTaskRunning() {

@@ -1,5 +1,7 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, vi} from 'vitest'
+import {render} from 'lit'
 import '../../src/components/GrampsjsReportOptions.js'
+import {reportTexts} from '../../src/util.js'
 
 const optionsDict = {
   compress_tree: true,
@@ -123,5 +125,140 @@ describe('report option defaults', () => {
       center_uses: '0',
       undocumented: 'x',
     })
+  })
+})
+
+function renderLabel(el, key) {
+  const container = document.createElement('div')
+  render(el._label(key), container)
+  return container
+}
+
+describe('report option labels', () => {
+  it('uses the help text as the label without option labels', () => {
+    const el = makeElement()
+    expect(el._label('compress_tree')).to.equal('Compress')
+  })
+
+  it('tells apart options that share one help text', () => {
+    const el = makeElement()
+    el.optionsHelp = {
+      data_age: ['', 'Include charts with indicated data.', ['False', 'True']],
+      data_gender: [
+        '',
+        'Include charts with indicated data.',
+        ['False', 'True'],
+      ],
+    }
+    el.optionsLabels = {data_age: 'Age', data_gender: 'Gender'}
+    const age = renderLabel(el, 'data_age')
+    const gender = renderLabel(el, 'data_gender')
+    expect(age.textContent).to.include('Age')
+    expect(gender.textContent).to.include('Gender')
+    expect(gender.querySelector('.help').textContent).to.equal(
+      'Include charts with indicated data.'
+    )
+  })
+
+  it('translates the label and joins its lines', () => {
+    const el = makeElement()
+    el.optionsLabels = {father_disp: 'Father\nDisplay Format'}
+    el.appState = {
+      i18n: {
+        lang: 'de',
+        strings: {'Father\nDisplay Format': 'Vater\nAnzeigeformat'},
+      },
+    }
+    const label = renderLabel(el, 'father_disp')
+    expect(label.textContent).to.include('Vater Anzeigeformat')
+    expect(label.querySelector('.help').textContent).to.equal('Father')
+  })
+
+  it('leaves out a help text that repeats the label', () => {
+    const el = makeElement()
+    el.optionsLabels = {compress_tree: 'Compress'}
+    const label = renderLabel(el, 'compress_tree')
+    expect(label.textContent).to.include('Compress')
+    expect(label.querySelector('.help')).to.equal(null)
+  })
+})
+
+describe('report texts', () => {
+  it('collects the description, labels and help texts once each', () => {
+    expect(
+      reportTexts({
+        description: 'Shows charts.',
+        options_labels: {a: 'Birth year', b: 'Death year', c: ''},
+        options_help: {
+          a: ['', 'Include charts with indicated data.', ['True', 'False']],
+          b: ['', 'Include charts with indicated data.', ['True', 'False']],
+        },
+      })
+    ).to.deep.equal([
+      'Shows charts.',
+      'Birth year',
+      'Death year',
+      'Include charts with indicated data.',
+    ])
+  })
+
+  it('collects the choices that come from Gramps, but no data', () => {
+    expect(
+      reportTexts({
+        options_help: {
+          papero: ['=number', '', ['0\tPortrait', '1\tLandscape']],
+          arrow: ['', '', ['d\t\tDescendants <- Ancestors']],
+          place_format: ['', '', ['-1\tDefault']],
+          structure: ['', '', ['by lineage\tshow people by lineage']],
+          country: ['', '', ['0\t']],
+          papers: ['=name', '', ['Letter', 'A4']],
+          pid: ['', '', ['I0001\tWhite, ', 'I0002\tSmith, Anna']],
+          family_id: ['', '', ['F0001:\tSmith, John, Doe, Jane']],
+          tag: ['', '', ['ToDo\t\tToDo']],
+          width: ['', '', 'A number'],
+        },
+      })
+    ).to.deep.equal([
+      'Portrait',
+      'Landscape',
+      'Descendants <- Ancestors',
+      'Default',
+      'show people by lineage',
+    ])
+  })
+
+  it('returns nothing for a report without texts', () => {
+    expect(reportTexts({})).to.deep.equal([])
+  })
+})
+
+describe('translated report texts', () => {
+  it('shows the translations loaded with the report', () => {
+    const el = makeElement()
+    el.optionsLabels = {compress_tree: 'Compress tree'}
+    el.strings = {'Compress tree': 'Baum verdichten', Compress: 'Verdichten'}
+    const container = document.createElement('div')
+    render(el._label('compress_tree'), container)
+    expect(container.textContent).to.contain('Baum verdichten')
+    expect(container.textContent).to.contain('Verdichten')
+  })
+
+  it('translates the choices and updates the selected one', async () => {
+    const el = makeElement()
+    el.appState = {i18n: {strings: {}, lang: 'de'}}
+    el.optionsDict = {papero: 1}
+    el.optionsHelp = {papero: ['', 'Orientation', ['0\tPortrait', '1\tWide']]}
+    document.body.appendChild(el)
+    await el.updateComplete
+    const select = el.renderRoot.querySelector('md-filled-select')
+    const refresh = vi.fn()
+    select.updateValueAndDisplayText = refresh
+    el.strings = {Portrait: 'Hochformat', Wide: 'Breit'}
+    await el.updateComplete
+    expect(
+      [...select.querySelectorAll('[slot=headline]')].map(i => i.textContent)
+    ).to.deep.equal(['Hochformat', 'Breit'])
+    expect(refresh).toHaveBeenCalled()
+    el.remove()
   })
 })

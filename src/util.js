@@ -103,6 +103,35 @@ export function personAndFamilyEventHandles(person) {
   return [...new Set(refs.map(ref => ref.ref).filter(Boolean))]
 }
 
+// The text of a report option's choice if it comes from Gramps or an addon,
+// as in `0\tPortrait`. Choices that are data have no text to translate:
+// people and families start with their Gramps ID (`I0001\tSmith, Anna`),
+// tags repeat their name, and paper sizes, notes and media have one column.
+function reportChoiceText(choice) {
+  const value = reportSelectItemValue(choice)
+  const label = reportSelectItemLabel(choice)
+  const isGrampsId = /\d/.test(value) && !/^-?\d+$/.test(value)
+  return `${choice}`.includes('\t') && label !== value && !isGrampsId
+    ? label
+    : ''
+}
+
+// The texts of a report that the form shows: its description and the label,
+// help text and choices of each option. Report options come from Gramps and
+// its addons, so their translations are loaded with the report.
+export function reportTexts(report) {
+  const help = Object.values(report?.options_help ?? {})
+  const texts = [
+    report?.description,
+    ...Object.values(report?.options_labels ?? {}),
+    ...help.map(item => item?.[1]),
+    ...help
+      .flatMap(item => (Array.isArray(item?.[2]) ? item[2] : []))
+      .map(reportChoiceText),
+  ]
+  return [...new Set(texts.filter(text => typeof text === 'string' && text))]
+}
+
 export function reportSelectItemLabel(
   optionString,
   translate = value => value
