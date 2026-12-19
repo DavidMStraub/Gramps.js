@@ -48,6 +48,7 @@ import {
   OBJECT_PAGES,
   PAGE_TITLES,
   pageTitleDetail,
+  parsePath,
 } from './routing.js'
 import './components/GrampsjsAppBar.js'
 import './components/GrampsjsDnaTabBar.js'
@@ -549,13 +550,15 @@ export class GrampsJs extends LitElement {
     }
     if (this.appState.path.page === 'login' && this._metadataConfirmed) {
       window.history.pushState({}, '', '')
-      this._updateAppState({path: {page: 'home', pageId: '', pageId2: ''}})
+      this._updateAppState({
+        path: {page: 'home', pageId: '', pageId2: '', pageId3: ''},
+      })
     }
     if (this.appState.path.page === 'settings' && !this.appState.path.pageId) {
       // needed for backwards compatibility
       window.history.pushState({}, '', 'settings/user')
       this._updateAppState({
-        path: {page: 'settings', pageId: 'user', pageId2: ''},
+        path: {page: 'settings', pageId: 'user', pageId2: '', pageId3: ''},
       })
     }
     const drawerMode = this._drawerMode
@@ -1017,12 +1020,11 @@ export class GrampsJs extends LitElement {
     }
 
     if (path === '/') {
-      this._updateAppState({path: {page: 'home', pageId: '', pageId2: ''}})
-    } else {
-      const [page, pageId, pageId2] = path.slice(1).split('/')
       this._updateAppState({
-        path: {page, pageId: pageId ?? '', pageId2: pageId2 ?? ''},
+        path: {page: 'home', pageId: '', pageId2: '', pageId3: ''},
       })
+    } else {
+      this._updateAppState({path: parsePath(path.slice(1))})
     }
 
     this._closeDrawer()
@@ -1077,14 +1079,13 @@ export class GrampsJs extends LitElement {
   // `replace`, replaces the current one
   _handleNav(e) {
     const {path, replace = false} = e.detail
-    const page = path.split('/')[0]
-    const pageId = path.split('/')[1]
-    const pageId2 = path.split('/')[2]
+    const [page, pageId, pageId2, pageId3 = ''] = path.split('/')
     const appPath = this.appState.path
     if (
       page !== appPath.page ||
       pageId !== appPath.pageId ||
-      pageId2 !== appPath.pageId2
+      pageId2 !== appPath.pageId2 ||
+      pageId3 !== (appPath.pageId3 ?? '')
     ) {
       const href = `/${path}`
       this._loadPage(href)

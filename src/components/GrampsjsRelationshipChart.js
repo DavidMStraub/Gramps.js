@@ -9,6 +9,9 @@ class GrampsjsRelationshipChart extends GrampsjsChartBase {
   static get properties() {
     return {
       grampsId: {type: String},
+      // The person the chart shows the connection to, whose card stands out
+      // like the selected person's
+      connectedId: {type: String},
       nameDisplayFormat: {type: String},
       canEdit: {type: Boolean},
     }
@@ -17,6 +20,7 @@ class GrampsjsRelationshipChart extends GrampsjsChartBase {
   constructor() {
     super()
     this.grampsId = ''
+    this.connectedId = ''
     this._chart = new RelationshipChart()
   }
 
@@ -54,7 +58,11 @@ class GrampsjsRelationshipChart extends GrampsjsChartBase {
   }
 
   chartOptions() {
+    const connected = this.connectedId
+      ? this._graph.personByGrampsId(this.connectedId)
+      : null
     return {
+      shadowHandles: connected ? [connected.handle] : [],
       getImageUrl: node => getImageUrl(node.person, 100),
       nameDisplayFormat: this.nameDisplayFormat,
       ...getSymbols(this.appState.settings, s => this._(s)),

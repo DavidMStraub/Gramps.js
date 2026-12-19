@@ -9,7 +9,8 @@ import {GrampsjsResizeContainerMixin} from '../mixins/GrampsjsResizeContainerMix
 import {getImageUrl} from '../charts/util.js'
 import {chartPalette} from '../charts/palette.js'
 import {fitMargin} from '../charts/ChartViewport.js'
-import {apiVersionAtLeast, fireEvent} from '../util.js'
+import {fireEvent} from '../util.js'
+import {hasConnectionRule} from './GrampsjsPersonRelationship.js'
 
 const palette = {
   ...chartPalette,
@@ -27,12 +28,20 @@ export function fittedHeight(bounds, width, {minHeight, maxHeight}) {
   )
 }
 
-// The filter rule for the people between the two. Gramps'
-// RelationshipPathBetween can take minutes in trees with pedigree collapse;
-// API 3.27.0 adds a fast rule. Only blood relatives can share DNA.
-export function connectionRule(dbInfo, grampsId1, grampsId2) {
-  return apiVersionAtLeast(dbInfo, 3, 27)
-    ? {name: 'ConnectionPathBetween', values: [grampsId1, grampsId2, '1']}
+// The filter rule for the people between the two, by default blood relatives
+// only, as only they can share DNA. Gramps' RelationshipPathBetween can take
+// minutes in trees with pedigree collapse; API 3.27.0 adds a fast rule.
+export function connectionRule(
+  dbInfo,
+  grampsId1,
+  grampsId2,
+  {bloodOnly = true} = {}
+) {
+  return hasConnectionRule(dbInfo)
+    ? {
+        name: 'ConnectionPathBetween',
+        values: [grampsId1, grampsId2, bloodOnly ? '1' : '0'],
+      }
     : {name: 'RelationshipPathBetween', values: [grampsId1, grampsId2]}
 }
 

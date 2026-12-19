@@ -19,10 +19,11 @@ import {buttonColorStyles} from '../SharedStyles.js'
 import {getSymbols} from '../symbols.js'
 import './GrampsjsImg.js'
 import './GrampsjsEditGender.js'
-import './GrampsjsPersonRelationship.js'
+import {hasConnectionRule} from './GrampsjsPersonRelationship.js'
 import './GrampsjsFormExternalSearch.js'
 import {fireEvent, objectIconPath, menuSelectionHandler} from '../util.js'
 import {personProfileName} from '../personName.js'
+import {treeViewPath} from '../treeDefaults.js'
 
 export class GrampsjsPerson extends GrampsjsObject {
   static get styles() {
@@ -268,11 +269,22 @@ export class GrampsjsPerson extends GrampsjsObject {
           <grampsjs-person-relationship
             person1="${this.homePersonDetails.handle}"
             person2="${this.data.handle}"
+            href="${this._relationChartPath()}"
             .appState="${this.appState}"
           ></grampsjs-person-relationship>
         </dd>
       </dl>
     `
+  }
+
+  // The relationship chart of how this person is related to the home person,
+  // if the backend can find the people between the two
+  _relationChartPath() {
+    const homeId = this.homePersonDetails.gramps_id
+    if (!homeId || !hasConnectionRule(this.appState?.dbInfo)) {
+      return ''
+    }
+    return treeViewPath('relationship', this.data.gramps_id, homeId)
   }
 
   _getButtons() {

@@ -265,6 +265,38 @@ describe('GrampsjsPersonRelationship', () => {
     expect(el.shadowRoot.querySelector('.other')).toBe(null)
   })
 
+  it('links the relationship to its href', async () => {
+    const {el} = createElement({
+      relations: {'A-C': blood('grandfather', 2, 0)},
+    })
+    el.href = 'tree/relationship/I2/I1'
+    element = el
+    document.body.append(el)
+    expect(await settled(el)).toBe('grandfather')
+    const link = el.shadowRoot.querySelector('a')
+    expect(link.getAttribute('href')).toBe('/tree/relationship/I2/I1')
+    expect(link.textContent.trim()).toBe('grandfather')
+  })
+
+  it('links neither Not Related nor the person themselves', async () => {
+    const {el} = createElement({
+      paths: {'A-C': Promise.resolve({data: [twoMarriages]})},
+    })
+    el.href = 'tree/relationship/I2/I1'
+    element = el
+    document.body.append(el)
+    expect(await settled(el)).toBe('Not Related')
+    expect(el.shadowRoot.querySelector('a')).toBe(null)
+    el.remove()
+    const {el: self} = createElement({})
+    self.person2 = 'A'
+    self.href = 'tree/relationship/I1/I1'
+    element = self
+    document.body.append(self)
+    expect(await settled(self)).toBe('self')
+    expect(self.shadowRoot.querySelector('a')).toBe(null)
+  })
+
   it('shows Not Related when no chain has a label', async () => {
     const {el} = createElement({
       paths: {'A-C': Promise.resolve({data: [twoMarriages]})},
