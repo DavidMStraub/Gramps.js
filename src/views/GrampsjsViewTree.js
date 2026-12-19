@@ -37,6 +37,7 @@ import {
   chartSettingValues,
   clampSettingValue,
 } from './treeChartDefinitions.js'
+import {hasConnectionRule} from '../components/GrampsjsPersonRelationship.js'
 import {fireEvent, isKeyEventInInput} from '../util.js'
 import {chartTransitionDuration, formatChartName} from '../charts/util.js'
 import {renderPersonAvatar} from '../components/personListUtils.js'
@@ -132,6 +133,26 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
             --grampsjs-body-font-color-10
           );
           --grampsjs-icon-button-disabled-opacity: 1;
+        }
+
+        /* Selected, in the neutral colours of the person page's chips */
+        #controls md-filter-chip {
+          margin-left: 8px;
+          --md-sys-color-secondary-container: var(
+            --md-sys-color-surface-variant
+          );
+          --md-sys-color-on-secondary-container: var(
+            --md-sys-color-on-surface-variant
+          );
+        }
+
+        /* Below the controls, which lie over the chart. A margin would move
+           the controls down with it. */
+        p.no-connection {
+          margin: 0;
+          padding: 80px 40px 0;
+          text-align: center;
+          color: var(--grampsjs-body-font-color-60);
         }
 
         #chart {
@@ -267,6 +288,8 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
       _expanded: {type: Object},
       _editMode: {type: Boolean},
       _chartState: {type: Object},
+      _connectedPerson: {type: Object},
+      _loadedUrl: {type: String},
     }
   }
 
@@ -280,7 +303,13 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     this._data = []
     this._dataChart = undefined
     this._dataUrl = ''
+    // The URL of the people in `_data`
+    this._loadedUrl = ''
     this._dataRequest = 0
+    // The person the relationship chart shows the connection to, from the
+    // URL, and that person when the chart's people do not include them
+    this._connectedId = ''
+    this._connectedPerson = null
     // The expanded branches of the shown chart and person, by the handle of
     // the person, with their Gramps ID and the direction of the branch
     this._branches = new Map()
@@ -364,6 +393,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
       this._dataChart = this.chart
       this._data = []
       this._dataUrl = ''
+      this._loadedUrl = ''
       this._chartState = {}
     }
     // Expanded branches belong to one chart of one person
@@ -411,7 +441,14 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
       this.grampsId,
       this.settingValues,
       this.appState?.i18n?.lang,
-      [...this._branches.values()]
+      [...this._branches.values()],
+      this._connectedId
+        ? {
+            grampsId: this._connectedId,
+            dbInfo: this.appState?.dbInfo,
+            bloodOnly: Boolean(this._chartState.bloodOnly),
+          }
+        : undefined
     )
     if (url !== this._dataUrl) {
       this._dataUrl = url
@@ -432,7 +469,9 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     if ('data' in data) {
       this.error = false
       this._data = data.data
+      this._loadedUrl = url
       this._expanded = expanded
+      this._fetchConnectedPerson()
     } else if ('error' in data) {
       this.error = true
       this._errorMessage = data.error
@@ -522,6 +561,16 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
 
   renderChart() {
     const {definition} = this
+    // The backend finds nobody when nothing connects the two people
+    if (
+      this._connectedId &&
+      this._loadedUrl === this._dataUrl &&
+      this._data.length === 0
+    ) {
+      return html`<p class="no-connection">
+        ${this._('No relationship found')}
+      </p>`
+    }
     const chart = keyed(
       this.chart,
       definition.render({
@@ -532,6 +581,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
         appState: this.appState,
         state: this._chartState,
         expanded: this._expanded,
+        connectedId: this._connectedId,
       })
     )
     if (!definition.editable) {
@@ -961,9 +1011,18 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
   }
 
   // Shows `grampsId` in `chart` by going to its URL, which adds an entry to
-  // the browser history, or with `replace`, replaces the current one
-  _navigate(chart, grampsId, replace = false) {
-    fireEvent(this, 'nav', {path: treeViewPath(chart, grampsId), replace})
+  // the browser history, or with `replace`, replaces the current one. The
+  // relationship chart keeps the connected person, unless `connectedId`
+  // names another one.
+  _navigate(chart, grampsId, replace = false, connectedId = this._connectedId) {
+    fireEvent(this, 'nav', {
+      path: treeViewPath(
+        chart,
+        grampsId,
+        chart === 'relationship' ? connectedId : ''
+      ),
+      replace,
+    })
   }
 
   get _preferredView() {
@@ -982,8 +1041,12 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
   // URL without a chart gets `_chartWithoutPath`, one with an unknown chart
   // the preferred chart. A URL without a person keeps the shown person, at
   // first the home person.
+  //
+  // The relationship chart reads the person it connects to from
+  // /tree/relationship/<grampsId>/<connectedId>, if the backend can find the
+  // people between the two.
   _readPath() {
-    const {pageId, pageId2} = this.appState?.path ?? {}
+    const {pageId, pageId2, pageId3} = this.appState?.path ?? {}
     let chart = this._chartWithoutPath
     if (TREE_VIEWS.includes(pageId)) {
       chart = pageId
@@ -993,14 +1056,68 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     this._currentTabId = getTreeViewTabIndex(chart)
     this._appliedTreeDefaultView = this._preferredView
     this.grampsId = pageId2 || this.grampsId || this.settings?.homePerson || ''
+    this._connectedId =
+      chart === 'relationship' && hasConnectionRule(this.appState?.dbInfo)
+        ? pageId3 || ''
+        : ''
   }
 
-  // Replaces a URL that does not name the shown chart and person with one
-  // that does
+  // Replaces a URL that does not name the shown chart and person, and the
+  // connected person, with one that does
   _completePath() {
-    const {pageId = '', pageId2 = ''} = this.appState?.path ?? {}
-    if (pageId !== this.chart || pageId2 !== this.grampsId) {
+    const {pageId = '', pageId2 = '', pageId3 = ''} = this.appState?.path ?? {}
+    if (
+      pageId !== this.chart ||
+      pageId2 !== this.grampsId ||
+      pageId3 !== this._connectedId
+    ) {
       this._navigate(this.chart, this.grampsId, true)
+    }
+  }
+
+  // The Gramps ID of the person the relationship chart shows the connection
+  // to, or ''
+  get connectedId() {
+    return this._connectedId
+  }
+
+  // The name of the connected person, in the chart's name format, once known
+  get connectedName() {
+    const person =
+      this._data.find(p => p.gramps_id === this._connectedId) ??
+      (this._connectedPerson?.gramps_id === this._connectedId
+        ? this._connectedPerson
+        : null)
+    return person?.profile
+      ? formatChartName(person.profile, this.settingValues.nameDisplayFormat)
+      : ''
+  }
+
+  // Shows how the shown person is related to the person with `grampsId`, or
+  // with '', removes the connection
+  connectTo(grampsId) {
+    this._navigate(this.chart, this.grampsId, false, grampsId)
+  }
+
+  // Fetches the connected person when the people of the chart do not
+  // include them, because nothing connects the two
+  async _fetchConnectedPerson() {
+    const grampsId = this._connectedId
+    if (
+      !grampsId ||
+      this._connectedPerson?.gramps_id === grampsId ||
+      this._data.some(p => p.gramps_id === grampsId)
+    ) {
+      return
+    }
+    const data = await this.appState.apiGet(
+      `/api/people/?gramps_id=${encodeURIComponent(
+        grampsId
+      )}&profile=self&locale=${this.appState.i18n?.lang || 'en'}`
+    )
+    const [person] = data?.data ?? []
+    if (person) {
+      this._connectedPerson = person
     }
   }
 
@@ -1010,9 +1127,15 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
 
   // Shows a person selected in a chart or elsewhere, such as on a person's
   // page, in the chart that is shown or that a URL without a chart would get
+  // A person selected elsewhere is shown without a connection.
   _selectPerson(event) {
     const chart = this.active ? this.chart : this._chartWithoutPath
-    this._navigate(chart, event.detail.grampsId)
+    this._navigate(
+      chart,
+      event.detail.grampsId,
+      false,
+      this.active ? this._connectedId : ''
+    )
   }
 }
 

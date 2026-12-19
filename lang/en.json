@@ -543,5 +543,8 @@
   "Send welcome e-mail": "Send welcome e-mail",
   "Welcome e-mail sent": "Welcome e-mail sent",
   "All users": "All users",
-  "This note is also attached to other objects. Your changes will show there too.": "This note is also attached to other objects. Your changes will show there too."
+  "This note is also attached to other objects. Your changes will show there too.": "This note is also attached to other objects. Your changes will show there too.",
+  "Connection to another person": "Connection to another person",
+  "Blood relatives only": "Blood relatives only",
+  "No relationship found": "No relationship found"
 }

@@ -12,6 +12,10 @@ export function supportsRelationPaths(dbInfo) {
   return apiVersionAtLeast(dbInfo, 3, 26)
 }
 
+// Whether the backend has the fast filter rule for the people between two
+// people, ConnectionPathBetween, which Gramps Web API 3.27 adds
+export const hasConnectionRule = dbInfo => apiVersionAtLeast(dbInfo, 3, 27)
+
 // The generations searched for a common ancestor. From Gramps Web API 3.27
 // on, the search reads only the ancestors it needs, so it stays fast up to
 // 99 generations.

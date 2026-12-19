@@ -93,6 +93,28 @@ describe('chart definitions', () => {
     expect(url).toContain('locale=de')
   })
 
+  it('fetches the people between two people for a connection', () => {
+    const {relationship} = chartDefinitions
+    const dbInfo = {gramps_webapi: {version: '3.27.0'}}
+    const rules = bloodOnly =>
+      rulesOf(
+        chartDataUrl(
+          relationship,
+          'I1',
+          chartSettingValues(relationship, {relationshipChartAnc: 3}),
+          'en',
+          [],
+          {grampsId: 'I2', dbInfo, bloodOnly}
+        )
+      ).rules
+    expect(rules(false)).toEqual([
+      {name: 'ConnectionPathBetween', values: ['I1', 'I2', '0']},
+    ])
+    expect(rules(true)).toEqual([
+      {name: 'ConnectionPathBetween', values: ['I1', 'I2', '1']},
+    ])
+  })
+
   it('passes the app state to every chart', () => {
     const appState = {settings: {symbolSet: 'text'}, i18n: {lang: 'en'}}
     for (const [name, definition] of Object.entries(chartDefinitions)) {
@@ -409,6 +431,109 @@ describe('GrampsjsViewTree', () => {
       view.appState.path = {page: 'tree', pageId: 'hourglass', pageId2: 'I2'}
       update()
       expect(view._history).toEqual(['I1', 'I2'])
+    })
+
+    describe('connection', () => {
+      const dbInfo = {gramps_webapi: {version: '3.27.0'}}
+
+      function makeConnectedView(dbInfoOfView = dbInfo) {
+        const routed = makeRoutedView({
+          pageId: 'relationship',
+          pageId2: 'I1',
+          pageId3: 'I2',
+        })
+        routed.view.appState.dbInfo = dbInfoOfView
+        routed.view.appState.i18n.strings = {}
+        routed.update()
+        return {...routed, apiGet: routed.view.appState.apiGet}
+      }
+
+      it('reads the connected person from the URL', () => {
+        const {view, navs} = makeConnectedView()
+        expect(view.grampsId).toBe('I1')
+        expect(view.connectedId).toBe('I2')
+        expect(navs).toEqual([])
+      })
+
+      it('drops the connected person when the backend cannot connect people', () => {
+        const {view, navs} = makeConnectedView({
+          gramps_webapi: {version: '3.26.2'},
+        })
+        expect(view.connectedId).toBe('')
+        expect(navs).toEqual([{path: 'tree/relationship/I1', replace: true}])
+      })
+
+      it('keeps the connection for a selected person, but not in another chart', () => {
+        const {view, navs} = makeConnectedView()
+        view._selectPerson({detail: {grampsId: 'I8'}})
+        view._handleTabChange({detail: {value: 'fan'}})
+        expect(navs).toEqual([
+          {path: 'tree/relationship/I8/I2', replace: false},
+          {path: 'tree/fan/I1', replace: false},
+        ])
+      })
+
+      it('shows a person selected elsewhere without the connection', () => {
+        const {view, navs} = makeConnectedView()
+        view.active = false
+        view._selectPerson({detail: {grampsId: 'I8'}})
+        expect(navs).toEqual([{path: 'tree/relationship/I8', replace: false}])
+      })
+
+      it('connects to another person and removes the connection', () => {
+        const {view, navs} = makeConnectedView()
+        view.connectTo('I5')
+        view.connectTo('')
+        expect(navs).toEqual([
+          {path: 'tree/relationship/I1/I5', replace: false},
+          {path: 'tree/relationship/I1', replace: false},
+        ])
+      })
+
+      it('fetches the people between the two, also by blood only', () => {
+        const {view, apiGet} = makeConnectedView()
+        apiGet.mockReturnValue(new Promise(() => {}))
+        view._fetchIfNeeded()
+        view.setChartState({bloodOnly: true})
+        view._fetchIfNeeded()
+        expect(apiGet.mock.calls.map(([url]) => rulesOf(url).rules)).toEqual([
+          [{name: 'ConnectionPathBetween', values: ['I1', 'I2', '0']}],
+          [{name: 'ConnectionPathBetween', values: ['I1', 'I2', '1']}],
+        ])
+      })
+
+      it('says when nothing connects the two people', async () => {
+        const {view, apiGet} = makeConnectedView()
+        apiGet.mockResolvedValue({data: []})
+        view._fetchIfNeeded()
+        await vi.waitFor(() => expect(view._loadedUrl).toBe(view._dataUrl))
+        const container = document.createElement('div')
+        render(view.renderChart(), container)
+        expect(container.querySelector('p.no-connection')).not.toBeNull()
+      })
+
+      it('names the connected person from the people of the chart, or fetches them', async () => {
+        const {view, apiGet} = makeConnectedView()
+        const person = id => ({
+          gramps_id: id,
+          handle: `h${id}`,
+          profile: {name_given: 'Maria', name_surname: id},
+        })
+        apiGet.mockResolvedValueOnce({data: [person('I1'), person('I2')]})
+        view._fetchIfNeeded()
+        await vi.waitFor(() => expect(view._loadedUrl).toBe(view._dataUrl))
+        expect(view.connectedName).toContain('Maria')
+        expect(apiGet).toHaveBeenCalledTimes(1)
+        // Nothing connects I1 to I3, so I3 is fetched on its own
+        view.appState.path = {...view.appState.path, pageId3: 'I3'}
+        view.willUpdate(new Map())
+        apiGet.mockResolvedValueOnce({data: []})
+        apiGet.mockResolvedValueOnce({data: [person('I3')]})
+        view._fetchIfNeeded()
+        await vi.waitFor(() => expect(view._loadedUrl).toBe(view._dataUrl))
+        await vi.waitFor(() => expect(view.connectedName).toContain('I3'))
+        expect(apiGet.mock.calls.at(-1)[0]).toContain('gramps_id=I3')
+      })
     })
 
     it('waits for a home person for a URL without a person', () => {
