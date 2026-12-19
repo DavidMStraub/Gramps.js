@@ -1,1 +1,17 @@
-{}
+{
+    "Profile picture": "Выява профілю",
+    "Add profile picture": "Дадаць выяву профілю",
+    "Fit to window": "Упісаць у акно",
+    "Center on selected person": "Цэнтраваць на выбранай асобе",
+    "Move the chart": "Перамясціць схему",
+    "Zoom in": "Павялічыць",
+    "Zoom out": "Паменшыць",
+    "Zoom in to see event details": "Павялічце для прагляду падрабязнасцей падзеі",
+    "App title": "Назва праграмы",
+    "Theme colors": "Колеры тэмы",
+    "Primary color": "Асноўны колер",
+    "Accent color": "Акцэнтны колер",
+    "If set, overrides the family tree name in the title bar": "Калі зададзена, перавызначае назву сямейнага дрэва ў радку загалоўка",
+    "Add child": "Дадаць дзіця",
+    "Existing Person": "Існая асоба"
+}
