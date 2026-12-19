@@ -575,5 +575,8 @@
     "Send welcome e-mail": "Willkommens-E-Mail senden",
     "Welcome e-mail sent": "Willkommens-E-Mail gesendet",
     "All users": "Alle Benutzer",
-    "This note is also attached to other objects. Your changes will show there too.": "Diese Notiz ist auch an andere Objekte angehängt. Deine Änderungen werden dort ebenfalls angezeigt."
+    "This note is also attached to other objects. Your changes will show there too.": "Diese Notiz ist auch an andere Objekte angehängt. Deine Änderungen werden dort ebenfalls angezeigt.",
+    "Connection to another person": "Verbindung zu einer anderen Person",
+    "Blood relatives only": "Nur Blutsverwandte",
+    "No relationship found": "Es wurde keine Verwandtschaft gefunden"
 }
