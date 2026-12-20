@@ -589,5 +589,10 @@
     "Hide done tasks after %s days": "Skryť dokončené úlohy po %s dňoch",
     "Points": "Body",
     "Heat map": "Teplotná mapa",
-    "Intensity": "Intenzita"
+    "Intensity": "Intenzita",
+    "Lifespans": "Dĺžky života",
+    "Central Person": "Hlavná osoba",
+    "Grandparents": "Starí rodičia",
+    "Great-grandparents": "Prastarí rodičia",
+    "Ancestors, generation %s": "Predkovia, generácia %s"
 }
