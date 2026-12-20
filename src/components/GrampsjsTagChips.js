@@ -9,8 +9,9 @@ colour with the label in the tag colour.
 
 Tags are sorted by their Gramps priority. At most `max` chips are shown,
 followed by a "+N" chip listing the rest in its tooltip. On narrow screens,
-a single chip with the number of tags is shown instead. With `expanded`, all
-tags are shown at any width. */
+a single chip with the number of tags is shown instead, and so when the
+chips would be wider than `maxWidth` (in pixels, if set). With `expanded`,
+all tags are shown at any width. */
 export class GrampsjsTagChips extends LitElement {
   static get styles() {
     return css`
@@ -91,6 +92,23 @@ export class GrampsjsTagChips extends LitElement {
         flex-wrap: wrap;
       }
 
+      /* Wider than allowed: the chips are still laid out, out of sight, to
+         measure whether they fit again when there is more room */
+      :host([overflowing]) {
+        position: relative;
+      }
+
+      :host([overflowing]:not([expanded])) .chips {
+        position: absolute;
+        visibility: hidden;
+        pointer-events: none;
+        width: max-content;
+      }
+
+      :host([overflowing]:not([expanded])) .count {
+        display: inline-flex;
+      }
+
       @media (max-width: 600px) {
         :host(:not([expanded])) .chips {
           display: none;
@@ -109,6 +127,7 @@ export class GrampsjsTagChips extends LitElement {
       max: {type: Number},
       dense: {type: Boolean, reflect: true},
       expanded: {type: Boolean, reflect: true},
+      maxWidth: {type: Number},
     }
   }
 
@@ -118,6 +137,18 @@ export class GrampsjsTagChips extends LitElement {
     this.max = 2
     this.dense = false
     this.expanded = false
+    this.maxWidth = 0
+  }
+
+  updated() {
+    const chips = this.renderRoot.querySelector('.chips')
+    const width = chips?.getBoundingClientRect().width ?? 0
+    // width 0: hidden on a narrow screen, where the count shows anyway.
+    // Only styles depend on it, so it needs no new render
+    this.toggleAttribute(
+      'overflowing',
+      this.maxWidth > 0 && width > this.maxWidth
+    )
   }
 
   get _sortedTags() {
@@ -137,7 +168,7 @@ export class GrampsjsTagChips extends LitElement {
     const restNames = rest.map(tag => tag.name).join(', ')
     const allNames = tags.map(tag => tag.name).join(', ')
     return html`
-      <span class="chips">
+      <span class="chips" style="${this.maxWidth > 0 ? 'flex: none' : ''}">
         ${shown.map(
           tag => html`<span
             class="chip"
