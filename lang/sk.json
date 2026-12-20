@@ -582,5 +582,12 @@
     "Pending accounts": "Čakajúce účty",
     "Connection to another person": "Vzťah k ďalšej osobe",
     "Blood relatives only": "Iba pokrvní príbuzní",
-    "No relationship found": "Nenašiel sa žiadny príbuzenský vzťah"
+    "No relationship found": "Nenašiel sa žiadny príbuzenský vzťah",
+    "Board view": "Tabuľkové zobrazenie",
+    "Show %s older done tasks": "Zobraziť %s starších dokončených úloh",
+    "Hide done tasks": "Skryť dokončené úlohy",
+    "Hide done tasks after %s days": "Skryť dokončené úlohy po %s dňoch",
+    "Points": "Body",
+    "Heat map": "Teplotná mapa",
+    "Intensity": "Intenzita"
 }
