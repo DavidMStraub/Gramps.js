@@ -66,6 +66,7 @@ export class GrampsjsSearchResultList extends GrampsjsAppStateMixin(
       large: {type: Boolean},
       showTags: {type: Boolean},
       _tagsByHandle: {type: Object, state: true},
+      _listWidth: {type: Number, state: true},
     }
   }
 
@@ -85,17 +86,46 @@ export class GrampsjsSearchResultList extends GrampsjsAppStateMixin(
     this.large = false
     this.showTags = false
     this._tagsByHandle = {}
+    this._listWidth = 0
+    this._observedList = null
+    this._resizeObserver = new ResizeObserver(entries => {
+      this._listWidth = entries[entries.length - 1].contentRect.width
+    })
     this._boundHandleDbChanged = this._handleDbChanged.bind(this)
   }
 
   connectedCallback() {
     super.connectedCallback()
     window.addEventListener('db:changed', this._boundHandleDbChanged)
+    if (this.hasUpdated) {
+      this._observeList()
+    }
   }
 
   disconnectedCallback() {
     super.disconnectedCallback()
     window.removeEventListener('db:changed', this._boundHandleDbChanged)
+    this._resizeObserver.disconnect()
+    this._observedList = null
+  }
+
+  updated() {
+    this._observeList()
+  }
+
+  // The tag chips may take at most part of the row, so the object's name
+  // keeps its room; for that, the width of the list is watched
+  _observeList() {
+    const list = this.showTags
+      ? this.renderRoot.querySelector('#search-results')
+      : null
+    if (list !== this._observedList) {
+      this._resizeObserver.disconnect()
+      if (list) {
+        this._resizeObserver.observe(list)
+      }
+      this._observedList = list
+    }
   }
 
   get _needsTags() {
@@ -135,6 +165,7 @@ export class GrampsjsSearchResultList extends GrampsjsAppStateMixin(
     return html`<grampsjs-tag-chips
       slot="trailing-supporting-text"
       .data="${tags}"
+      .maxWidth="${Math.floor(0.4 * this._listWidth)}"
     ></grampsjs-tag-chips>`
   }
 
