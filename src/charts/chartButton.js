@@ -59,7 +59,10 @@ export function enterChartButtons(enter, activate, {backdrop = true} = {}) {
     .attr('r', buttonRadius)
     .attr('fill-opacity', 0)
   // The 24px icon is centred on the button
-  button.append('path').attr('transform', 'translate(-12,-12)')
+  button
+    .append('path')
+    .attr('class', 'chevron')
+    .attr('transform', 'translate(-12,-12)')
   return button
 }
 
@@ -69,7 +72,7 @@ export function styleChartButtons(buttons, palette, side) {
   buttons.select('.backdrop').attr('fill', palette.background)
   buttons.select('.shade').attr('fill', palette.triangleHover)
   buttons
-    .select('path')
+    .select('.chevron')
     .attr('d', d => chevrons[side(d)])
     .attr('fill', palette.triangle)
 }

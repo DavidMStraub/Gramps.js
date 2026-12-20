@@ -27,7 +27,9 @@ export function rootRelatives(graph, grampsId, relation) {
 }
 
 // The menu of the `relatives` of a chart's root person, which a chart opens
-// from its menu button. Selecting a person fires `pedigree:person-selected`.
+// from its menu button. A relative who is `null` is unknown. Selecting a
+// relative fires `event` with their `grampsId` and `index`, and the relative
+// with the index `selected` is marked.
 class GrampsjsChartRelativesMenu extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
     return [
@@ -45,12 +47,16 @@ class GrampsjsChartRelativesMenu extends GrampsjsAppStateMixin(LitElement) {
     return {
       relatives: {type: Array},
       nameDisplayFormat: {type: String},
+      selected: {type: Number},
+      event: {type: String},
     }
   }
 
   constructor() {
     super()
     this.relatives = []
+    this.selected = -1
+    this.event = 'pedigree:person-selected'
   }
 
   render() {
@@ -62,19 +68,26 @@ class GrampsjsChartRelativesMenu extends GrampsjsAppStateMixin(LitElement) {
       <md-menu
         positioning="fixed"
         @close-menu=${menuSelectionHandler(item =>
-          fireEvent(this, 'pedigree:person-selected', {
+          fireEvent(this, this.event, {
             grampsId: item.dataset.grampsId,
+            index: Number(item.dataset.index),
           })
         )}
       >
         ${this.relatives.map(
-          person => html`
-            <md-menu-item data-gramps-id="${person.gramps_id}">
-              ${renderPersonAvatar(person, person.profile?.sex)}
+          (person, i) => html`
+            <md-menu-item
+              data-gramps-id="${person?.gramps_id ?? ''}"
+              data-index="${i}"
+              ?selected=${i === this.selected}
+            >
+              ${person ? renderPersonAvatar(person, person.profile?.sex) : ''}
               <div slot="headline">
-                ${formatChartName(person.profile, this.nameDisplayFormat)}
+                ${person
+                  ? formatChartName(person.profile, this.nameDisplayFormat)
+                  : this._('Unknown')}
               </div>
-              ${renderPersonDates(person.profile, symbols)}
+              ${person ? renderPersonDates(person.profile, symbols) : ''}
             </md-menu-item>
           `
         )}

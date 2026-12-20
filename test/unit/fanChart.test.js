@@ -382,3 +382,119 @@ describe('FanChart', () => {
     expect(chart.node.querySelector('#legend').childElementCount).toBe(0)
   })
 })
+
+describe('FanChart of the family', () => {
+  // R with the father, grandfather and great-grandfather F1 to F3, a
+  // partner P and a child C
+  const fRP = family('fRP', 'R', 'P', ['C'])
+  const line = ['R', 'F1', 'F2', 'F3']
+  const parents = line.map((h, i) => family(`f${h}`, line[i + 1], '', [h]))
+  const people = line.map((h, i) =>
+    person(h, `S${h}`, {parentFamily: i < 3 ? parents[i] : {}})
+  )
+  people[0].extended.families = [fRP]
+  const familyGraph = new FamilyGraph([
+    ...people,
+    person('P', 'SP', {families: [fRP]}),
+    person('C', 'SC', {parentFamily: fRP}),
+  ])
+  const familyLayout = layoutFan(familyGraph, 'R', {depth: 4, family: true})
+  const chart = new FanChart()
+  chart.update(familyLayout, size)
+  const cell = key => cells(chart).find(element => element.__data__.key === key)
+
+  it('draws the partner and child without a side stripe', () => {
+    for (const key of ['d0', 'd0c0']) {
+      expect(
+        cell(key).querySelectorAll('path')[1].getAttribute('display')
+      ).toBe('none')
+    }
+  })
+
+  it('writes the names of great-grandparents along the radius', () => {
+    const radial = cell('pfff').querySelector('text')
+    expect(radial.getAttribute('transform')).toMatch(/^rotate\(/)
+    expect(cell('pfff').querySelector('textPath')).toBeNull()
+    expect(
+      cell('pff').querySelector('text').getAttribute('transform')
+    ).toBeNull()
+    expect(cell('pff').querySelector('textPath')).not.toBeNull()
+  })
+
+  it('writes an unknown partner as unknown, who cannot be selected', () => {
+    const fR0 = family('fR0', 'R', '', ['C'])
+    const alone = new FamilyGraph([
+      person('R', 'SR', {families: [fR0]}),
+      person('C', 'SC', {parentFamily: fR0}),
+    ])
+    const unknownChart = new FanChart()
+    unknownChart.update(layoutFan(alone, 'R', {depth: 1, family: true}), {
+      ...size,
+      unknownLabel: 'Onbekend',
+    })
+    const partner = cells(unknownChart).find(
+      element => element.__data__.key === 'd0'
+    )
+    expect(
+      [...partner.querySelectorAll('textPath')].map(t => t.textContent)
+    ).toEqual(['', 'Onbekend'])
+    const listener = vi.fn()
+    unknownChart.node.addEventListener('pedigree:person-selected', listener)
+    partner.dispatchEvent(new MouseEvent('click'))
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('draws the menu buttons of the family as tabs, only in the 2-way fan chart', () => {
+    const many = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6']
+    const fRQ = family('fRQ', 'R', 'Q', many)
+    const big = new FamilyGraph([
+      person('R', 'SR', {families: [fRQ]}),
+      person('Q', 'SQ', {families: [fRQ]}),
+      ...many.map(handle => person(handle, 'SC', {parentFamily: fRQ})),
+    ])
+    const tabsChart = new FanChart()
+    const options = {...size, childrenButton: true, familiesButton: true}
+    tabsChart.update(layoutFan(big, 'R', {depth: 2, family: true}), options)
+    for (const id of ['#triangle-children', '#triangle-families']) {
+      const button = tabsChart.node.querySelector(id)
+      expect(button.getAttribute('transform')).toMatch(/^rotate\(/)
+      expect(button.querySelector('path.tab')).not.toBeNull()
+    }
+    const tab = tabsChart.node.querySelector('#triangle-children .tab')
+    expect(tab.getAttribute('fill-opacity')).toBe('0.5')
+    // The DOM has no hover, so the button says the pointer is on it
+    tab.parentNode.matches = () => true
+    tab.parentNode.dispatchEvent(new MouseEvent('mouseenter'))
+    expect(tab.getAttribute('fill-opacity')).toBe('0.8')
+    const listener = vi.fn()
+    tabsChart.node.addEventListener('pedigree:show-families', listener)
+    tabsChart.node
+      .querySelector('#triangle-families')
+      .dispatchEvent(new MouseEvent('click'))
+    expect(listener).toHaveBeenCalledTimes(1)
+    // The full circle has no partner, and the button of the children is on
+    // the disc
+    tabsChart.update(layoutFan(big, 'R', {depth: 2}), options)
+    const button = tabsChart.node.querySelector('#triangle-children')
+    expect(button.getAttribute('transform')).toMatch(/^translate\(/)
+    expect(button.querySelector('path.tab')).toBeNull()
+    expect(tabsChart.node.querySelector('#triangle-families')).toBeNull()
+  })
+
+  it('writes the partner along an arc below the root person', () => {
+    expect(
+      [...cell('d0').querySelectorAll('textPath')].map(t => t.textContent)
+    ).toEqual(['SP', 'GivenP'])
+    // Each line runs from the left to the right, centred below the centre
+    for (const line of cell('d0').querySelectorAll('.fan-line')) {
+      const [x0, y0, x1, y1] = line
+        .getAttribute('d')
+        .match(/^M(.+),(.+)A.*,(.+),(.+)$/)
+        .slice(1)
+        .map(Number)
+      expect(x0 < 0 && y0 > 0).toBe(true)
+      expect(x1 + x0).toBeCloseTo(0)
+      expect(y1 - y0).toBeCloseTo(0)
+    }
+  })
+})

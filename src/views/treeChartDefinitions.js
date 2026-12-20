@@ -425,16 +425,33 @@ export const chartDefinitions = {
     settings: [
       ancestorsSetting('fanChartAnc', 4),
       nameDisplayFormatSetting('fanChartNameDisplayFormat'),
+      // The 2-way fan chart has the family of the person below the ancestors
+      {
+        name: 'type',
+        key: 'fanChartType',
+        label: 'Fan chart type',
+        type: 'select',
+        options: [
+          {value: 'ancestor', label: 'Fan Chart'},
+          {value: 'twoWay', label: '2-Way Fan Chart'},
+        ],
+        default: 'ancestor',
+      },
     ],
     editable: false,
     zoomable: true,
     exportable: true,
-    request: (grampsId, {ancestors}) => ({
-      rules: treeRules(grampsId, ancestors + 1, 2),
-      extend: treeExtend,
-    }),
+    request: (grampsId, {ancestors, type}) => {
+      const rules = treeRules(grampsId, ancestors + 1, 2)
+      if (type === 'twoWay') {
+        // The partner is one degree away
+        rules.rules.push({name: 'DegreesOfSeparation', values: [grampsId, 1]})
+      }
+      return {rules, extend: treeExtend}
+    },
     render: ({grampsId, values, data, appState, state}) => html`
       <grampsjs-fan-chart
+        ?family=${values.type === 'twoWay'}
         grampsId=${grampsId}
         depth=${values.ancestors + 1}
         .data=${data}

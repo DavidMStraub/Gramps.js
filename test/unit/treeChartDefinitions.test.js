@@ -76,6 +76,21 @@ describe('chart definitions', () => {
     ])
   })
 
+  it('fetches the partners too for the 2-way fan chart', () => {
+    const {fan} = chartDefinitions
+    const rules = settings =>
+      rulesOf(chartDataUrl(fan, 'I1', chartSettingValues(fan, settings), 'en'))
+        .rules
+    expect(rules({}).map(rule => rule.name)).toEqual([
+      'IsLessThanNthGenerationAncestorOf',
+      'IsLessThanNthGenerationDescendantOf',
+    ])
+    expect(rules({fanChartType: 'twoWay'}).at(-1)).toEqual({
+      name: 'DegreesOfSeparation',
+      values: ['I1', 1],
+    })
+  })
+
   it('fetches people by degree of separation with all parent families for the relationship chart', () => {
     const {relationship} = chartDefinitions
     const url = chartDataUrl(

@@ -8,7 +8,12 @@ import {
   styleChartButtons,
 } from './chartButton.js'
 import {joinWithTransitions, transitionColor} from './animatedJoin.js'
-import {invertFrame, placeArc, relateFanLayouts} from './layout/fanLayout.js'
+import {
+  invertFrame,
+  placeArc,
+  relateFanLayouts,
+  tabWidth,
+} from './layout/fanLayout.js'
 import {categoricalColors, categoricalOther, chartPalette} from './palette.js'
 import {LegendCategorical, LegendColorBar, isHoverDevice} from './util.js'
 import {chartNameDisplayFormat, fireEvent} from '../util.js'
@@ -124,8 +129,9 @@ function countLegend(palette) {
 }
 
 // Returns the colour of each arc by node, its opacity and the legend of the
-// colour mode `color` for the people in `nodes`
-function colorScheme(nodes, color, palette, otherLabel) {
+// colour mode `color` for the people in `nodes`, where the ancestors fill the
+// angle `sweep`
+function colorScheme(nodes, color, palette, otherLabel, sweep) {
   const mode = fanColorModes[color] ?? fanColorModes.default
   const people = nodes.map(node => node.person)
   const noLegend = () => null
@@ -209,13 +215,14 @@ function colorScheme(nodes, color, palette, otherLabel) {
         }),
     }
   }
-  // Each eighth of the circle has its own colour
+  // Each eighth of the ancestors has its own colour, and the partner and
+  // children have the colour of the root person
   return {
     fill: node =>
-      node.generation === 0
+      node.generation === 0 || node.descendant
         ? palette.fanRoot
         : schemePaired[
-            Math.min(Math.max(0, Math.floor((node.x0 / Math.PI / 2) * 8)), 8)
+            Math.min(Math.max(0, Math.floor((node.x0 / sweep) * 8)), 8)
           ],
     opacity: 0.2,
     legend: noLegend,
@@ -252,11 +259,11 @@ function clampArc({x0, x1, y0, y1}) {
 // between them, and of the stripe in the colour of the side at the inner
 // edge of each arc
 function arcShape(layout, padding) {
-  const {radius} = layout
+  const {radius, rotation} = layout
   const arcOf = outerRadius =>
     d3arc()
-      .startAngle(d => d.x0 - Math.PI / 2)
-      .endAngle(d => d.x1 - Math.PI / 2)
+      .startAngle(d => d.x0 - Math.PI / 2 - rotation)
+      .endAngle(d => d.x1 - Math.PI / 2 - rotation)
       .padAngle(d => Math.min((d.x1 - d.x0) / 2, (2 * padding) / radius))
       .padRadius(radius / 2)
       .innerRadius(d => d.y0)
@@ -280,7 +287,9 @@ function arcShape(layout, padding) {
 //
 // With the update option `childrenButton`, the disc of the root person gets
 // a menu button labelled `childrenLabel` at its bottom, which fires
-// `pedigree:show-children`.
+// `pedigree:show-children`, or in the 2-way fan chart a tab beside the ring
+// of the children. With `familiesButton`, the ring of the partner gets a tab
+// labelled `familiesLabel`, which fires `pedigree:show-families`.
 export class FanChart {
   constructor() {
     this._svg = create('svg')
@@ -341,7 +350,10 @@ export class FanChart {
       otherLabel = 'Other',
       interactive = true,
       childrenButton = false,
+      familiesButton = false,
       childrenLabel = '',
+      familiesLabel = '',
+      unknownLabel = 'Unknown',
       palette = chartPalette,
       padding = 3,
       fit = false,
@@ -369,9 +381,21 @@ export class FanChart {
       fit,
       newLayout,
     })
-    const scheme = colorScheme(layout.nodes, color, palette, otherLabel)
+    const scheme = colorScheme(
+      layout.nodes,
+      color,
+      palette,
+      otherLabel,
+      layout.sweep
+    )
     this._arcShape = arcShape(layout, padding)
-    this._nameOptions = {nameDisplayFormat, palette, padding}
+    this._nameOptions = {
+      nameDisplayFormat,
+      palette,
+      padding,
+      rotation: layout.rotation,
+      unknownLabel,
+    }
     const cells = this._joinArcs(layout, relation, duration)
     this._colorArcs(cells, {scheme, palette, duration})
     setFanInteraction(cells, {
@@ -384,11 +408,22 @@ export class FanChart {
         }
       },
     })
-    this._updateButton(root, {
-      show: interactive && childrenButton,
-      label: childrenLabel,
-      palette,
-    })
+    this._updateButtons(
+      [
+        childrenButton && {
+          name: 'children',
+          place: layout.more ?? root,
+          label: childrenLabel,
+        },
+        familiesButton &&
+          layout.partner && {
+            name: 'families',
+            place: layout.partner,
+            label: familiesLabel,
+          },
+      ].filter(button => interactive && button),
+      {rotation: layout.rotation, palette, padding}
+    )
     const [x, y] = this._viewport.viewStart
     this._legend.selectChildren().remove()
     this._legend
@@ -399,27 +434,83 @@ export class FanChart {
       .call(scheme.legend)
   }
 
-  // Draws the menu button on the disc of the `root` node if `show`. Like the
-  // names, it is hidden while the arcs move.
-  _updateButton(root, {show, label, palette}) {
+  // Draws the menu `buttons`, each firing `pedigree:show-${name}` with its
+  // `label`: at the bottom of the disc of the root person, or as a tab on the
+  // right of a ring, beside the edge at the angle `x0` of its `place` from
+  // `y0` to `y1`. Like the names, they are hidden while the arcs move.
+  _updateButtons(buttons, {palette, rotation, padding}) {
+    const middle = d => (d.y0 + d.y1) / 2
+    // A tab is turned along the edge, in degrees clockwise from the right
+    const angle = d => ((d.x0 - Math.PI - rotation) * 180) / Math.PI
     this._buttons.attr('display', this._motion ? 'none' : null)
-    const buttons = this._buttons
+    const joined = this._buttons
       .selectChildren('.chart-button')
-      .data(show ? [root] : [])
+      .data(buttons, d => d.name)
       .join(enter =>
         enterChartButtons(
           enter,
-          function () {
-            fireEvent(this, 'pedigree:show-children', {})
+          function (e, d) {
+            fireEvent(this, `pedigree:show-${d.name}`, {})
           },
           {backdrop: false}
         )
       )
-      .attr('class', 'chart-button children-triangle')
-      .attr('id', 'triangle-children')
-      .attr('aria-label', label)
-      .attr('transform', d => `translate(0,${d.y1 - buttonRadius - 4})`)
-    styleChartButtons(buttons, palette, () => 'bottom')
+      .attr('class', d => `chart-button ${d.name}-triangle`)
+      .attr('id', d => `triangle-${d.name}`)
+      .attr('aria-label', d => d.label)
+      .attr('transform', ({place: d}) => {
+        if (d.generation === 0) {
+          return `translate(0,${d.y1 - buttonRadius - 4})`
+        }
+        return `rotate(${angle(d)}) translate(${middle(d)},${
+          -tabWidth / 2 - 2
+        })`
+      })
+    const isTab = ({place}) => place.generation !== 0
+    // A tab is a piece of ring beside the edge, which runs along the x axis
+    // of the turned button, whose origin is in the middle of the tab
+    const tabShape = d3arc()
+      // As deep as the cells of the ring
+      .innerRadius(({place: d}) => d.y0)
+      .outerRadius(({place: d}) => d.y1 - padding)
+      .startAngle(({place: d}) => Math.PI / 2 - (tabWidth + 2) / middle(d))
+      .endAngle(({place: d}) => Math.PI / 2 - 2 / middle(d))
+    joined
+      .selectAll('.tab')
+      .data(d => (isTab(d) ? [d] : []))
+      .join(enter => enter.insert('path', ':first-child').attr('class', 'tab'))
+      .attr('d', tabShape)
+      .attr(
+        'transform',
+        ({place: d}) => `translate(${-middle(d)},${tabWidth / 2 + 2})`
+      )
+      .attr('fill', palette.fanRoot)
+    // The whole tab is shaded instead, a bit darker than the family beside it
+    // and outlined instead of the button while it has keyboard focus
+    const shadeTab = function () {
+      select(this)
+        .select('.tab')
+        .attr('fill-opacity', this.matches(':hover, :focus') ? 0.8 : 0.5)
+        .attr('stroke', this.matches(':focus-visible') ? palette.text : null)
+        .attr('stroke-width', 2)
+    }
+    joined
+      .on('mouseenter.tab mouseleave.tab focus.tab blur.tab', null)
+      .style('outline', d => (isTab(d) ? 'none' : null))
+      .filter(isTab)
+      .on('mouseenter.tab mouseleave.tab focus.tab blur.tab', shadeTab)
+      .each(shadeTab)
+    joined.select('.shade').attr('r', d => (isTab(d) ? 0 : buttonRadius))
+    styleChartButtons(joined, palette, () => 'bottom')
+    // The chevron of a tab is white and points down, as of a menu
+    joined
+      .select('.chevron')
+      .attr('fill', d => (isTab(d) ? '#ffffff' : palette.triangle))
+      .attr('transform', d =>
+        isTab(d)
+          ? `rotate(${-angle(d.place)}) translate(-12,-12)`
+          : 'translate(-12,-12)'
+      )
   }
 
   // Joins the arcs of `layout` and moves them. For a layout of the same root
@@ -502,12 +593,12 @@ export class FanChart {
     }
     cells
       .select('.fan-side')
-      .attr('display', d => (d.generation > 0 ? null : 'none'))
+      .attr('display', d => (d.side ? null : 'none'))
       .attr('fill', d => (d.side === 'mother' ? palette.sex.F : palette.sex.M))
   }
 
   // Moves the arcs over `duration` milliseconds, and draws the names and
-  // shows the menu button when they stop. `frame` maps where the arcs start to the current layout.
+  // shows the menu buttons when they stop. `frame` maps where the arcs start to the current layout.
   _startMotion(frame, duration) {
     const motion = {frame, t: 0}
     this._motion = motion
@@ -558,9 +649,13 @@ function setFanInteraction(cells, {interactive, onClick}) {
       .on('mouseleave', null)
     return
   }
+  // An unknown partner is not a person to select
   cells
-    .style('cursor', 'pointer')
+    .style('cursor', d => (d.unknown ? null : 'pointer'))
     .on('click', function (event, d) {
+      if (d.unknown) {
+        return
+      }
       onClick(d)
       fireEvent(this, 'pedigree:person-selected', {
         grampsId: d.person?.gramps_id,
@@ -585,68 +680,75 @@ function setFanInteraction(cells, {interactive, onClick}) {
     })
 }
 
+// Shortens `s` to fit `length` at the font size `size`
+function clipString(s, length, size) {
+  const nChar = length / (size * 0.6)
+  if (s.length <= nChar) {
+    return s
+  }
+  if (nChar < 2) {
+    return ''
+  }
+  return `${s.slice(0, nChar - 2)}…`
+}
+
 // Appends the names of the people: two lines across the centre for the root
-// person, and two lines along the arc for ancestors whose arc is long enough
-function appendNames(cells, {nameDisplayFormat, palette, padding}) {
+// person, and two lines along the arc for others whose arc is long enough,
+// or along the radius for nodes with `radial`. The chart is turned by
+// `rotation` as described for `layoutFan`.
+function appendNames(
+  cells,
+  {nameDisplayFormat, palette, padding, rotation = 0, unknownLabel}
+) {
   const surnameFirst =
     nameDisplayFormat === chartNameDisplayFormat.surnameThenGiven
   const [firstName, secondName] = surnameFirst
     ? [p => p.name_surname, p => p.name_given]
     : [p => p.name_given, p => p.name_surname]
   const [firstWeight, secondWeight] = surnameFirst ? [500, 300] : [300, 500]
+  const profile = d => d.person.profile
+  // An unknown partner has the label on the second line
+  const lines = [
+    {name: d => firstName(profile(d)), weight: firstWeight},
+    {
+      name: d => (d.unknown ? unknownLabel : secondName(profile(d))),
+      weight: secondWeight,
+    },
+  ]
 
   const fontSize = d => Math.min(12, (((d.y0 + d.y1) / 2) * (d.x1 - d.x0)) / 10)
-  // Shortens `s` to fit the arc of `d`, or the disc of the root person
-  const clipString = (s, d, length) => {
-    const nChar = length / (fontSize(d) * 0.6)
-    if (s.length <= nChar) {
-      return s
-    }
-    if (nChar < 2) {
-      return ''
-    }
-    return `${s.slice(0, nChar - 2)}…`
-  }
-
   const centre = cells.filter(d => d.generation === 0)
-  const profile = d => d.person.profile
-  centre
-    .append('text')
-    .style('fill', palette.fanText)
-    .attr('font-weight', firstWeight)
-    .attr('dy', '-0.6em')
-    .text(d => clipString(firstName(profile(d)) || '', d, 2 * d.y1))
-  centre
-    .append('text')
-    .style('fill', palette.fanText)
-    .attr('font-weight', secondWeight)
-    .attr('dy', '0.6em')
-    .text(d => clipString(secondName(profile(d)) || '', d, 2 * d.y1))
 
   // Each line of a name runs along an arc of its own, read from left to
-  // right. The letters stand outward from it in both halves.
+  // right. The letters stand outward from it in both halves of the turned
+  // chart.
+  const lower = d => d.x0 - rotation >= Math.PI
   const lineRadius = (d, i) => {
     // 0.35em below the middle of the letters
     const middle = (d.y0 + d.y1 - padding) / 2 - 0.35 * fontSize(d)
     const offset = (i - (lines.length - 1) / 2) * 1.2 * fontSize(d)
-    return d.x0 >= Math.PI ? middle + offset : middle - offset
+    return lower(d) ? middle + offset : middle - offset
   }
   const point = (x, r) =>
-    `${r * Math.cos(x - Math.PI)},${r * Math.sin(x - Math.PI)}`
+    `${r * Math.cos(x - Math.PI - rotation)},${
+      r * Math.sin(x - Math.PI - rotation)
+    }`
   const linePath = (d, i) => {
     const r = lineRadius(d, i)
-    return d.x0 >= Math.PI
+    return lower(d)
       ? `M${point(d.x1, r)}A${r},${r},0,0,0,${point(d.x0, r)}`
       : `M${point(d.x0, r)}A${r},${r},0,0,1,${point(d.x1, r)}`
   }
   const ancestors = cells
-    .filter(d => d.generation > 0)
+    .filter(d => d.generation > 0 && !d.radial)
     .filter(d => ((d.y0 + d.y1) / 2) * (d.x1 - d.x0) > 50)
-  const lines = [
-    {name: firstName, weight: firstWeight},
-    {name: secondName, weight: secondWeight},
-  ]
   for (const [i, {name, weight}] of lines.entries()) {
+    centre
+      .append('text')
+      .style('fill', palette.fanText)
+      .attr('font-weight', weight)
+      .attr('dy', `${(i - (lines.length - 1) / 2) * 1.2}em`)
+      .text(d => clipString(name(d) || '', 2 * d.y1, fontSize(d)))
     ancestors
       .append('path')
       .attr('class', 'fan-line')
@@ -659,17 +761,59 @@ function appendNames(cells, {nameDisplayFormat, palette, padding}) {
       .attr('font-weight', weight)
       .attr('font-size', fontSize)
       // The letters hang from the line by their capital height
-      .attr('dy', d => (d.x0 >= Math.PI ? '0.7em' : 0))
+      .attr('dy', d => (lower(d) ? '0.7em' : 0))
       .append('textPath')
       .attr('xlink:href', d => `#${d.key}-line${i}`)
       .attr('startOffset', '50%')
       .style('text-anchor', 'middle')
       .text(d =>
         clipString(
-          name(profile(d)) || '',
-          d,
-          (d.x1 - d.x0) * lineRadius(d, i) - padding
+          name(d) || '',
+          (d.x1 - d.x0) * lineRadius(d, i) - padding,
+          fontSize(d)
         )
+      )
+  }
+  appendRadialNames(
+    cells.filter(d => d.radial),
+    {lines, palette, padding, rotation}
+  )
+}
+
+// Appends the `lines` of each person along the radius of their arc, if the
+// arc is wide enough. They read outwards on the right and inwards on the
+// left, and straight down they read upwards.
+function appendRadialNames(cells, {lines, palette, padding, rotation}) {
+  const middle = d => (d.y0 + d.y1) / 2
+  // The font size at which the lines fill the width of the arc
+  const fontSize = d =>
+    Math.min(12, ((d.x1 - d.x0) * d.y0 - padding) / (lines.length * 1.2))
+  const labels = cells.filter(d => fontSize(d) >= 5)
+  // Each line runs along a radius of its own, `offset` from the middle one
+  // at the middle of the ring
+  const transform = (d, offset) => {
+    // The direction of the radius, in degrees clockwise from the right
+    const angle = ((d.x0 + d.x1) / 2 - rotation - Math.PI) * (180 / Math.PI)
+    // Rounded, so that straight down reads upwards
+    const direction = ((Math.round(angle) % 360) + 360) % 360
+    const left = direction >= 90 && direction < 270
+    const turn = (((left ? -1 : 1) * offset) / middle(d)) * (180 / Math.PI)
+    return `rotate(${angle + turn}) translate(${middle(d)},0)${
+      left ? ' rotate(180)' : ''
+    }`
+  }
+  for (const [i, {name, weight}] of lines.entries()) {
+    labels
+      .append('text')
+      .attr('transform', d =>
+        transform(d, (i - (lines.length - 1) / 2) * 1.2 * fontSize(d))
+      )
+      .style('fill', palette.fanText)
+      .attr('font-weight', weight)
+      .attr('font-size', fontSize)
+      .attr('dy', '0.35em')
+      .text(d =>
+        clipString(name(d) || '', d.y1 - d.y0 - 2 * padding, fontSize(d))
       )
   }
 }
