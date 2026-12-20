@@ -15,6 +15,7 @@ import '@material/web/select/select-option.js'
 
 import {
   mdiArrowLeft,
+  mdiChartGantt,
   mdiChevronRight,
   mdiCog,
   mdiFamilyTree,
@@ -550,6 +551,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
         icon: relationshipGraphIconPath,
       },
       {value: 'fan', label: this._('Fan Chart'), icon: chartFanIconPath},
+      {value: 'lifespan', label: this._('Lifespans'), icon: mdiChartGantt},
     ]
     return html`
       <grampsjs-pill-toggle
@@ -759,7 +761,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
   // The component of the chart
   _chartComponent() {
     return this.renderRoot?.querySelector(
-      '#chart grampsjs-tree-chart, #chart grampsjs-relationship-chart, #chart grampsjs-fan-chart'
+      '#chart grampsjs-tree-chart, #chart grampsjs-relationship-chart, #chart grampsjs-fan-chart, #chart grampsjs-lifespan-chart'
     )
   }
 

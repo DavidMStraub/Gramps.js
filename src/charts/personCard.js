@@ -13,7 +13,7 @@ import {SYMBOL_SETS, SYMBOL_SET_DEFAULT} from '../symbols.js'
 let imagePatternCount = 0
 
 // Shortens `s` to fit `length` pixels, estimating the character width
-function clipString(s, length) {
+export function clipString(s, length) {
   if (!s) {
     return ''
   }

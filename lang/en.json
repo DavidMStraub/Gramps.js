@@ -553,5 +553,10 @@
   "Hide done tasks after %s days": "Hide done tasks after %s days",
   "Points": "Points",
   "Heat map": "Heat map",
-  "Intensity": "Intensity"
+  "Intensity": "Intensity",
+  "Lifespans": "Lifespans",
+  "Central Person": "Central Person",
+  "Grandparents": "Grandparents",
+  "Great-grandparents": "Great-grandparents",
+  "Ancestors, generation %s": "Ancestors, generation %s"
 }

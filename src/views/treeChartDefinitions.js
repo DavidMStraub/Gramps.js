@@ -5,13 +5,19 @@ import '@material/web/chips/input-chip'
 import '@material/web/iconbutton/icon-button.js'
 import '@material/web/menu/menu'
 import '@material/web/menu/menu-item'
-import {mdiPalette, mdiTransitConnectionVariant} from '@mdi/js'
+import {
+  mdiMagnifyMinusOutline,
+  mdiMagnifyPlusOutline,
+  mdiPalette,
+  mdiTransitConnectionVariant,
+} from '@mdi/js'
 
 import {connectionRule} from '../components/GrampsjsConnectionChart.js'
 import {hasConnectionRule} from '../components/GrampsjsPersonRelationship.js'
 import '../components/GrampsjsFanChart.js'
 import '../components/GrampsjsFormSelectObject.js'
 import '../components/GrampsjsIcon.js'
+import '../components/GrampsjsLifespanChart.js'
 import '../components/GrampsjsRelationshipChart.js'
 import '../components/GrampsjsTooltip.js'
 import '../components/GrampsjsTreeChart.js'
@@ -204,6 +210,25 @@ function renderFanColorControls(view) {
         )}
       </md-menu>
     </span>
+  `
+}
+
+// Buttons that zoom the time axis of the lifespan chart
+function renderLifespanZoomControls(view) {
+  const button = (id, action, path, label) => html`
+    <md-icon-button
+      id=${id}
+      aria-label="${view._(label)}"
+      @click=${() => view._runViewportAction(action)}
+      ><grampsjs-icon path="${path}" color="currentColor"></grampsjs-icon
+    ></md-icon-button>
+    <grampsjs-tooltip for=${id} .appState="${view.appState}"
+      >${view._(label)}</grampsjs-tooltip
+    >
+  `
+  return html`
+    ${button('btn-zoom-in', 'zoomIn', mdiMagnifyPlusOutline, 'Zoom in')}
+    ${button('btn-zoom-out', 'zoomOut', mdiMagnifyMinusOutline, 'Zoom out')}
   `
 }
 
@@ -462,6 +487,35 @@ export const chartDefinitions = {
       </grampsjs-fan-chart>
     `,
     renderControls: renderFanColorControls,
+  },
+
+  // Lifespans of the ancestors on one time axis, and the children of the
+  // selected person below them. Its viewport is the time axis, which the zoom
+  // buttons zoom, so touch devices can zoom it too. There is no export, and no
+  // people can be added to it.
+  lifespan: {
+    settings: [
+      ancestorsSetting('lifespanChartAnc', 3),
+      nameDisplayFormatSetting('lifespanChartNameDisplayFormat'),
+    ],
+    editable: false,
+    zoomable: true,
+    exportable: false,
+    request: (grampsId, {ancestors}) => ({
+      rules: treeRules(grampsId, ancestors + 1, 2),
+      extend: treeExtend,
+    }),
+    render: ({grampsId, values, data, appState}) => html`
+      <grampsjs-lifespan-chart
+        grampsId=${grampsId}
+        depth=${values.ancestors + 1}
+        .data=${data}
+        .appState="${appState}"
+        nameDisplayFormat=${values.nameDisplayFormat}
+      >
+      </grampsjs-lifespan-chart>
+    `,
+    renderControls: renderLifespanZoomControls,
   },
 }
 
