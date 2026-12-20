@@ -2,6 +2,7 @@ import {describe, it, expect} from 'vitest'
 
 import {
   countEventTypes,
+  countPlaceEvents,
   eventMatches,
   eventTypeKey,
   filterPlaces,
@@ -146,6 +147,46 @@ describe('filterPlaces', () => {
     expect(result.eventHandlesByPlace).to.deep.equal(
       new Map([['P1', new Set(['E1'])]])
     )
+  })
+})
+
+describe('countPlaceEvents', () => {
+  const places = [{handle: 'P1'}, {handle: 'P2'}, {handle: 'P3'}]
+  const eventsByPlace = new Map([
+    ['P1', [{handle: 'E1'}, {handle: 'E2'}, {handle: 'E3'}]],
+    ['P2', [{handle: 'E4'}]],
+  ])
+
+  it('counts all events of each place without filters', () => {
+    const counts = countPlaceEvents(places, eventsByPlace, new Map())
+    expect([...counts]).to.deep.equal([
+      ['P1', 3],
+      ['P2', 1],
+      ['P3', 0],
+    ])
+  })
+
+  it('counts only the matching events while a filter is on', () => {
+    const result = filterPlaces(
+      places,
+      new Map([
+        [
+          'P1',
+          [
+            {handle: 'E1', type: 'Birth'},
+            {handle: 'E2', type: 'Death'},
+          ],
+        ],
+        ['P2', [{handle: 'E4', type: 'Death'}]],
+      ]),
+      {years: null, eventTypes: ['Birth']}
+    )
+    const counts = countPlaceEvents(
+      result.places,
+      eventsByPlace,
+      result.eventHandlesByPlace
+    )
+    expect([...counts]).to.deep.equal([['P1', 1]])
   })
 })
 

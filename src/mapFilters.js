@@ -62,6 +62,19 @@ export function filterPlaces(
   return {places: matchingPlaces, eventHandlesByPlace}
 }
 
+// The number of events at each of the places that filterPlaces returned,
+// counting only the matching events while a filter is on.
+export function countPlaceEvents(places, eventsByPlace, eventHandlesByPlace) {
+  return new Map(
+    places.map(({handle}) => [
+      handle,
+      eventHandlesByPlace.get(handle)?.size ??
+        eventsByPlace.get(handle)?.length ??
+        0,
+    ])
+  )
+}
+
 // The event types occurring in the events, most frequent first.
 export function countEventTypes(events) {
   const counts = new Map()

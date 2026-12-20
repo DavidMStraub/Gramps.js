@@ -550,5 +550,8 @@
   "Board view": "Board view",
   "Show %s older done tasks": "Show %s older done tasks",
   "Hide done tasks": "Hide done tasks",
-  "Hide done tasks after %s days": "Hide done tasks after %s days"
+  "Hide done tasks after %s days": "Hide done tasks after %s days",
+  "Points": "Points",
+  "Heat map": "Heat map",
+  "Intensity": "Intensity"
 }

@@ -247,6 +247,8 @@ class GrampsjsMap extends GrampsjsAppStateMixin(LitElement) {
           .appState="${this.appState}"
           .overlays="${this.overlays}"
           .currentStyle="${this.mapStyle}"
+          .placesMode="${this.placesMode}"
+          .heatmapSettings="${this.heatmapSettings}"
           year="${this.year}"
           @map:layerchange="${this._handleLayerChange}"
           @map:overlay-toggle="${this._handleOverlayToggle}"
@@ -274,6 +276,11 @@ class GrampsjsMap extends GrampsjsAppStateMixin(LitElement) {
       // The map style to show: 'base' or 'ohm'. The layer switcher sets it
       // too; the map applies it once the style JSON is fetched.
       mapStyle: {type: String},
+      // How the places show, for the layer switcher: 'points' or 'heatmap'.
+      // Empty on maps without a choice.
+      placesMode: {type: String},
+      // The heat map settings for the layer switcher: {radius, intensity}.
+      heatmapSettings: {type: Object},
       _map: {type: Object},
     }
   }
@@ -294,6 +301,8 @@ class GrampsjsMap extends GrampsjsAppStateMixin(LitElement) {
     this.overlays = []
     this.layerSwitcher = false
     this.mapStyle = MAP_STYLE_BASE
+    this.placesMode = ''
+    this.heatmapSettings = {}
     this._mediaQuery = undefined
     // Style JSON requests by URL.
     this._styleRequests = new Map()

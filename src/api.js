@@ -154,8 +154,9 @@ export function saveMapViewport(lat, lng, zoom) {
   }
 }
 
-// Map style ('base' or 'ohm'), hidden overlay handles and overlay opacity
-// by handle of the map view, per tree.
+// Map style ('base' or 'ohm'), hidden overlay handles, overlay opacity by
+// handle and the places display (mode, heat map radius and intensity
+// factors) of the map view, per tree.
 export function getMapLayerSettings() {
   try {
     const treeId = getTreeId() || 'unknown'
@@ -186,12 +187,22 @@ export function saveMapLayerSettings({
   style,
   hiddenOverlays,
   overlayOpacity = {},
+  placesMode,
+  heatmapRadius,
+  heatmapIntensity,
 }) {
   try {
     const treeId = getTreeId() || 'unknown'
     const existing =
       JSON.parse(localStorage.getItem('grampsjs_map_layers')) ?? {}
-    existing[treeId] = {style, hiddenOverlays, overlayOpacity}
+    existing[treeId] = {
+      style,
+      hiddenOverlays,
+      overlayOpacity,
+      placesMode,
+      heatmapRadius,
+      heatmapIntensity,
+    }
     localStorage.setItem('grampsjs_map_layers', JSON.stringify(existing))
   } catch (_) {
     // ignore

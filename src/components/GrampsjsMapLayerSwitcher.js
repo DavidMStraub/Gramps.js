@@ -7,10 +7,19 @@ import '@material/web/switch/switch.js'
 
 import './GrampsjsIcon.js'
 import './GrampsjsImg.js'
-import {mdiLayers, mdiCircleOpacity} from '@mdi/js'
+import './GrampsjsPillToggle.js'
+import {mdiLayers, mdiCircleOpacity, mdiFire, mdiMapMarker} from '@mdi/js'
 import {fireEvent, objectIconPath} from '../util.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
+import {
+  HEATMAP_SLIDER_STEPS,
+  PLACES_HEATMAP,
+  PLACES_POINTS,
+  heatmapScaleLabel,
+  heatmapScaleToSlider,
+  heatmapSliderToScale,
+} from '../mapHeatmap.js'
 
 const STYLE_BASE = 'base'
 const STYLE_OHM = 'ohm'
@@ -210,6 +219,46 @@ class GrampsjsMapLayerSwitcher extends GrampsjsAppStateMixin(LitElement) {
           --md-slider-inactive-track-height: 3px;
         }
 
+        grampsjs-pill-toggle {
+          display: block;
+          --grampsjs-pill-toggle-margin: 4px 0 0;
+          --grampsjs-pill-toggle-padding: 6px 14px;
+          --grampsjs-pill-toggle-font-size: 13px;
+        }
+
+        /* Heat map settings: a label column and the controls */
+        .heat-setting {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          min-height: 36px;
+        }
+
+        .heat-setting + .heat-setting {
+          margin-top: 2px;
+        }
+
+        .heat-settings {
+          margin-top: 8px;
+        }
+
+        .heat-label {
+          flex: none;
+          width: 72px;
+          font-size: 13px;
+          color: var(--md-sys-color-on-surface-variant);
+        }
+
+        .heat-setting md-slider {
+          flex: 1;
+          min-width: 0;
+          margin: 0 -8px;
+          --md-slider-handle-height: 16px;
+          --md-slider-handle-width: 16px;
+          --md-slider-active-track-height: 3px;
+          --md-slider-inactive-track-height: 3px;
+        }
+
         md-switch {
           flex: none;
           --md-switch-track-height: 22px;
@@ -240,6 +289,11 @@ class GrampsjsMapLayerSwitcher extends GrampsjsAppStateMixin(LitElement) {
     return {
       overlays: {type: Array},
       currentStyle: {type: String},
+      // How the places show: 'points' or 'heatmap'. Without it, the panel
+      // has no choice for the places.
+      placesMode: {type: String},
+      // {radius, intensity} of the heat map.
+      heatmapSettings: {type: Object},
       year: {type: Number},
       _open: {type: Boolean},
     }
@@ -249,6 +303,8 @@ class GrampsjsMapLayerSwitcher extends GrampsjsAppStateMixin(LitElement) {
     super()
     this.overlays = []
     this.currentStyle = ''
+    this.placesMode = ''
+    this.heatmapSettings = {}
     this.year = -1
     this._open = false
     this._handleDocumentPointer = e => {
@@ -293,6 +349,7 @@ class GrampsjsMapLayerSwitcher extends GrampsjsAppStateMixin(LitElement) {
           ${this._renderStyleCard(STYLE_BASE, this._('Base Map'))}
           ${this._renderStyleCard(STYLE_OHM, this._('Historical Map'))}
         </div>
+        ${this._renderPlacesMode()}
         ${this._renderSection(this._('Your maps'), own)}
         ${this._renderSection(this._('External'), external)}
       </div>
@@ -319,6 +376,73 @@ class GrampsjsMapLayerSwitcher extends GrampsjsAppStateMixin(LitElement) {
         ${showYear ? html`<span class="style-year">${this.year}</span>` : ''}
       </button>
     `
+  }
+
+  _renderPlacesMode() {
+    if (!this.placesMode) return ''
+    const options = [
+      {value: PLACES_POINTS, label: this._('Points'), icon: mdiMapMarker},
+      {value: PLACES_HEATMAP, label: this._('Heat map'), icon: mdiFire},
+    ]
+    return html`
+      <h3>${this._('Places')}</h3>
+      <grampsjs-pill-toggle
+        muted
+        .ariaLabel="${this._('Places')}"
+        .options="${options}"
+        .selected="${this.placesMode}"
+        .appState="${this.appState}"
+        @pill-toggle:change="${this._handlePlacesModeChange}"
+      ></grampsjs-pill-toggle>
+      ${this.placesMode === PLACES_HEATMAP ? this._renderHeatmapSettings() : ''}
+    `
+  }
+
+  _renderHeatmapSettings() {
+    const settings = this.heatmapSettings ?? {}
+    return html`
+      <div class="heat-settings">
+        ${this._renderHeatmapSlider('radius', this._('Size'), settings.radius)}
+        ${this._renderHeatmapSlider(
+          'intensity',
+          this._('Intensity'),
+          settings.intensity
+        )}
+      </div>
+    `
+  }
+
+  // A factor from half to double the default, 1× in the middle.
+  _renderHeatmapSlider(key, label, value) {
+    return html`
+      <div class="heat-setting">
+        <span class="heat-label">${label}</span>
+        <md-slider
+          aria-label="${label}"
+          min="${-HEATMAP_SLIDER_STEPS}"
+          max="${HEATMAP_SLIDER_STEPS}"
+          step="1"
+          labeled
+          .valueLabel="${heatmapScaleLabel(value)}"
+          .value="${heatmapScaleToSlider(value)}"
+          @input="${e => this._handleHeatmapScale(e, key)}"
+          @change="${e => this._handleHeatmapScale(e, key)}"
+        ></md-slider>
+      </div>
+    `
+  }
+
+  // Fires while dragging and once more, to be saved, when the drag ends.
+  _handleHeatmapScale(e, key) {
+    fireEvent(this, 'map:heatmap-settings', {
+      [key]: heatmapSliderToScale(e.target.value),
+      final: e.type === 'change',
+    })
+  }
+
+  _handlePlacesModeChange(e) {
+    e.stopPropagation()
+    fireEvent(this, 'map:places-mode', {mode: e.detail.value})
   }
 
   _renderSection(title, overlays) {
