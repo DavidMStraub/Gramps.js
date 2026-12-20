@@ -14,6 +14,17 @@ import {
 
 const _forbiddenOptions = ['css', 'of', 'style']
 
+// Options that include media files, by report ID, together with the options
+// that only matter when images are included. The backend always turns images
+// off, since media paths can point outside the media folder.
+const _forbiddenReportOptions = {
+  indiv_complete: ['images'],
+  det_ancestor_report: ['incphotos'],
+  det_descendant_report: ['incphotos'],
+  rel_graph: ['includeImages', 'imageOnTheSide'],
+  familylines_graph: ['incimages', 'imageonside', 'imagesize'],
+}
+
 export class GrampsjsReportOptions extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
     return [
@@ -86,6 +97,7 @@ export class GrampsjsReportOptions extends GrampsjsAppStateMixin(LitElement) {
 
   static get properties() {
     return {
+      reportId: {type: String},
       optionsDict: {type: Array},
       optionsHelp: {type: Array},
       optionsLabels: {type: Object},
@@ -97,6 +109,7 @@ export class GrampsjsReportOptions extends GrampsjsAppStateMixin(LitElement) {
 
   constructor() {
     super()
+    this.reportId = ''
     this.optionsDict = []
     this.optionsHelp = []
     this.optionsLabels = {}
@@ -136,9 +149,11 @@ export class GrampsjsReportOptions extends GrampsjsAppStateMixin(LitElement) {
   }
 
   _optionKeys() {
-    return Object.keys(this.optionsDict).filter(
-      key => !_forbiddenOptions.includes(key)
-    )
+    const forbidden = [
+      ..._forbiddenOptions,
+      ...(_forbiddenReportOptions[this.reportId] ?? []),
+    ]
+    return Object.keys(this.optionsDict).filter(key => !forbidden.includes(key))
   }
 
   _optionType(key) {
