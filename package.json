@@ -145,7 +145,7 @@
     "d3-shape": "^3.2.1",
     "d3-zoom": "^3.0.1",
     "dayjs": "^1.11.23",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.1",
     "jsondiffpatch": "^0.7.7",
     "jwt-decode": "^4.0.0",
     "lit": "^3.2.1",
