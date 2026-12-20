@@ -581,5 +581,17 @@
     "Who may use AI features": "AI 機能を利用できる人",
     "Connection to another person": "他者とのつながり",
     "Blood relatives only": "血縁者のみ",
-    "No relationship found": "関連は見つかりませんでした"
+    "No relationship found": "関連は見つかりませんでした",
+    "Board view": "ボードビュー",
+    "Show %s older done tasks": "完了済みの古いタスクを %s 件表示する",
+    "Hide done tasks": "完了したタスクを非表示にする",
+    "Hide done tasks after %s days": "完了したタスクを %s 日後に非表示にする",
+    "Points": "ポイント",
+    "Heat map": "ヒートマップ",
+    "Intensity": "強度",
+    "Lifespans": "寿命",
+    "Central Person": "中心人物",
+    "Grandparents": "祖父母",
+    "Great-grandparents": "曽祖父母",
+    "Ancestors, generation %s": "先祖、第 %s 世代"
 }
