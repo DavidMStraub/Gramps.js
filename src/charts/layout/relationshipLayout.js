@@ -1,4 +1,3 @@
-import {Graphviz} from '@hpcc-js/wasm'
 import {familyMarkerPosition} from '../familyMarker.js'
 import {routeLinks} from './orthogonalRoutes.js'
 
@@ -753,11 +752,14 @@ export async function layoutRelationships(graph, rootHandle, options = {}) {
   const settings = {...relationshipLayoutDefaults, ...options}
   const model = relationshipModel(graph)
   const dot = relationshipDot(model, settings)
-  graphvizLoading ??= Graphviz.load().catch(error => {
-    // A failed load is tried again by the next layout
-    graphvizLoading = undefined
-    throw error
-  })
+  // Graphviz is imported on first use, to keep it out of the main bundle
+  graphvizLoading ??= import('@hpcc-js/wasm/graphviz')
+    .then(({Graphviz}) => Graphviz.load())
+    .catch(error => {
+      // A failed load is tried again by the next layout
+      graphvizLoading = undefined
+      throw error
+    })
   const graphviz = await graphvizLoading
   const output = JSON.parse(graphviz.layout(dot, 'json', 'dot'))
   return readLayout(output, model, graph, rootHandle, settings)

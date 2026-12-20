@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@maplibre/maplibre-gl-style-spec": "^26.5.1",
+    "@maplibre/maplibre-gl-style-spec": "^27.6.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-replace": "^5.0.7",
     "@rollup/plugin-terser": "^1.0.2",
@@ -127,8 +127,8 @@
   "type": "module",
   "dependencies": {
     "@americana/diplomat": "^0.6.0",
-    "@awesome.me/webawesome": "^3.14.0",
-    "@hpcc-js/wasm": "^2.36.0",
+    "@awesome.me/webawesome": "^3.16.0",
+    "@hpcc-js/wasm": "^2.38.2",
     "@material/material-color-utilities": "^0.4.0",
     "@material/web": "^2.5.0",
     "@mdi/js": "^7.4.47",
@@ -149,8 +149,8 @@
     "jsondiffpatch": "^0.7.7",
     "jwt-decode": "^4.0.0",
     "lit": "^3.2.1",
-    "maplibre-gl": "^6.16.0",
-    "marked": "^18.1.3",
+    "maplibre-gl": "^6.23.0",
+    "marked": "^18.4.2",
     "pwa-helper-components": "^0.2.10",
     "pwa-helpers": "^0.9.1",
     "tippy.js": "^6.3.7"

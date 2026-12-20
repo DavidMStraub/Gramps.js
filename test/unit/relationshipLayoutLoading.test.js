@@ -1,9 +1,9 @@
 import {describe, it, expect, vi} from 'vitest'
-import {Graphviz} from '@hpcc-js/wasm'
+import {Graphviz} from '@hpcc-js/wasm/graphviz'
 import {FamilyGraph} from '../../src/charts/model/FamilyGraph.js'
 import {layoutRelationships} from '../../src/charts/layout/relationshipLayout.js'
 
-vi.mock('@hpcc-js/wasm', () => ({Graphviz: {load: vi.fn()}}))
+vi.mock('@hpcc-js/wasm/graphviz', () => ({Graphviz: {load: vi.fn()}}))
 
 // X is the only person, so the layout has a single node
 const graph = new FamilyGraph([{handle: 'X', gramps_id: 'I_X'}])
