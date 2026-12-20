@@ -571,5 +571,8 @@
     "The information below applies to this media object for this citation.": "Информация ниже относится к этому медиаобъекту для данной цитаты.",
     "Send welcome e-mail": "Отправить приветственное письмо",
     "Welcome e-mail sent": "Приветственное письмо отправлено",
-    "All users": "Все пользователи"
+    "All users": "Все пользователи",
+    "(you)": "(вы)",
+    "Registration": "Регистрация",
+    "Who may use AI features": "Кто может использовать функции ИИ"
 }
