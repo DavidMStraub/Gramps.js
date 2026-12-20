@@ -13,5 +13,18 @@
     "Accent color": "Акцэнтны колер",
     "If set, overrides the family tree name in the title bar": "Калі зададзена, перавызначае назву сямейнага дрэва ў радку загалоўка",
     "Add child": "Дадаць дзіця",
-    "Existing Person": "Існая асоба"
+    "Existing Person": "Існая асоба",
+    "Undo revision": "Адрабіць рэдакцыю",
+    "Undo revision (force)": "Адрабіць рэдакцыю (прымусова)",
+    "Force undo": "Прымусова адрабіць",
+    "This will revert all changes made in this revision.": "Гэта адробіць усе змены, зробленыя ў гэтай рэдакцыі.",
+    "This revision cannot be cleanly undone because some objects have been modified after this transaction. Forcing the undo may result in data inconsistencies.": "Гэтую рэдакцыю немагчыма спакойна адрабіць, бо некаторыя аб'екты былі зменены пасля гэтай транзакцыі. Прымусовае выкананне можа прывесці да неўзгодненасці даных.",
+    "Saved": "Захавана",
+    "Saving...": "Захаванне...",
+    "Ascending": "Па ўзрастанні",
+    "Descending": "Па змяншэнні",
+    "Gallery view": "Галерэя",
+    "List view": "Спіс",
+    "A new version of the app is available.": "З'явілася новая версія праграмы.",
+    "Blog": "Блог"
 }
