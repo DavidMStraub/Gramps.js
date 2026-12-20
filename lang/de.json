@@ -583,5 +583,17 @@
     "This note is also attached to other objects. Your changes will show there too.": "Diese Notiz ist auch an andere Objekte angehängt. Deine Änderungen werden dort ebenfalls angezeigt.",
     "Connection to another person": "Verbindung zu einer anderen Person",
     "Blood relatives only": "Nur Blutsverwandte",
-    "No relationship found": "Es wurde keine Verwandtschaft gefunden"
+    "No relationship found": "Es wurde keine Verwandtschaft gefunden",
+    "Board view": "Tafelansicht",
+    "Show %s older done tasks": "%s ältere abgeschlossene Aufgaben anzeigen",
+    "Hide done tasks": "Erledigte Aufgaben ausblenden",
+    "Hide done tasks after %s days": "Erledigte Aufgaben nach %s Tagen ausblenden",
+    "Points": "Punkte",
+    "Heat map": "Heatmap",
+    "Intensity": "Intensität",
+    "Lifespans": "Lebensdauern",
+    "Central Person": "Zentrale Person",
+    "Grandparents": "Großeltern",
+    "Great-grandparents": "Urgroßeltern",
+    "Ancestors, generation %s": "Vorfahren, Generation %s"
 }
