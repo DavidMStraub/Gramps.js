@@ -70,6 +70,45 @@ export function taskNote(task) {
     .find(Boolean)
 }
 
+// The tags of a task to show as chips: all but the ToDo tag every task has
+export function visibleTaskTags(task) {
+  return (task?.extended?.tags ?? []).filter(
+    tag => tag?.name && tag.name !== 'ToDo'
+  )
+}
+
+// The short age of a task for narrow places like the board cards, e.g.
+// "16 min" or "3 days", from its change time in seconds; `now` is a time in
+// milliseconds. '' for a task without a change time.
+export function shortTaskAge(task, locale = 'en', now = Date.now()) {
+  if (typeof task?.change !== 'number' || task.change <= 0) {
+    return ''
+  }
+  const minutes = Math.max(1, Math.floor((now / 1000 - task.change) / 60))
+  const steps = [
+    ['year', 365 * 24 * 60],
+    ['month', 30 * 24 * 60],
+    ['day', 24 * 60],
+    ['hour', 60],
+  ]
+  const [unit, size] = steps.find(([, n]) => minutes >= n) ?? ['minute', 1]
+  let format
+  try {
+    format = new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit,
+      unitDisplay: 'short',
+    })
+  } catch {
+    format = new Intl.NumberFormat('en', {
+      style: 'unit',
+      unit,
+      unitDisplay: 'short',
+    })
+  }
+  return format.format(Math.floor(minutes / size))
+}
+
 // 'High', 'Medium', 'Low', or '' for a missing or non-numeric priority
 export function priorityLabel(priority) {
   if (priority === undefined || priority === null || priority === '') {

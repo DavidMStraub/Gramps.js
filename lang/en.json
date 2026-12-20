@@ -546,5 +546,9 @@
   "This note is also attached to other objects. Your changes will show there too.": "This note is also attached to other objects. Your changes will show there too.",
   "Connection to another person": "Connection to another person",
   "Blood relatives only": "Blood relatives only",
-  "No relationship found": "No relationship found"
+  "No relationship found": "No relationship found",
+  "Board view": "Board view",
+  "Show %s older done tasks": "Show %s older done tasks",
+  "Hide done tasks": "Hide done tasks",
+  "Hide done tasks after %s days": "Hide done tasks after %s days"
 }
