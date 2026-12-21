@@ -1051,9 +1051,11 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
   //
   // The relationship chart reads the person it connects to from
   // /tree/relationship/<grampsId>/<connectedId>, if the backend can find the
-  // people between the two.
+  // people between the two. The connected person stays in the URL until the
+  // backend's metadata, which says whether it can, has arrived.
   _readPath() {
     const {pageId, pageId2, pageId3} = this.appState?.path ?? {}
+    const dbInfo = this.appState?.dbInfo
     let chart = this._chartWithoutPath
     if (TREE_VIEWS.includes(pageId)) {
       chart = pageId
@@ -1064,7 +1066,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     this._appliedTreeDefaultView = this._preferredView
     this.grampsId = pageId2 || this.grampsId || this.settings?.homePerson || ''
     this._connectedId =
-      chart === 'relationship' && hasConnectionRule(this.appState?.dbInfo)
+      chart === 'relationship' && (!dbInfo || hasConnectionRule(dbInfo))
         ? pageId3 || ''
         : ''
   }

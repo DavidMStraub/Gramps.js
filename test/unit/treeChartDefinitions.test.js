@@ -478,6 +478,16 @@ describe('GrampsjsViewTree', () => {
         expect(navs).toEqual([{path: 'tree/relationship/I1', replace: true}])
       })
 
+      it('keeps the connected person until the backend metadata arrives', () => {
+        const {view, navs, update} = makeConnectedView(null)
+        expect(view.connectedId).toBe('I2')
+        expect(navs).toEqual([])
+        view.appState.dbInfo = dbInfo
+        update()
+        expect(view.connectedId).toBe('I2')
+        expect(navs).toEqual([])
+      })
+
       it('keeps the connection for a selected person, but not in another chart', () => {
         const {view, navs} = makeConnectedView()
         view._selectPerson({detail: {grampsId: 'I8'}})
