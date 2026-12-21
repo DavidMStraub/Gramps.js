@@ -582,5 +582,17 @@
     "Pending accounts": "Account in afwachting",
     "No relationship found": "Geen relatie gevonden",
     "Connection to another person": "Verbinding met een ander persoon",
-    "Blood relatives only": "Alleen bloedverwanten"
+    "Blood relatives only": "Alleen bloedverwanten",
+    "Show %s older done tasks": "%s oudere voltooide taken weergeven",
+    "Hide done tasks": "Voltooide taken verbergen",
+    "Hide done tasks after %s days": "Voltooide taken na %s dagen verbergen",
+    "Points": "Punten",
+    "Heat map": "Overzichtskaart",
+    "Intensity": "Intensiteit",
+    "Lifespans": "Levensduren",
+    "Central Person": "Centrale persoon",
+    "Grandparents": "Grootouders",
+    "Great-grandparents": "Overgrootouders",
+    "Ancestors, generation %s": "Voorouders, generatie %s",
+    "Board view": "Bestuursweergave"
 }
