@@ -338,13 +338,13 @@
     "Full sibling": "Hermano/a completo",
     "Proposed changes": "Cambios propuestos",
     "Fit to window": "Ajustar a ventana",
-    "Profile picture": "Cuadro de perfil",
+    "Profile picture": "Foto de perfil",
     "Zoom in": "Acercar",
     "Zoom out": "Alejar",
     "Zoom in to see event details": "Acercar para ver detalles de evento",
     "Move the chart": "Mueve el gráfico",
     "Center on selected person": "Centrar en persona seleccionada",
-    "Add profile picture": "Agrega cuadro del perfil",
+    "Add profile picture": "Añadir foto de perfil",
     "Access tokens": "Vales de acceso",
     "Access token revoked": "Vale de acceso revocado",
     "Desktop sync": "Sinc Escritorio",
@@ -572,5 +572,8 @@
     "How people can get an account in this tree": "Cómo las personas pueden obtener una cuenta en este árbol",
     "People who register with this link can sign in once you have given them a role.": "Las personas que se registren con este enlace podrán iniciar sesión una vez que les hayas asignado un rol.",
     "Who may use AI features": "Quién puede usar las funciones de IA",
-    "This note is also attached to other objects. Your changes will show there too.": "Esta nota también está adjunta a otros objetos. Tus cambios se reflejarán allí también."
+    "This note is also attached to other objects. Your changes will show there too.": "Esta nota también está adjunta a otros objetos. Tus cambios se reflejarán allí también.",
+    "Great-grandparents": "Bisabuelos",
+    "Grandparents": "Abuelos",
+    "Central Person": "Persona Central"
 }
