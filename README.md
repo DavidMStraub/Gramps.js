@@ -1,74 +1,99 @@
-# Gramps Web &ndash; Frontend
+# Gramps Web
 
-Welcome to **Gramps Web**, a modern, feature-packed, free & open-source web app for browsing and collaboratively editing genealogical databases. Fully interoperable with the [Gramps](https://gramps-project.org) desktop application, Gramps Web brings your family history to the web, making it accessible from anywhere and easy to share.
+**Free, open-source online genealogy for building family trees together, with your data under your control.**
 
+Gramps Web is a web app for researching and building family trees, on your own or together with relatives and other researchers. Record people, events, sources, photos and family stories in your browser, and decide who can view or contribute. Start a new tree or import your existing research, for example from a GEDCOM file. You can run it on your own server or use a hosting provider.
 
-## What is Gramps Web?
+Gramps Web is built on [Gramps](https://gramps-project.org), the open-source genealogy program, and uses the same data model. You don't need to install Gramps Desktop to use Gramps Web.
 
-**Gramps Web** is a web-based application, ideally suited for collaborating with others to build your family tree together. It can be accessed from any mobile or portable web-enabled device. Gramps Web is free & open source software, with the privacy and control of your data a top priority.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://www.grampsweb.org/screenshot-dark.png">
+  <img alt="Screenshot of Gramps Web showing an ancestor tree" src="https://www.grampsweb.org/screenshot.png">
+</picture>
 
-Gramps Web is designed to be a companion to [Gramps Desktop](https://gramps-project.org), the leading open source genealogy desktop application.
-
-Key highlights of Gramps Web include:
-
-- 🌐 **Access Anywhere:** Browse and edit your family tree on any web-enabled device.
-- 🤝 **Collaborative Features:** Share and collaborate with family members in real-time.
-- 🔒 **Privacy First:** Advanced privacy controls ensure your data stays secure.
-- 🗺️ **Interactive Visualizations:** Family tree charts, dynamic maps, and more.
-- 🧩 **Bi-Directional Sync:** Seamlessly sync data between Gramps Web and Gramps Desktop.
-
-[Learn More at grampsweb.org ➡️](https://www.grampsweb.org/)
+[**Try the demo**](https://demo.grampsweb.org/) · [**Get started**](https://www.grampsweb.org/install_setup/setup/) · [**All features**](https://www.grampsweb.org/features/)
 
 
-## Features at a Glance
+## What you can do
 
-- **Interactive Family Tree Charts:** Explore ancestor, descendant, fan, and hourglass charts with ease.
-- **Powerful Mapping Tools:** Visualize places on interactive maps, including custom overlays for historical maps.
-- **Integrated Blog:** Document your research in story format with images, all stored in the Gramps database.
-- **Advanced Search:** Search all record types with support for wildcards and logical operators.
-- **DNA & Chromosome Tools:** View DNA matches and analyze chromosome data.
-- **AI Chat Assistant:** Chat with your family tree, in your native language, powered by AI.
-- **Full Customization & Internationalization:** Switch between 40+ languages and export your data any time.
+### Build and research
+
+- **Grow your tree in the chart:** add parents, partners and children directly from the tree view.
+- **Record your evidence:** sources, citations, repositories, notes and media for every person, family, event and place.
+- **Plan your research:** keep track of open questions with research tasks, shown as a list or a board.
+- **Find anything:** full-text search across all records, an advanced query language, and links that open searches on external genealogy sites.
+- **Use the AI assistant (optional):** ask questions about your tree in your own language.
+
+### Work together
+
+- **Invite relatives and fellow researchers:** user roles decide who can view, contribute or edit.
+- **Keep private things private:** mark records as private, down to a single name or event, and choose who can see them.
+- **Review every change:** a full revision history shows who changed what and lets you undo changes.
+- **Tag people in photos:** faces are detected automatically, so relatives can help identify ancestors.
+
+### Explore and share
+
+- **Charts:** ancestor, descendant, hourglass, relationship and fan charts, plus lifespans on a common time axis.
+- **Maps and timelines:** see where and when your family lived, including on historical maps.
+- **Stories:** write blog posts about your research and share them with your family.
+- **DNA:** a chromosome browser for DNA matches, and Y-DNA haplogroup analysis.
+- **Reports:** generate almost all the printable reports Gramps Desktop offers.
+
+### Keep control of your data
+
+- **No lock-in:** import from and export to GEDCOM and Gramps XML, and download all your data, media and user accounts at any time.
+- **Use it anywhere:** works on phones, tablets and computers, can be installed as an app, and is available in more than 50 languages.
 
 
-## Screenshot
+## Do I need Gramps Desktop?
 
-![Screenshot of Gramps Web interface](screenshot.png)
+No. You can create, import and edit your whole family tree in Gramps Web.
+
+If you already use [Gramps Desktop](https://gramps-project.org) or want to use both, the [Gramps Web Sync add-on](https://www.grampsweb.org/administration/sync/) synchronizes your data in both directions.
 
 
-## Try It Out
+## Try it out
 
-### [Live Demo](https://demo.grampsweb.org/)
-Experience Gramps Web with our demo deployment.
+The [live demo](https://demo.grampsweb.org/) lets you explore Gramps Web without installing anything.
 
-Login credentials: `owner`, `editor`, `contributor`, or `member` (same as password).
+Log in with one of the users `owner`, `editor`, `contributor` or `member`. The password is the same as the user name. Each user has a different role.
 
-**Note:** some features (like AI chat) are not available in the demo deployment.
+The demo is reset regularly, so your changes are temporary. Some features, such as the AI assistant, are not available in the demo.
+
+
+## Get started
+
+Gramps Web runs on a server and you use it in your web browser. You can:
+
+- **Self-host** with Docker on your own hardware (a Raspberry Pi is enough) or on a cloud server.
+- **Use a hosted instance**, with no installation or maintenance.
+
+See [Install/Setup](https://www.grampsweb.org/install_setup/setup/) for both options.
 
 
 ## Documentation
 
-The documentation of Gramps Web is hosted at [www.grampsweb.org](https://www.grampsweb.org/):
+The documentation is at [www.grampsweb.org](https://www.grampsweb.org/):
 
-- **[Features](https://www.grampsweb.org/features/):** Explore the key capabilities of Gramps Web.
-- **[Install/Setup](https://www.grampsweb.org/install_setup/setup/):** Step-by-step guide to setting up Gramps Web.
-- **[Administration](https://www.grampsweb.org/administration/admin/):** Learn how to manage and maintain your Gramps Web instance.
-- **[User Guide](https://www.grampsweb.org/user-guide/):** Detailed instructions for everyday users.
-- **[Developers](https://www.grampsweb.org/development/dev/):** Dive into the codebase and technical details.
-- **[Contribute](https://www.grampsweb.org/contribute/contribute/):** Find out how you can support the project.
-- **[Get Help](https://www.grampsweb.org/help/help/):** Access support resources and FAQs.
+- **[Features](https://www.grampsweb.org/features/):** what Gramps Web can do
+- **[Install/Setup](https://www.grampsweb.org/install_setup/setup/):** self-hosting and hosted options
+- **[Administration](https://www.grampsweb.org/administration/admin/):** managing users, imports, backups and synchronization
+- **[User Guide](https://www.grampsweb.org/user-guide/):** using Gramps Web day to day
+- **[Developers](https://www.grampsweb.org/development/dev/):** architecture and development setup
+- **[Contribute](https://www.grampsweb.org/contribute/contribute/):** ways to help the project
+- **[Get Help](https://www.grampsweb.org/help/help/):** support resources and FAQs
+
+
+## About this repository
+
+This repository contains the Gramps Web user interface (frontend). The server side is in the [Gramps Web API](https://github.com/gramps-project/gramps-web-api) repository.
 
 
 ## Contribute
 
-We'd love your feedback and contributions! Star this repository, fork it, and join us in making family history more accessible to everyone. Check out the [contribution guidelines](https://github.com/gramps-project/gramps-web/blob/main/CONTRIBUTING.md) to get started.
+We'd love your feedback and contributions! See the [contribution guidelines](CONTRIBUTING.md) to get started. You can also help [translate Gramps Web](https://www.grampsweb.org/development/frontend/translation/) into your language.
 
 
 ## Reporting issues
 
-Note that this GitHub repository contains the source code of the Gramps Web user interface (frontend). For issues with the server-side code, please see the [Gramps Web API](https://github.com/gramps-project/gramps-web-api) (backend) repository. See [Get Help](https://www.grampsweb.org/help/help/) for more details.
-
-## Roadmap
-
-Gramps Web does not follow a fixed-date roadmap. However, you can explore prioritized feature requests and ongoing development efforts via our [development board](https://github.com/orgs/gramps-project/projects/1/views/1). This board provides an up-to-date view of what the developers are working on and what's coming next. Note that the roadmap reflects the current priorities of existing developers, not a restriction on what can be contributed.
-
+Report problems with the user interface here. Report server-side issues in the [Gramps Web API](https://github.com/gramps-project/gramps-web-api) repository. If you're not sure which one applies, see [Get Help](https://www.grampsweb.org/help/help/).
