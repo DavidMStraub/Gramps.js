@@ -583,5 +583,17 @@
     "This note is also attached to other objects. Your changes will show there too.": "A nota está associada a outros objectos. As alterações reflectir-se-ão neles.",
     "Connection to another person": "Ligação a outro indivíduo",
     "Blood relatives only": "Só parentes de sangue",
-    "No relationship found": "Sem parentescos"
+    "No relationship found": "Sem parentescos",
+    "Board view": "Vista Painel",
+    "Show %s older done tasks": "Mostrar %s tarefas antigas feitas",
+    "Hide done tasks": "Ocultar tarefas concluídas",
+    "Hide done tasks after %s days": "Ocultar tarefas concluídas após %s dias",
+    "Points": "Pontos",
+    "Heat map": "Mapa de calor",
+    "Intensity": "Intensidade",
+    "Lifespans": "Períodos de vida",
+    "Central Person": "Indivíduo central",
+    "Grandparents": "Avós",
+    "Great-grandparents": "Bisavós",
+    "Ancestors, generation %s": "Ascendentes, geração %s"
 }
