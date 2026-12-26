@@ -423,6 +423,12 @@ export const sharedStyles = css`
     font-size: 15px;
     user-select: none;
   }
+
+  /* The actions of a dialog are a single row, which long labels, e.g. in
+     German, can make wider than the dialog: they go on a second line */
+  md-dialog > [slot='actions'] {
+    flex-wrap: wrap;
+  }
 `
 
 /* A leading list icon or thumbnail as a 40px circle */

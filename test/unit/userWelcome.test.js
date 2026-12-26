@@ -89,43 +89,73 @@ describe('users table', () => {
     return form
   }
 
-  async function editDialog(name, props = {}) {
+  // The users table with the menu of the user `name`
+  async function userMenu(name, props = {}) {
     const el = await mount('grampsjs-users', {
       data: users,
       ownName: 'owner',
       canwelcome: true,
       ...props,
     })
-    el._handleEditClick(null, name)
+    el._menuUser = name
     await el.updateComplete
     return el
   }
-  const welcomeButton = el => el.shadowRoot.querySelector('.welcome')
+  const menuItem = (el, action) =>
+    el.shadowRoot.querySelector(
+      `#user-menu md-menu-item[data-action="${action}"]`
+    )
+  const welcomeItem = el => menuItem(el, 'welcome')
 
-  it('sends a new welcome e-mail from the edit dialog', async () => {
-    const el = await editDialog('member')
+  it('sends a new welcome e-mail from the user menu', async () => {
+    const el = await userMenu('member')
     const events = []
     el.addEventListener('user:welcome', e => events.push(e.detail))
-    welcomeButton(el).click()
+    el._selectUserMenuItem(welcomeItem(el))
     expect(events).toEqual(['member'])
     expect(el.dialogContent).toBe('')
   })
 
   it('offers no welcome e-mail to the own user', async () => {
-    expect(welcomeButton(await editDialog('owner'))).toBeNull()
+    expect(welcomeItem(await userMenu('owner'))).toBeNull()
   })
 
   it('offers no welcome e-mail without an e-mail address', async () => {
-    expect(welcomeButton(await editDialog('nomail'))).toBeNull()
+    expect(welcomeItem(await userMenu('nomail'))).toBeNull()
   })
 
   it('offers no welcome e-mail to users with a higher role', async () => {
-    expect(welcomeButton(await editDialog('admin'))).toBeNull()
+    expect(welcomeItem(await userMenu('admin'))).toBeNull()
   })
 
   it('offers no welcome e-mail when the server cannot send it', async () => {
-    const el = await editDialog('member', {canwelcome: false})
-    expect(welcomeButton(el)).toBeNull()
+    const el = await userMenu('member', {canwelcome: false})
+    expect(welcomeItem(el)).toBeNull()
+  })
+
+  it('offers to delete every user from the menu', async () => {
+    const el = await userMenu('owner')
+    el._selectUserMenuItem(menuItem(el, 'delete'))
+    await el.updateComplete
+    expect(el.shadowRoot.querySelector('md-dialog').textContent).toContain(
+      'owner'
+    )
+  })
+
+  it('keeps the account actions out of the edit dialog', async () => {
+    const el = await userMenu('member')
+    el._handleEditClick(null, 'member')
+    await el.updateComplete
+    const actions = el.shadowRoot.querySelector('md-dialog [slot="actions"]')
+    expect(actions.children).toHaveLength(2)
+  })
+
+  it('offers the person link for new users', async () => {
+    const el = await mount('grampsjs-users', {data: users, personlink: true})
+    el._handleAddClick()
+    await el.updateComplete
+    const form = el.shadowRoot.querySelector('grampsjs-form-user')
+    expect(form.personLink).toBe(true)
   })
 
   it('passes the choice of the new user form on', async () => {
@@ -243,6 +273,47 @@ describe('user management view', () => {
       expect(view.notifications).toEqual(['Welcome e-mail sent'])
     )
     expect(view._fetchUserData).toHaveBeenCalled()
+  })
+
+  it('links the person once the user is created', async () => {
+    const apiPost = vi.fn().mockResolvedValue({data: ''})
+    const view = makeView(apiPost)
+    view.appState.apiPut = vi.fn().mockResolvedValue({data: ''})
+    await view._addUserWithWelcome({...newUser, person_handle: 'H1'})
+    expect(view.appState.apiPut).toHaveBeenCalledWith(
+      '/api/users/new%20user/',
+      {person_handle: 'H1'}
+    )
+    expect(apiPost).toHaveBeenCalledTimes(2)
+  })
+
+  it('links the person of a user with a password', async () => {
+    const apiPost = vi.fn().mockResolvedValue({data: ''})
+    const view = makeView(apiPost)
+    view.appState.apiPut = vi.fn().mockResolvedValue({data: ''})
+    await view._addUser('new user', {password: 'x'}, 'H1')
+    expect(view.appState.apiPut).toHaveBeenCalledWith(
+      '/api/users/new%20user/',
+      {person_handle: 'H1'}
+    )
+    expect(view._fetchUserData).toHaveBeenCalled()
+  })
+
+  it('reports a person link that failed, keeping the new user', async () => {
+    const apiPost = vi.fn().mockResolvedValue({data: ''})
+    const view = makeView(apiPost)
+    view.appState.apiPut = vi.fn().mockResolvedValue({error: 'Not found'})
+    await view._addUser('new user', {password: 'x'}, 'H1')
+    expect(view.errors).toEqual(['Not found'])
+    expect(view._fetchUserData).toHaveBeenCalled()
+  })
+
+  it('makes no second request without a person', async () => {
+    const apiPost = vi.fn().mockResolvedValue({data: ''})
+    const view = makeView(apiPost)
+    view.appState.apiPut = vi.fn()
+    await view._addUser('new user', {password: 'x'}, null)
+    expect(view.appState.apiPut).not.toHaveBeenCalled()
   })
 
   it('sends no e-mail if the user could not be created', async () => {

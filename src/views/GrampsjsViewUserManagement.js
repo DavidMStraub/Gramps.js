@@ -295,12 +295,31 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
       this._addUserWithWelcome(data)
       return
     }
-    this._addUser(e.detail.name, {
-      role: data.role,
-      email: data.email,
-      full_name: data.full_name,
-      password: data.password,
-    })
+    this._addUser(
+      e.detail.name,
+      {
+        role: data.role,
+        email: data.email,
+        full_name: data.full_name,
+        password: data.password,
+      },
+      data.person_handle
+    )
+  }
+
+  // The API creates users without a person, so the link is a second request.
+  // If it fails, the user exists without the link, which Edit can add.
+  async _linkNewUser(username, personHandle) {
+    if (!personHandle) {
+      return
+    }
+    const res = await this.appState.apiPut(
+      `/api/users/${encodeURIComponent(username)}/`,
+      {person_handle: personHandle}
+    )
+    if ('error' in res) {
+      fireEvent(this, 'grampsjs:error', {message: res.error})
+    }
   }
 
   _handleUserWelcome(e) {
@@ -323,6 +342,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
       fireEvent(this, 'grampsjs:error', {message: res.error})
       return
     }
+    await this._linkNewUser(data.name, data.person_handle)
     this._fetchUserData()
     await this._sendWelcome(data.name)
   }
@@ -370,16 +390,16 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     })
   }
 
-  _addUser(username, payload) {
-    this.appState.apiPost(`/api/users/${username}/`, payload).then(data => {
-      if ('error' in data) {
-        this.error = true
-        this._errorMessage = data.error
-      } else {
-        this.error = false
-        this._fetchUserData()
-      }
-    })
+  async _addUser(username, payload, personHandle) {
+    const data = await this.appState.apiPost(`/api/users/${username}/`, payload)
+    if ('error' in data) {
+      this.error = true
+      this._errorMessage = data.error
+      return
+    }
+    this.error = false
+    await this._linkNewUser(username, personHandle)
+    this._fetchUserData()
   }
 
   _deleteUser(username) {
