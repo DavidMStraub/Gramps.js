@@ -9,6 +9,7 @@ import {
 } from './GrampsjsViewObjectsBase.js'
 import {prettyTimeDiffTimestamp, filterCounts} from '../util.js'
 import {personProfileName} from '../personName.js'
+import {placeDisplayText} from '../placeDisplay.js'
 import {
   associationsFilter,
   privacyFilter,
@@ -85,7 +86,7 @@ export class GrampsjsViewFamilies extends GrampsjsViewObjectsBase {
       mother: personProfileName(row?.profile?.mother, {surnameFirst: true}),
       relationship: row?.profile?.relationship,
       marriageDate: row?.profile?.marriage?.date,
-      marriagePlace: row?.profile?.marriage?.place_name,
+      marriagePlace: placeDisplayText(row?.profile?.marriage),
       children: row?.profile?.children?.length,
       change: prettyTimeDiffTimestamp(row.change, this.appState.i18n.lang),
       tags: row?.extended?.tags ?? [],

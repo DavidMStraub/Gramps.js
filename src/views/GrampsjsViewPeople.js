@@ -8,6 +8,7 @@ import {
   tagsColumn,
 } from './GrampsjsViewObjectsBase.js'
 import {prettyTimeDiffTimestamp, personFilter, filterCounts} from '../util.js'
+import {placeDisplayText} from '../placeDisplay.js'
 import {
   associationsFilter,
   privacyFilter,
@@ -70,9 +71,9 @@ export class GrampsjsViewPeople extends GrampsjsViewObjectsBase {
       surname: row?.profile?.name_surname,
       given: row?.profile?.name_given,
       birth: birthDate,
-      birthPlace: row?.profile?.birth?.place_name,
+      birthPlace: placeDisplayText(row?.profile?.birth),
       death: deathDate,
-      deathPlace: row?.profile?.death?.place_name,
+      deathPlace: placeDisplayText(row?.profile?.death),
       age: birthDate && deathDate && /\d/.test(age) ? age : '',
       change: prettyTimeDiffTimestamp(row.change, this.appState.i18n.lang),
       tags: row?.extended?.tags ?? [],
