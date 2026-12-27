@@ -145,7 +145,7 @@ export class GrampsjsRelationships extends GrampsjsAppStateMixin(LitElement) {
                       )
                     : ''}
                   ${this._renderRemoveButton(
-                    () => this._removeParentFamily(familyProfile.handle),
+                    () => this._removeFromFamily(familyProfile.handle, 'child'),
                     this._('Remove person as child of these parents')
                   )}
                 </div>
@@ -172,7 +172,8 @@ export class GrampsjsRelationships extends GrampsjsAppStateMixin(LitElement) {
                       )
                     : ''}
                   ${this._renderRemoveButton(
-                    () => this._removePartnerFamily(familyProfile.handle),
+                    () =>
+                      this._removeFromFamily(familyProfile.handle, 'parent'),
                     this._('Remove person as parent in this family')
                   )}
                 </div>
@@ -196,29 +197,10 @@ export class GrampsjsRelationships extends GrampsjsAppStateMixin(LitElement) {
     `
   }
 
-  _removeParentFamily(handle) {
-    const parentFamilies = [
-      this.primaryParentFamily,
-      ...this.otherParentFamilies,
-    ].filter(f => Object.keys(f).length > 0)
+  _removeFromFamily(familyHandle, role) {
     fireEvent(this, 'edit:action', {
-      action: 'updateProp',
-      data: {
-        parent_family_list: parentFamilies
-          .filter(f => f.handle !== handle)
-          .map(f => f.handle),
-      },
-    })
-  }
-
-  _removePartnerFamily(handle) {
-    fireEvent(this, 'edit:action', {
-      action: 'updateProp',
-      data: {
-        family_list: this.families
-          .filter(f => f.handle !== handle)
-          .map(f => f.handle),
-      },
+      action: 'removePersonFromFamily',
+      data: {familyHandle, role},
     })
   }
 

@@ -635,6 +635,8 @@ export class GrampsjsViewObject extends GrampsjsView {
         e.detail.data,
         e.detail.editorDraftPrefix
       )
+    } else if (e.detail.action === 'removePersonFromFamily') {
+      this.removePersonFromFamily(e.detail.data)
     } else if (e.detail.action === 'addPersonToExistingFamily') {
       const {familyHandle, frel, mrel} = e.detail.data
       const personHandle = this._data.handle
@@ -864,6 +866,33 @@ export class GrampsjsViewObject extends GrampsjsView {
       ..._obj,
       event_ref_list: refList,
     }))
+  }
+
+  async removePersonFromFamily({familyHandle, role}) {
+    const person = this._data
+    const res = await this.appState.apiGet(`/api/families/${familyHandle}`)
+    if ('error' in res) {
+      fireEvent(this, 'grampsjs:error', {message: res.error})
+      return false
+    }
+    const family = res.data
+    if (role === 'child') {
+      const children = family.child_ref_list.filter(
+        ref => ref.ref !== person.handle
+      )
+      if (children.length !== family.child_ref_list.length) {
+        return this.updateProp(family, 'family', {child_ref_list: children})
+      }
+    } else {
+      const slot = ['father_handle', 'mother_handle'].find(
+        key => family[key] === person.handle
+      )
+      if (slot) return this.updateProp(family, 'family', {[slot]: ''})
+    }
+    const list = role === 'child' ? 'parent_family_list' : 'family_list'
+    return this.updateProp(person, 'person', {
+      [list]: person[list].filter(handle => handle !== familyHandle),
+    })
   }
 
   // add a handle to a list of handle
