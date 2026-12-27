@@ -21,6 +21,11 @@ describe('GrampsjsMapPlacesLayer', () => {
     expect(features.map(f => f.properties.heat)).toEqual([undefined, undefined])
   })
 
+  it('passes on the number of events when showing points', () => {
+    const {features} = layer(PLACES_POINTS)._buildGeoJSON()
+    expect(features.map(f => f.properties.weight)).toEqual([1, 10])
+  })
+
   it('weighs the places by their events in the heat map', () => {
     const {features} = layer(PLACES_HEATMAP)._buildGeoJSON()
     expect(features.map(f => f.properties.heat)).toEqual([0.25, 1])

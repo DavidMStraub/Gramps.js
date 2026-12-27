@@ -11,6 +11,7 @@ import {
   isPointInteractive,
   pointsOpacity,
 } from '../mapHeatmap.js'
+import {pointRadius, pointSortKey} from '../mapPoints.js'
 
 const HEATMAP_LAYER = 'places-heatmap'
 
@@ -19,8 +20,7 @@ class GrampsjsMapPlacesLayer extends LitElement {
     return {
       places: {type: Array},
       highlightedHandles: {type: Array},
-      // 'points' or 'heatmap'. Places in the heat map weigh by their
-      // `weight`.
+      // 'points' or 'heatmap'. In both, places weigh by their `weight`.
       mode: {type: String},
       // Factors on the default radius and intensity of the heat map.
       radiusScale: {type: Number},
@@ -144,6 +144,7 @@ class GrampsjsMapPlacesLayer extends LitElement {
         id: 'places-layer',
         type: 'circle',
         source: 'places',
+        layout: {'circle-sort-key': pointSortKey},
         paint: this._paint(),
       },
     ]
@@ -225,6 +226,7 @@ class GrampsjsMapPlacesLayer extends LitElement {
           name: place.name,
           highlighted: (this.highlightedHandles || []).includes(place.handle),
           anyHighlighted,
+          weight: place.weight ?? 0,
           ...(heat ? {heat: heat[i]} : {}),
         },
       })),
@@ -237,14 +239,14 @@ class GrampsjsMapPlacesLayer extends LitElement {
         .getPropertyValue('--grampsjs-map-marker-color')
         .trim() || '#ea4335'
     return {
-      'circle-radius': ['case', ['get', 'highlighted'], 14, 9],
+      'circle-radius': pointRadius,
       'circle-color': markerColor,
       'circle-opacity': pointsOpacity(
         [
           'case',
           ['get', 'highlighted'],
           1,
-          ['case', ['boolean', ['get', 'anyHighlighted'], false], 0.55, 0.9],
+          ['case', ['boolean', ['get', 'anyHighlighted'], false], 0.35, 0.6],
         ],
         this.mode
       ),
