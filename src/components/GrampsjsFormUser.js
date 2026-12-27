@@ -41,6 +41,10 @@ class GrampsjsFormUser extends GrampsjsAppStateMixin(LitElement) {
           margin-bottom: 0;
         }
 
+        #person {
+          --md-list-container-color: var(--md-sys-color-surface-container-high);
+        }
+
         label.checkbox {
           display: flex;
           align-items: center;
