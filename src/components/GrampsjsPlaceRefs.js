@@ -22,6 +22,7 @@ export class GrampsjsPlaceRefs extends GrampsjsEditableList {
     this.objType = 'Place'
     this.hasAdd = false
     this.hasShare = true
+    this.shareTitle = 'Link to enclosing place'
     this.hasEdit = true
     this.hasReorder = true
     this.listProp = 'placeref_list'
@@ -96,7 +97,7 @@ export class GrampsjsPlaceRefs extends GrampsjsEditableList {
         @object:save="${this._handlePlaceRefAdd}"
         @object:cancel="${this._handlePlaceRefCancel}"
         .appState="${this.appState}"
-        dialogTitle=${this._('Link to enclosing place')}
+        dialogTitle=${this._(this.shareTitle)}
       ></grampsjs-form-placeref>
     `
   }

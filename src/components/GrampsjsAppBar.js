@@ -238,6 +238,7 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
     return {
       editMode: {type: Boolean},
       editTitle: {type: String},
+      deleteTitle: {type: String},
       editDialogContent: {attribute: false},
       saveButton: {type: Boolean},
       hideDeleteButton: {type: Boolean},
@@ -256,6 +257,7 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
     super()
     this.editMode = false
     this.editTitle = ''
+    this.deleteTitle = ''
     this.editDialogContent = ''
     this.saveButton = false
     this.hideDeleteButton = false
@@ -456,12 +458,13 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
   }
 
   _renderEditActions() {
+    const deleteLabel = this.deleteTitle || this._('_Delete')
     return html`
       ${this.hideDeleteButton
         ? ''
         : html`<md-icon-button
               id="button-delete"
-              aria-label="${this._('_Delete')}"
+              aria-label="${deleteLabel}"
               @click="${this._handleDeleteIcon}"
             >
               <grampsjs-icon
@@ -469,9 +472,10 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
                 color="currentColor"
               ></grampsjs-icon>
             </md-icon-button>
-            <grampsjs-tooltip for="button-delete" .appState="${this.appState}"
-              >${this._('_Delete')}</grampsjs-tooltip
-            >`}
+            <grampsjs-tooltip
+              for="button-delete"
+              content="${deleteLabel}"
+            ></grampsjs-tooltip>`}
       ${this.saveButton
         ? html`<md-filled-button class="save" @click="${this._handleSaveIcon}"
             >${this._('_Save')}</md-filled-button
@@ -631,6 +635,7 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
   _enableEditMode(e) {
     this.editMode = true
     this.editTitle = e.detail.title
+    this.deleteTitle = e.detail.deleteTitle
     this.saveButton = e.detail?.saveButton || false
     this.hideDeleteButton = e.detail?.hideDeleteButton || false
   }

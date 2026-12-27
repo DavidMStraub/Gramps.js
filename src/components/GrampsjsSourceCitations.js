@@ -11,6 +11,7 @@ export class GrampsjsSourceCitations extends GrampsjsEditableList {
   constructor() {
     super()
     this.objType = 'Citation'
+    this.shareTitle = 'Select an existing citation'
     this.hasReorder = true
     this.listProp = 'citation_list'
   }
@@ -62,7 +63,7 @@ export class GrampsjsSourceCitations extends GrampsjsEditableList {
         @object:save="${this._handleShareCitSave}"
         @object:cancel="${this._handleCitCancel}"
         .appState="${this.appState}"
-        dialogTitle=${this._('Select an existing citation')}
+        dialogTitle=${this._(this.shareTitle)}
       >
       </grampsjs-form-citation>
     `

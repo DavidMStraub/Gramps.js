@@ -68,6 +68,7 @@ export class GrampsjsEvents extends GrampsjsEditableList {
     this.hideAge = false
     this.hasAdd = false
     this.hasShare = true
+    this.shareTitle = 'Share an existing event'
     this.hasReorder = true
     this.listProp = 'event_ref_list'
     this.defaultRole = 'Primary'
@@ -198,7 +199,7 @@ export class GrampsjsEvents extends GrampsjsEditableList {
         @object:cancel="${this._handleDialogCancel}"
         .appState="${this.appState}"
         objType="${this.objType}"
-        dialogTitle=${this._('Share an existing event')}
+        dialogTitle=${this._(this.shareTitle)}
       >
       </grampsjs-form-eventref>
     `

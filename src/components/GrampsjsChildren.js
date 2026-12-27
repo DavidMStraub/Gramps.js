@@ -40,6 +40,7 @@ export class GrampsjsChildren extends GrampsjsEditableList {
     this.highlightId = ''
     this.extended = []
     this.hasShare = true
+    this.shareTitle = 'Add existing child to family'
     this.hasEdit = true
     this.hasReorder = true
     this.listProp = 'child_ref_list'
@@ -122,7 +123,7 @@ export class GrampsjsChildren extends GrampsjsEditableList {
         @object:cancel="${this._handleDialogCancel}"
         .appState="${this.appState}"
         objType="${this.objType}"
-        dialogTitle=${this._('Add existing child to family')}
+        dialogTitle=${this._(this.shareTitle)}
       >
       </grampsjs-form-childref>
     `

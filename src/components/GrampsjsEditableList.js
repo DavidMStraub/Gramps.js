@@ -24,6 +24,7 @@ import {
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {DragReorderController} from '../dragReorderController.js'
 import {refCountsStyles, refLists, renderRefCounts} from './refCounts.js'
+import './GrampsjsTooltip.js'
 
 export class GrampsjsEditableList extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
@@ -116,6 +117,7 @@ export class GrampsjsEditableList extends GrampsjsAppStateMixin(LitElement) {
     this.dialogTitle = ''
     this.hasAdd = true
     this.hasShare = false
+    this.shareTitle = ''
     this.hasEdit = false
     this.hasReorder = false
     // the property of the edited object holding the list, for reordering
@@ -210,77 +212,76 @@ export class GrampsjsEditableList extends GrampsjsAppStateMixin(LitElement) {
   _handleEdit() {}
 
   _renderActionBtns() {
+    const noneSelected = this._selectedIndex === -1
     return html`
       ${this.hasShare
-        ? html`
-            <md-icon-button class="edit" @click="${this._handleShare}">
-              <grampsjs-icon
-                path="${mdiLinkPlus}"
-                color="var(--mdc-theme-secondary)"
-              ></grampsjs-icon>
-            </md-icon-button>
-          `
+        ? this._renderActionBtn(
+            'share',
+            mdiLinkPlus,
+            this._(this.shareTitle),
+            this._handleShare
+          )
         : ''}
       ${this.hasAdd
-        ? html`
-            <md-icon-button class="edit" @click="${this._handleAdd}">
-              <grampsjs-icon
-                path="${mdiPlus}"
-                color="var(--mdc-theme-secondary)"
-              ></grampsjs-icon>
-            </md-icon-button>
-          `
+        ? this._renderActionBtn('add', mdiPlus, this._('Add'), this._handleAdd)
         : ''}
       ${this.hasEdit
-        ? html`
-            <md-icon-button
-              ?disabled="${this._selectedIndex === -1}"
-              class="edit"
-              @click="${this._handleEdit}"
-            >
-              <grampsjs-icon
-                path="${mdiPencil}"
-                color="var(--mdc-theme-secondary)"
-              ></grampsjs-icon>
-            </md-icon-button>
-          `
+        ? this._renderActionBtn(
+            'edit',
+            mdiPencil,
+            this._('Edit'),
+            this._handleEdit,
+            noneSelected
+          )
         : ''}
       ${this.hasReorder
         ? html`
-            <md-icon-button
-              ?disabled="${this._selectedIndex === -1 ||
-              this._selectedIndex === 0}"
-              class="edit"
-              @click="${this._handleUp}"
-            >
-              <grampsjs-icon
-                path="${mdiArrowUp}"
-                color="var(--mdc-theme-secondary)"
-              ></grampsjs-icon>
-            </md-icon-button>
-            <md-icon-button
-              ?disabled="${this._selectedIndex === -1 ||
-              this._selectedIndex === this.data.length - 1}"
-              class="edit"
-              @click="${this._handleDown}"
-            >
-              <grampsjs-icon
-                path="${mdiArrowDown}"
-                color="var(--mdc-theme-secondary)"
-              ></grampsjs-icon>
-            </md-icon-button>
+            ${this._renderActionBtn(
+              'up',
+              mdiArrowUp,
+              this._('Move Up'),
+              this._handleUp,
+              noneSelected || this._selectedIndex === 0
+            )}
+            ${this._renderActionBtn(
+              'down',
+              mdiArrowDown,
+              this._('Move Down'),
+              this._handleDown,
+              noneSelected || this._selectedIndex === this.data.length - 1
+            )}
           `
         : ''}
-      <md-icon-button
-        ?disabled="${this._selectedIndex === -1}"
-        class="edit"
-        @click="${this._handleDelete}"
-      >
-        <grampsjs-icon
-          path="${mdiDelete}"
-          color="var(--mdc-theme-secondary)"
-        ></grampsjs-icon>
-      </md-icon-button>
+      ${this._renderActionBtn(
+        'remove',
+        mdiDelete,
+        this._('Remove'),
+        this._handleDelete,
+        noneSelected
+      )}
+    `
+  }
+
+  // The tooltip is on a wrapper, since a disabled button gets no mouse events
+  _renderActionBtn(name, path, label, handleClick, disabled = false) {
+    return html`
+      <span id="wrap-btn-${name}">
+        <md-icon-button
+          ?disabled="${disabled}"
+          class="edit"
+          aria-label="${label}"
+          @click="${handleClick}"
+        >
+          <grampsjs-icon
+            path="${path}"
+            color="var(--mdc-theme-secondary)"
+          ></grampsjs-icon>
+        </md-icon-button>
+        <grampsjs-tooltip
+          for="wrap-btn-${name}"
+          content="${label}"
+        ></grampsjs-tooltip>
+      </span>
     `
   }
 

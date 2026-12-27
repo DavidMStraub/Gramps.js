@@ -30,6 +30,18 @@ const editTitle = {
   note: 'Edit Note',
 }
 
+const deleteTitle = {
+  person: 'Delete Person',
+  family: 'Delete Family',
+  event: 'Delete Event',
+  place: 'Delete Place',
+  citation: 'Delete Citation',
+  source: 'Delete Source',
+  repository: 'Delete Repository',
+  media: 'Delete Media',
+  note: 'Delete Note',
+}
+
 function capitalize(string) {
   return string.charAt(0).toUpperCase() + string.slice(1)
 }
@@ -131,6 +143,7 @@ export class GrampsjsViewObject extends GrampsjsView {
     this.edit = true
     fireEvent(this, 'edit-mode:on', {
       title: this._(editTitle[this._className] || 'Edit'),
+      deleteTitle: this._(deleteTitle[this._className]),
       saveButton: this._saveButton,
     })
   }
