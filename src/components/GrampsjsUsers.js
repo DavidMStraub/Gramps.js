@@ -7,20 +7,26 @@ import '@material/web/select/filled-select.js'
 import '@material/web/select/select-option.js'
 import '@material/web/iconbutton/icon-button.js'
 import '@material/web/button/outlined-button.js'
+import '@material/web/menu/menu.js'
+import '@material/web/menu/menu-item.js'
+import '@material/web/divider/divider.js'
 
 import {
   mdiAccount,
   mdiAccountMultiplePlus,
   mdiAccountPlus,
+  mdiCallMerge,
   mdiDeleteForever,
+  mdiDotsVertical,
   mdiDownload,
+  mdiEmailFastOutline,
   mdiPencil,
 } from '@mdi/js'
 
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {userRoles} from './GrampsjsFormUser.js'
-import {fireEvent} from '../util.js'
+import {fireEvent, menuSelectionHandler} from '../util.js'
 import {personName} from '../personName.js'
 import {mergeTargets} from '../userMerge.js'
 import {canLinkInTree} from '../userPersonLink.js'
@@ -98,6 +104,13 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
           margin-top: 20px;
         }
 
+        md-menu-item.delete {
+          --md-menu-item-label-text-color: var(
+            --grampsjs-alert-error-font-color
+          );
+          color: var(--grampsjs-alert-error-font-color);
+        }
+
         #downloadanchor {
           display: none;
         }
@@ -122,6 +135,8 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
       _userData: {type: Array},
       // the rules of the filters, which all apply here
       _localFilters: {type: Array},
+      // the user whose menu is open
+      _menuUser: {type: String, state: true},
     }
   }
 
@@ -141,6 +156,7 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
     this._downloadUrl = ''
     this._userData = []
     this._localFilters = []
+    this._menuUser = ''
   }
 
   // The users with a role; the pending ones have a list of their own
@@ -159,7 +175,7 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
     return html`
       ${this._renderHeading()} ${this._renderButtons()} ${this._renderPending()}
       ${this._renderFilters()} ${this._renderTable(this._filteredData)}
-      ${this.dialogContent}
+      ${this._renderUserMenu()} ${this.dialogContent}
     `
   }
 
@@ -319,6 +335,8 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
     return label
   }
 
+  // Editing changes the user's details; the other actions, which act on the
+  // account itself, are in the menu
   _renderActions(user, index) {
     return html`<span style="display:inline-flex;white-space:nowrap;">
       <md-icon-button
@@ -338,22 +356,100 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
         ${this._('Edit user')}
       </grampsjs-tooltip>
       <md-icon-button
-        class="error"
-        aria-label="${this._('Delete user')}"
-        @click="${e => this._handleDeleteClick(e, user.name)}"
-        id="button-del-${index}"
+        class="more"
+        aria-label="${this._('More options')}"
+        @click="${e => this._openUserMenu(e, user.name)}"
+        id="button-more-${index}"
       >
         <grampsjs-icon
-          path="${mdiDeleteForever}"
+          path="${mdiDotsVertical}"
           height="20"
           width="20"
-          color="var(--grampsjs-alert-error-font-color)"
+          color="var(--mdc-theme-secondary)"
         ></grampsjs-icon>
       </md-icon-button>
-      <grampsjs-tooltip for="button-del-${index}" .appState="${this.appState}">
-        ${this._('Delete user')}
+      <grampsjs-tooltip for="button-more-${index}" .appState="${this.appState}">
+        ${this._('More options')}
       </grampsjs-tooltip>
     </span>`
+  }
+
+  // One menu for all rows, shown at the button of the row it was opened from
+  _renderUserMenu() {
+    const user = this.data.find(el => el.name === this._menuUser)
+    const items = [
+      ...(this._canWelcome(user)
+        ? [
+            html`<md-menu-item data-action="welcome">
+              <grampsjs-icon
+                slot="start"
+                path="${mdiEmailFastOutline}"
+                color="currentColor"
+              ></grampsjs-icon>
+              <div slot="headline">${this._('Send welcome e-mail')}</div>
+            </md-menu-item>`,
+          ]
+        : []),
+      ...(this._canMerge(user)
+        ? [
+            html`<md-menu-item data-action="merge">
+              <grampsjs-icon
+                slot="start"
+                path="${mdiCallMerge}"
+                color="currentColor"
+              ></grampsjs-icon>
+              <div slot="headline">${this._('Merge into…')}</div>
+            </md-menu-item>`,
+          ]
+        : []),
+    ]
+    return html`<md-menu
+      id="user-menu"
+      positioning="fixed"
+      @close-menu="${menuSelectionHandler(item =>
+        this._selectUserMenuItem(item)
+      )}"
+    >
+      ${items}
+      ${items.length > 0
+        ? html`<md-divider role="separator"></md-divider>`
+        : ''}
+      <md-menu-item data-action="delete" class="delete">
+        <grampsjs-icon
+          slot="start"
+          path="${mdiDeleteForever}"
+          color="currentColor"
+        ></grampsjs-icon>
+        <div slot="headline">${this._('Delete user')}</div>
+      </md-menu-item>
+    </md-menu>`
+  }
+
+  _openUserMenu(e, username) {
+    const menu = this.renderRoot.querySelector('#user-menu')
+    if (menu.open && menu.anchorElement === e.currentTarget) {
+      menu.close()
+      return
+    }
+    this._menuUser = username
+    menu.anchorElement = e.currentTarget
+    menu.show()
+  }
+
+  _selectUserMenuItem(item) {
+    const username = this._menuUser
+    switch (item.dataset?.action) {
+      case 'welcome':
+        this._handleWelcomeClick(username)
+        break
+      case 'merge':
+        this._handleMergeClick(username)
+        break
+      case 'delete':
+        this._handleDeleteClick(null, username)
+        break
+      default:
+    }
   }
 
   _canLinkPerson(user) {
@@ -568,26 +664,6 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
           ></grampsjs-form-user>
         </div>
         <div slot="actions">
-          ${this._canMerge(user)
-            ? html`
-                <md-text-button
-                  class="merge"
-                  @click="${() => this._handleMergeClick(username)}"
-                >
-                  ${this._('Merge into…')}
-                </md-text-button>
-              `
-            : ''}
-          ${this._canWelcome(user)
-            ? html`
-                <md-text-button
-                  class="welcome"
-                  @click="${() => this._handleWelcomeClick(username)}"
-                >
-                  ${this._('Send welcome e-mail')}
-                </md-text-button>
-              `
-            : ''}
           <md-text-button
             @click="${() => {
               this.dialogContent = ''
@@ -744,6 +820,7 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
             .appState="${this.appState}"
             ?ismulti="${this.ismulti}"
             ?canwelcome="${this.canwelcome}"
+            ?personLink="${this.personlink}"
           ></grampsjs-form-user>
         </div>
         <div slot="actions">
