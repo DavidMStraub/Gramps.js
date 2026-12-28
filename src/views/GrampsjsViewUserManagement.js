@@ -72,6 +72,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     this._ownName = ''
     this._people = {}
     this._peopleRequest = 0
+    this._usersRequest = 0
     // known once the authentication config has loaded
     this._localAuth = false
     // false once the server says nobody can register in this tree
@@ -443,9 +444,17 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     }
   }
 
+  // Changes in a row, such as creating a user and linking a person, reload
+  // the list several times: only the last reload may show it, as an earlier
+  // one can answer last with the list before the later changes.
   _fetchUserData() {
+    this._usersRequest += 1
+    const request = this._usersRequest
     this.loading = true
     this.appState.apiGet('/api/users/').then(data => {
+      if (request !== this._usersRequest) {
+        return
+      }
       if ('data' in data) {
         this.error = false
         this.userData = data.data

@@ -308,6 +308,23 @@ describe('user management view', () => {
     expect(view._fetchUserData).toHaveBeenCalled()
   })
 
+  it('shows the last reload of the list, even if an earlier one answers last', async () => {
+    const answers = []
+    const view = document.createElement('grampsjs-view-user-management')
+    view.appState = {
+      i18n,
+      apiGet: () => new Promise(resolve => answers.push(resolve)),
+    }
+    view._fetchUserData()
+    view._fetchUserData()
+    const linked = [{name: 'new', person_handle: 'H1'}]
+    answers[1]({data: linked})
+    await vi.waitFor(() => expect(view.userData).toEqual(linked))
+    answers[0]({data: [{name: 'new', person_handle: null}]})
+    await new Promise(resolve => setTimeout(resolve))
+    expect(view.userData).toEqual(linked)
+  })
+
   it('makes no second request without a person', async () => {
     const apiPost = vi.fn().mockResolvedValue({data: ''})
     const view = makeView(apiPost)
