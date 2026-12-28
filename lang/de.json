@@ -595,5 +595,6 @@
     "Central Person": "Zentrale Person",
     "Grandparents": "Großeltern",
     "Great-grandparents": "Urgroßeltern",
-    "Ancestors, generation %s": "Vorfahren, Generation %s"
+    "Ancestors, generation %s": "Vorfahren, Generation %s",
+    "Date format": "Datumsformat"
 }
