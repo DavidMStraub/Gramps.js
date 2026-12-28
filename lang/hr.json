@@ -16,7 +16,7 @@
     "Align the image": "Poravnaj sliku",
     "Select a point on the map": "Odaberi točku na karti",
     "Select language": "Odaberi jezik",
-    "Show in tree": "Prikaži u stablastom prikazu",
+    "Show in tree": "Prikaži u stablu",
     "Anniversaries": "Godišnjice",
     "Export": "Izvezi",
     "Search": "Traži",
@@ -501,5 +501,13 @@
     "Matching the <GOQL expression>": "Pronalazi <GOQL izraz>",
     "Matches objects for which the given Gramps Object Query Language (GOQL) expression is true": "Pronalazi objekte za koje je zadani Gramps Object Query Language (GOQL) izraz istinit",
     "Expression:": "Izraz:",
-    "Your full name and e-mail address may be updated whenever you sign in with a linked account.": "Tvoje se puno ime i e-mail adresa mogu aktualizirati svaki put kada se prijaviš s povezanim računom."
+    "Your full name and e-mail address may be updated whenever you sign in with a linked account.": "Tvoje se puno ime i e-mail adresa mogu aktualizirati svaki put kada se prijaviš s povezanim računom.",
+    "Date format": "Format datuma",
+    "Show in menu": "Prikaži u izborniku",
+    "Plugins": "Dodaci",
+    "Plugins run with your permissions. Load only plugins you trust.": "Dodaci se pokreću s tvojom dozvolom. Učitaj samo dodatke kojima vjeruješ.",
+    "Remove %s?": "Ukloniti %s?",
+    "It is removed for everyone in this tree.": "Uklanja se za sve u ovom stablu.",
+    "Conflicts with %s": "Konflikti s %s",
+    "Withdrawn": "Povučeno"
 }
