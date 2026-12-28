@@ -593,5 +593,6 @@
     "Central Person": "Ústřední osoba",
     "Grandparents": "Prarodiče",
     "Great-grandparents": "Praprarodiče",
-    "Ancestors, generation %s": "Předkové, generace %s"
+    "Ancestors, generation %s": "Předkové, generace %s",
+    "Date format": "Formát data"
 }
