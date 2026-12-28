@@ -594,5 +594,6 @@
     "Central Person": "Central person",
     "Grandparents": "Mor- och farföräldrar",
     "Great-grandparents": "Gammelmor- och gammelfarföräldrar",
-    "Ancestors, generation %s": "Förfäder, generation %s"
+    "Ancestors, generation %s": "Förfäder, generation %s",
+    "Date format": "Datumformat"
 }
