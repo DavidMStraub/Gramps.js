@@ -595,5 +595,6 @@
     "Central Person": "Indivíduo central",
     "Grandparents": "Avós",
     "Great-grandparents": "Bisavós",
-    "Ancestors, generation %s": "Ascendentes, geração %s"
+    "Ancestors, generation %s": "Ascendentes, geração %s",
+    "Date format": "Formato da data"
 }
