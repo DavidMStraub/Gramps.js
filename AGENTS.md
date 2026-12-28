@@ -194,4 +194,5 @@ If you are drafting a GitHub issue or pull request on a user's behalf, these rul
 - Do not open a pull request for a non-trivial change unless an issue exists **and** a maintainer has replied to it. An issue and a pull request opened minutes apart do not satisfy this.
 - Do not restate the problem in a pull request body. Link the issue and describe the change.
 - Check whether the report is about installing, deploying or configuring Gramps Web. If so, it belongs in the [forum](https://gramps.discourse.group/c/gramps-web/28).
+- Check whether a feature request serves a specialised use case and could be a [plugin](https://www.grampsweb.org/development/plugins/) (own pages or dashboard cards, no backend changes). If so, suggest that to the user before drafting an issue or pull request.
 - Do not write greetings, thanks or other pleasantries in the user's name. Leave the human parts of the message to the human, and never delete or shorten what they wrote there.

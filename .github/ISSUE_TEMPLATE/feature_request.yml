@@ -9,6 +9,8 @@ body:
 
         If your idea concerns the **server side** (API, search, import/export), please open it in [gramps-web-api](https://github.com/gramps-project/gramps-web-api/issues) instead. If you are not sure yet whether this is the right idea at all, the [Gramps forum](https://gramps.discourse.group/c/gramps-web/28) is a good place to discuss it first.
 
+        If your idea serves a more specific need, it may already exist as a [plugin](https://www.grampsweb.org/plugins/), or [could become one](https://www.grampsweb.org/development/plugins/).
+
         Please keep it as short as it can be while still complete. We read every word.
 
   - type: textarea
