@@ -423,7 +423,7 @@ export class GrampsjsSearchBox extends GrampsjsAppStateMixin(LitElement) {
     const params = new URLSearchParams({
       query: prefixSearchQuery(this._query),
       locale: this.appState.i18n.lang || 'en',
-      profile: 'all',
+      profile: 'self',
       page: 1,
       pagesize: RESULT_COUNT,
       type: (this._types.length ? this._types : primaryObjectTypes).join(','),

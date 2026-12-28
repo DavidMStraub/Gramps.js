@@ -119,7 +119,7 @@ export class GrampsjsViewRecentObject extends GrampsjsView {
     const data = await this.appState.apiGet(
       `/api/search/?query=${query}&locale=${
         lang || 'en'
-      }&profile=all&page=1&pagesize=100`
+      }&profile=self&page=1&pagesize=100`
     )
     this.loading = false
     if ('data' in data) {

@@ -463,7 +463,7 @@ class GrampsjsObjectPickerDialog extends GrampsjsAppStateMixin(LitElement) {
       .join(' OR ')
     const url = `/api/search/?query=${encodeURIComponent(query)}&locale=${
       this.appState.i18n.lang || 'en'
-    }&profile=all&page=1&pagesize=100`
+    }&profile=self&page=1&pagesize=100`
     const data = await this.appState.apiGet(url)
     if (this._fetchId !== fetchId) return
     if ('data' in data) {
@@ -544,7 +544,7 @@ class GrampsjsObjectPickerDialog extends GrampsjsAppStateMixin(LitElement) {
   _getFetchUrl(value) {
     const typeParam = this._buildTypeParam()
     const lang = this.appState.i18n.lang || 'en'
-    let url = `/api/search/?locale=${lang}&profile=all&page=1&pagesize=20`
+    let url = `/api/search/?locale=${lang}&profile=self&page=1&pagesize=20`
     if (value) {
       url = `${url}&query=${encodeURIComponent(prefixSearchQuery(value))}`
     } else {

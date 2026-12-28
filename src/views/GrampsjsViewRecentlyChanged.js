@@ -44,7 +44,7 @@ export class GrampsjsViewRecentlyChanged extends GrampsjsConnectedComponent {
       '*'
     )}&change=${encodeURIComponent(`>${ts}`)}&locale=${
       this.appState.i18n.lang || 'en'
-    }&type=${primaryObjectTypes.join(',')}&profile=all&page=1&pagesize=8`
+    }&type=${primaryObjectTypes.join(',')}&profile=self&page=1&pagesize=8`
   }
 }
 
