@@ -232,6 +232,7 @@ describe('account details', () => {
 
   it('fetches the own user each time the view is shown', () => {
     const element = new GrampsjsViewSettingsUser()
+    element.appState = {settings: {lang: 'en'}}
     element._fetchOwnUserDetails = vi.fn().mockResolvedValue()
     element._langLoading = true
 

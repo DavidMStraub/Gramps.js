@@ -89,6 +89,11 @@ export class GrampsjsViewObject extends GrampsjsView {
     this._boundHandleEditAction = this.handleEditAction.bind(this)
     this._dataRequestId = 0
     this._dataLang = ''
+    this._boundHandleDateFormatChanged = () => {
+      if (this.active) {
+        this._updateData(false)
+      }
+    }
   }
 
   get canEdit() {
@@ -182,6 +187,10 @@ export class GrampsjsViewObject extends GrampsjsView {
 
   connectedCallback() {
     super.connectedCallback()
+    window.addEventListener(
+      'date-format:changed',
+      this._boundHandleDateFormatChanged
+    )
     window.addEventListener('edit-mode:off', this._boundDisableEditMode)
     window.addEventListener('edit-mode:delete', this._boundDeleteSelf)
     window.addEventListener('edit-mode:delete-check', this._boundCheckDelete)
@@ -190,6 +199,10 @@ export class GrampsjsViewObject extends GrampsjsView {
   }
 
   disconnectedCallback() {
+    window.removeEventListener(
+      'date-format:changed',
+      this._boundHandleDateFormatChanged
+    )
     this.removeEventListener('edit:action', this._boundHandleEditAction)
     window.removeEventListener('edit-mode:off', this._boundDisableEditMode)
     window.removeEventListener('edit-mode:delete', this._boundDeleteSelf)
@@ -210,8 +223,11 @@ export class GrampsjsViewObject extends GrampsjsView {
         !this.loading
       ) {
         this._updateData()
-      } else if (this._dataLang !== this.appState.i18n.lang) {
-        // The language changed while the view was inactive.
+      } else if (
+        this._dataLang !== this.appState.i18n.lang ||
+        this._dataDateFormat !== this.appState.settings?.dateFormat
+      ) {
+        // The language or date format changed while the view was inactive.
         this._updateData(false)
       }
     }
@@ -240,6 +256,7 @@ export class GrampsjsViewObject extends GrampsjsView {
       this._dataRequestId += 1
       const requestId = this._dataRequestId
       this._dataLang = this.appState.i18n.lang
+      this._dataDateFormat = this.appState.settings?.dateFormat
       return this.appState.apiGet(this.getUrl()).then(data => {
         if (requestId !== this._dataRequestId) {
           // A newer request was sent in the meantime (e.g. after the

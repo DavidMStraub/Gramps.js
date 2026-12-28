@@ -31,6 +31,7 @@ import {
   isKeyEventInInput,
   textDirection,
 } from './util.js'
+import {DATE_FORMATS_ENDPOINT_MIN_VERSION} from './date.js'
 
 import {appStateUpdatePermissions, getInitialAppState} from './appState.js'
 import {HistoryPoller, historyNotifications} from './historyPoller.js'
@@ -767,7 +768,7 @@ export class GrampsJs extends LitElement {
   }
 
   _loadDbInfo(setReady = true) {
-    this.appState.apiGet('/api/metadata/').then(data => {
+    this.appState.apiGet('/api/metadata/').then(async data => {
       if ('error' in data) {
         if (data.error === 'Network error') {
           this.loadingState = LOADING_STATE_UNAUTHORIZED_NOCONNECTION
@@ -797,6 +798,25 @@ export class GrampsJs extends LitElement {
           this.setPermissions()
           this.loadingState = LOADING_STATE_NO_TREE
           return
+        }
+        const locale = this.appState.settings.lang || 'en'
+        const savedDateFormat = this.appState.settings.dateFormat
+        if (
+          apiVersionAtLeast(
+            this.appState.dbInfo,
+            ...DATE_FORMATS_ENDPOINT_MIN_VERSION
+          ) &&
+          Number.isInteger(savedDateFormat) &&
+          savedDateFormat > 0 &&
+          !this.appState.hasDateFormatOptions(locale)
+        ) {
+          const dateFormats = await this.appState.loadDateFormatOptions(locale)
+          if ('error' in dateFormats) {
+            this._showError(dateFormats.error)
+          } else if (!setReady) {
+            // pages may have fetched their data before the formats were known
+            fireEvent(window, 'date-format:changed')
+          }
         }
         if (setReady) {
           this._setReady()
