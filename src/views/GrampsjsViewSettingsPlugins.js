@@ -21,6 +21,7 @@ import {
   loadInstalledPlugin,
 } from '../plugins/loader.js'
 import {
+  arePluginsEnabled,
   fetchIndex,
   findWithdrawal,
   getConsent,
@@ -219,7 +220,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
 
   get _canInstall() {
     return (
-      !!this._config?.pluginsEnabled && !!this.appState.permissions.canEditTree
+      arePluginsEnabled(this._config) && !!this.appState.permissions.canEditTree
     )
   }
 
