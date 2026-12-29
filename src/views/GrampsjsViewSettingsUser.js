@@ -38,7 +38,8 @@ import {
 import {personName} from '../personName.js'
 import {fetchLinkedPeople} from '../userPersonLink.js'
 import {applyScheme, DEFAULT_PRIMARY, DEFAULT_SECONDARY} from '../theme.js'
-import {DEFAULT_TREE_VIEW, TREE_VIEWS} from '../treeDefaults.js'
+import {knownTreeChart, treeCharts} from './treeChartDefinitions.js'
+import {translate} from '../plugins/registry.js'
 import {
   SYMBOL_SET_DEFAULT,
   SYMBOL_SET_OPTIONS,
@@ -114,6 +115,17 @@ export class GrampsjsViewSettingsUser extends GrampsjsView {
     this._dateFormatLoading = false
     this._dateFormatLocale = null
     this._dateFormatRequestId = 0
+    this._handlePluginsChanged = () => this.requestUpdate()
+  }
+
+  connectedCallback() {
+    super.connectedCallback()
+    window.addEventListener('plugins:changed', this._handlePluginsChanged)
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('plugins:changed', this._handlePluginsChanged)
+    super.disconnectedCallback()
   }
 
   renderContent() {
@@ -431,8 +443,7 @@ export class GrampsjsViewSettingsUser extends GrampsjsView {
   }
 
   renderTreePreferences() {
-    const defaultView =
-      this.appState.settings.treeDefaultView ?? DEFAULT_TREE_VIEW
+    const defaultView = knownTreeChart(this.appState.settings.treeDefaultView)
     return html`
       <div class="tree-preferences">
         <md-filled-select
@@ -440,13 +451,10 @@ export class GrampsjsViewSettingsUser extends GrampsjsView {
           label="${this._('Default family tree view')}"
           @change=${this._handleDefaultTreeViewChange}
         >
-          ${TREE_VIEWS.map(
-            view => html`
-              <md-select-option
-                value="${view}"
-                ?selected=${view === defaultView}
-              >
-                ${this._(this._treeViewLabel(view))}
+          ${treeCharts().map(
+            ({id, title, pluginKey}) => html`
+              <md-select-option value="${id}" ?selected=${id === defaultView}>
+                ${translate(pluginKey, title, this.appState.i18n)}
               </md-select-option>
             `
           )}
@@ -455,27 +463,10 @@ export class GrampsjsViewSettingsUser extends GrampsjsView {
     `
   }
 
-  _treeViewLabel(view) {
-    switch (view) {
-      case 'descendant':
-        return 'Descendant Tree'
-      case 'hourglass':
-        return 'Hourglass Graph'
-      case 'relationship':
-        return 'Relationship Graph'
-      case 'fan':
-        return 'Fan Chart'
-      case 'lifespan':
-        return 'Lifespans'
-      default:
-        return 'Ancestor Tree'
-    }
-  }
-
   _handleDefaultTreeViewChange(event) {
-    const candidate = event.target.value || DEFAULT_TREE_VIEW
-    const view = TREE_VIEWS.includes(candidate) ? candidate : DEFAULT_TREE_VIEW
-    this.appState.updateSettings({treeDefaultView: view})
+    this.appState.updateSettings({
+      treeDefaultView: knownTreeChart(event.target.value),
+    })
   }
 
   renderChangeUsername() {

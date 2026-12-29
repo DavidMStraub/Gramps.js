@@ -3,10 +3,12 @@ Extension points that plugins register into. The app re-renders what it
 shows from here on `plugins:changed`.
 
 A plugin is registered under the `key` from its manifest. Its views are
-routed at /plugin/<key>/<view> and its element names start with `<key>-`.
+routed at /plugin/<key>/<view>, its charts at /tree/<key>.<chart>, and its
+element names start with `<key>-`.
 */
 
 import {fireEvent} from '../util.js'
+import {chartId, checkChart} from './charts.js'
 
 // Lowercase words joined by single hyphens, usable as an element name prefix
 const KEY_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
@@ -24,6 +26,10 @@ const TAG_PATTERN = /^[a-z][a-z0-9._]*-[a-z0-9._-]*$/
 const plugins = new Map()
 const views = new Map()
 const cards = new Map()
+const charts = new Map()
+
+// Whether the app is done loading plugins, so that no more are coming
+let settled = false
 
 const changed = () => fireEvent(window, 'plugins:changed')
 
@@ -66,7 +72,8 @@ export function setTranslations(key, translations) {
   changed()
 }
 
-// Translates a string of the plugin, falling back to the app's strings
+// Translates a string of the plugin, falling back to the app's strings. Without
+// a key, it is one of the app.
 export function translate(key, s, i18n = {}) {
   const own = plugins.get(key)?.translations?.[i18n.lang] ?? {}
   const t = own[s] ?? i18n.strings?.[s] ?? s
@@ -121,13 +128,55 @@ export function getCards() {
   return [...cards.values()]
 }
 
+// Charts are tabs of the tree view, after the built-in ones
+export function registerChart(key, chart) {
+  getPlugin(key)
+  checkElement(key, chart)
+  checkChart(chart)
+  const {name, tag, title, icon = '', request, settings = []} = chart
+  const id = chartId(key, name)
+  if (charts.has(id)) {
+    throw new Error(`Plugin chart "${id}" is already registered`)
+  }
+  const connection = Boolean(chart.connection)
+  charts.set(id, {
+    id,
+    key,
+    name,
+    tag,
+    title,
+    icon,
+    request,
+    settings,
+    connection,
+  })
+  changed()
+}
+
+export function getCharts() {
+  return [...charts.values()]
+}
+
+export function getChart(id) {
+  return charts.get(id)
+}
+
+export function setPluginsSettled(value = true) {
+  settled = value
+  changed()
+}
+
+export function arePluginsSettled() {
+  return settled
+}
+
 // Removes the plugin and everything it registered
 export function unregisterPlugin(key) {
   if (!plugins.has(key)) {
     return
   }
   plugins.delete(key)
-  ;[views, cards].forEach(registry =>
+  ;[views, cards, charts].forEach(registry =>
     registry.forEach((item, id) => {
       if (item.key === key) {
         registry.delete(id)

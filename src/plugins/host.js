@@ -12,11 +12,16 @@ import '@material/web/dialog/dialog.js'
 import '@material/web/progress/circular-progress.js'
 import '../components/GrampsjsIcon.js'
 
-import {registerCard, registerView, setTranslations} from './registry.js'
+import {
+  registerCard,
+  registerChart,
+  registerView,
+  setTranslations,
+} from './registry.js'
 
 // <major>.<minor>. A minor version only adds to the API, so a plugin written
 // for 1.2 also loads with 1.3; a new major version breaks plugins.
-export const PLUGIN_API_VERSION = '1.0'
+export const PLUGIN_API_VERSION = '1.1'
 
 const API_VERSION_PATTERN = /^(\d+)\.(\d+)$/
 
@@ -52,7 +57,10 @@ export function createHost(key) {
     apiVersion: PLUGIN_API_VERSION,
     registerView: view => registerView(key, view),
     registerCard: card => registerCard(key, card),
-    // {<lang>: {<string>: <translation>}}, used for the plugin's view titles
+    // since 1.1
+    registerChart: chart => registerChart(key, chart),
+    // {<lang>: {<string>: <translation>}}, used for the titles of
+    // the plugin's views and charts and for chart settings
     registerTranslations: translations => setTranslations(key, translations),
     ready: async () => {
       await Promise.all(

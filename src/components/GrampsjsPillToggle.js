@@ -90,6 +90,18 @@ export class GrampsjsPillToggle extends GrampsjsAppStateMixin(LitElement) {
           }
         }
 
+        /* More options need more room for their labels */
+        @container (max-width: 1200px) {
+          :host([icons-only-narrow][many-options]) button.has-icon .label {
+            display: none;
+          }
+
+          :host([icons-only-narrow][many-options]) button.has-icon {
+            padding-left: 14px;
+            padding-right: 14px;
+          }
+        }
+
         button:first-child {
           border-radius: 999px 0 0 999px;
         }
@@ -157,6 +169,11 @@ export class GrampsjsPillToggle extends GrampsjsAppStateMixin(LitElement) {
         attribute: 'icons-only-narrow',
         reflect: true,
       },
+      manyOptions: {
+        type: Boolean,
+        attribute: 'many-options',
+        reflect: true,
+      },
       muted: {type: Boolean, reflect: true},
     }
   }
@@ -169,6 +186,7 @@ export class GrampsjsPillToggle extends GrampsjsAppStateMixin(LitElement) {
     this.selected = null
     this.ariaLabel = ''
     this.iconsOnlyNarrow = false
+    this.manyOptions = false
     this.muted = false
   }
 
