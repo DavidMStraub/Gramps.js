@@ -90,7 +90,13 @@ export class GrampsjsViewObject extends GrampsjsView {
     // A plugin section changed the object
     this._handleSectionReload = e => {
       e.stopPropagation()
-      this._updateData(false)
+      if (this.active) {
+        this._updateData(false)
+      } else {
+        // grampsId is that of another page now; without data, the object is
+        // loaded once the view is active again
+        this._clearData()
+      }
     }
     this._dataRequestId = 0
     this._dataLang = ''

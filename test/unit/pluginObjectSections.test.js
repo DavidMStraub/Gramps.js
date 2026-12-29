@@ -191,6 +191,20 @@ describe('a plugin section of an object page', () => {
     expect(page.row().hidden).toBe(true)
   })
 
+  it('keeps its element when a section before it appears', async () => {
+    register()
+    const page = await mount()
+    const first = page.plugin()
+    const before = page.keys().length
+    page.element.data = place('p1', {
+      note_list: ['n1'],
+      extended: {backlinks: {}, tags: [], media: [], notes: [{handle: 'n1'}]},
+    })
+    await page.element.updateComplete
+    expect(page.keys().length).toBe(before + 1)
+    expect(page.plugin()).toBe(first)
+  })
+
   it('can load the object again', async () => {
     register()
     const view = new GrampsjsViewPlace()
@@ -210,5 +224,15 @@ describe('a plugin section of an object page', () => {
     const before = loads()
     fireEvent(plugin(), 'section:reload')
     expect(loads()).toBe(before + 1)
+    await vi.waitFor(() => expect(view.loading).toBe(false))
+
+    // After leaving the page, the object is loaded on the way back
+    const element = plugin()
+    Object.assign(view, {active: false, grampsId: 'I1'})
+    await view.updateComplete
+    fireEvent(element, 'section:reload')
+    expect(loads()).toBe(before + 1)
+    Object.assign(view, {active: true, grampsId: 'p1'})
+    await vi.waitFor(() => expect(loads()).toBe(before + 2))
   })
 })

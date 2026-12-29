@@ -2,6 +2,7 @@
 /* eslint-disable no-unused-vars */
 import {LitElement, css, html} from 'lit'
 import {keyed} from 'lit/directives/keyed.js'
+import {repeat} from 'lit/directives/repeat.js'
 import {html as staticHtml, unsafeStatic} from 'lit/static-html.js'
 
 import {mdiTableOfContents, mdiPencil} from '@mdi/js'
@@ -646,7 +647,9 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
     const tabs = this._tabs
     const visibleKeys = this._getVisibleTabs()
     return html`
-      ${tabKeys.map(
+      ${repeat(
+        tabKeys,
+        key => key,
         key => html`<div class="row" ?hidden=${!visibleKeys.includes(key)}>
           <div class="section" id="section-${key}">
             <h3>
