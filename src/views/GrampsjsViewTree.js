@@ -5,6 +5,7 @@ import '@material/web/button/filled-button'
 import '@material/web/button/filled-tonal-button.js'
 import '@material/web/fab/fab.js'
 import '@material/web/iconbutton/icon-button.js'
+import '@material/web/progress/circular-progress.js'
 
 import {
   mdiArrowLeft,
@@ -28,10 +29,12 @@ import {
   chartDataUrl,
   chartDefinition,
   isTreeChart,
+  isTreeChartPending,
   knownTreeChart,
   treeCharts,
 } from './treeChartDefinitions.js'
-import {chartSettingValues} from './chartSettings.js'
+import {chartSettingChanges, chartSettingValues} from './chartSettings.js'
+import {translate} from '../plugins/registry.js'
 import {hasConnectionRule} from '../components/GrampsjsPersonRelationship.js'
 import {fireEvent, isKeyEventInInput} from '../util.js'
 import {chartTransitionDuration, formatChartName} from '../charts/util.js'
@@ -97,6 +100,27 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
           height: 60px;
           --grampsjs-pill-toggle-margin: 0;
           --grampsjs-pill-toggle-padding: 9px 16px;
+        }
+
+        /* The charts of plugins may not fit on a small screen. The padding
+           keeps the focus ring visible. */
+        #tabs.scrollable {
+          margin: -8px -8px 0;
+          padding: 8px 8px 0;
+          overflow-x: auto;
+          overflow-y: hidden;
+          scrollbar-width: none;
+        }
+
+        .plugin-chart {
+          display: block;
+          height: 100%;
+        }
+
+        .waiting {
+          display: flex;
+          justify-content: center;
+          padding: 80px 0;
         }
 
         #controls {
@@ -241,6 +265,12 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
           }
         }
 
+        /* Not every chart has controls on both sides */
+        #controls .divider + .divider,
+        #controls .divider:last-child {
+          display: none;
+        }
+
         #usage-menu {
           min-width: 13em;
           --md-menu-item-one-line-container-height: 48px;
@@ -260,6 +290,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
       grampsId: {type: String},
       _history: {type: Array},
       _chart: {type: String},
+      _waiting: {type: Boolean},
       _data: {type: Array},
       _expanded: {type: Object},
       _editMode: {type: Boolean},
@@ -275,6 +306,8 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     this._history = this.grampsId ? [this.grampsId] : []
     this._backTo = undefined
     this._chart = DEFAULT_TREE_VIEW
+    // Whether the chart in the URL may still come from a plugin
+    this._waiting = false
     this._appliedTreeDefaultView = null
     this._data = []
     this._dataChart = undefined
@@ -282,7 +315,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     // The URL of the people in `_data`
     this._loadedUrl = ''
     this._dataRequest = 0
-    // The person the relationship chart shows the connection to, from the
+    // The person the chart shows the connection to, from the
     // URL, and that person when the chart's people do not include them
     this._connectedId = ''
     this._connectedPerson = null
@@ -299,6 +332,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     this._boundToggleEditMode = this._toggleEditMode.bind(this)
     this._boundDisableEditMode = this._disableEditMode.bind(this)
     this._boundHandleChartKey = this._handleChartKey.bind(this)
+    this._handlePluginsChanged = () => this.requestUpdate()
   }
 
   get chart() {
@@ -310,7 +344,15 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
   }
 
   get settingValues() {
-    return chartSettingValues(this.definition, this.appState?.settings)
+    const values = chartSettingValues(this.definition, this.appState?.settings)
+    // The same object as long as no value changed, so that charts do not
+    // update for new values
+    const id = JSON.stringify([this.chart, values])
+    if (id !== this._settingValuesId) {
+      this._settingValuesId = id
+      this._settingValues = values
+    }
+    return this._settingValues
   }
 
   get chartState() {
@@ -327,6 +369,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     window.addEventListener('edit-mode:toggle', this._boundToggleEditMode)
     window.addEventListener('edit-mode:off', this._boundDisableEditMode)
     window.addEventListener('keydown', this._boundHandleChartKey)
+    window.addEventListener('plugins:changed', this._handlePluginsChanged)
   }
 
   disconnectedCallback() {
@@ -338,6 +381,17 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     window.removeEventListener('edit-mode:toggle', this._boundToggleEditMode)
     window.removeEventListener('edit-mode:off', this._boundDisableEditMode)
     window.removeEventListener('keydown', this._boundHandleChartKey)
+    window.removeEventListener('plugins:changed', this._handlePluginsChanged)
+  }
+
+  // The view does not render while it is not shown, so a plugin's chart is
+  // told here
+  shouldUpdate(changed) {
+    const chart = this.renderRoot?.querySelector?.('.plugin-chart')
+    if (changed.has('active') && chart) {
+      chart.active = this.active
+    }
+    return super.shouldUpdate(changed)
   }
 
   willUpdate(changed) {
@@ -368,7 +422,9 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
       this._data = []
       this._dataUrl = ''
       this._loadedUrl = ''
-      this._chartState = {}
+      // Blood relatives only stays on for the same connection
+      this._chartState =
+        this._connectedId && this._chartState.bloodOnly ? {bloodOnly: true} : {}
     }
     // Expanded branches belong to one chart of one person
     const branchesOf = `${this.chart}:${this.grampsId}`
@@ -389,7 +445,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
 
   updated(changed) {
     super.updated(changed)
-    if (this.active) {
+    if (this.active && !this._waiting) {
       this._completePath()
     }
     if (changed.has('_chart')) {
@@ -407,10 +463,34 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
   // one, which happens when the selected person, the chart, the language or a
   // setting of the request changes
   _fetchIfNeeded() {
-    if (!this.grampsId) {
+    if (!this.grampsId || this._waiting) {
       return
     }
-    const url = chartDataUrl(
+    const url = this._chartUrl()
+    if (url && url !== this._dataUrl) {
+      this._dataUrl = url
+      this._fetchData(url)
+    }
+  }
+
+  // The API URL of the people the chart needs, or '' if the chart of a plugin
+  // fails to say so. Every update fails again, but the error is shown once.
+  _chartUrl() {
+    try {
+      const url = this._buildChartUrl()
+      this._requestError = ''
+      return url
+    } catch ({message}) {
+      if (message !== this._requestError) {
+        this._requestError = message
+        fireEvent(this, 'grampsjs:error', {message: `Plugin: ${message}`})
+      }
+      return ''
+    }
+  }
+
+  _buildChartUrl() {
+    return chartDataUrl(
       this.definition,
       this.grampsId,
       this.settingValues,
@@ -424,10 +504,6 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
           }
         : undefined
     )
-    if (url !== this._dataUrl) {
-      this._dataUrl = url
-      this._fetchData(url)
-    }
   }
 
   async _fetchData(url) {
@@ -469,16 +545,45 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     }
   }
 
+  // The chart of a plugin selects a person, and with `connectedId`, the person
+  // to show the connection to, or with '', none
+  _handleChartSelectPerson(e) {
+    e.stopPropagation()
+    const {grampsId, connectedId} = e.detail ?? {}
+    if (grampsId) {
+      this._navigate(this.chart, grampsId, false, connectedId)
+    }
+  }
+
+  // The chart of a plugin changes some of its settings
+  _handleChartChangeSettings(e) {
+    e.stopPropagation()
+    const changes = chartSettingChanges(this.definition, e.detail?.values)
+    if (Object.keys(changes).length > 0) {
+      this.appState.updateSettings(changes, false)
+    }
+  }
+
   renderContent() {
+    if (this._waiting) {
+      return html`<div class="waiting">
+        <md-circular-progress indeterminate></md-circular-progress>
+      </div>`
+    }
     if (this.grampsId === '') {
       return this._renderNoHomePerson()
     }
     const {editable} = this.definition
     return html`
-      <div id="tabs">${this.renderTabs()}</div>
+      ${this.renderTabs()}
       <div style="position: relative;">
         <div id="controls">${this.renderControls()}</div>
-        <div id="chart" @pedigree:expand-branch=${this._expandBranch}>
+        <div
+          id="chart"
+          @pedigree:expand-branch=${this._expandBranch}
+          @chart:select-person=${this._handleChartSelectPerson}
+          @chart:change-settings=${this._handleChartChangeSettings}
+        >
           ${this.renderChart()}
         </div>
         ${this.renderSelectedPerson()}
@@ -500,23 +605,26 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
 
   // A segmented control to switch between the charts
   renderTabs() {
-    const options = treeCharts().map(({id, title, icon, iconRotate}) => ({
+    const charts = treeCharts()
+    const hasPluginCharts = charts.some(({pluginKey}) => pluginKey)
+    const options = charts.map(({id, title, icon, iconRotate, pluginKey}) => ({
       value: id,
-      label: this._(title),
+      label: translate(pluginKey, title, this.appState?.i18n),
       icon,
       rotate: iconRotate,
     }))
-    return html`
+    return html`<div id="tabs" class=${hasPluginCharts ? 'scrollable' : ''}>
       <grampsjs-pill-toggle
         muted
         icons-only-narrow
+        ?many-options=${hasPluginCharts}
         .ariaLabel="${this._('Family Tree')}"
         .options=${options}
         .selected=${this.chart}
         .appState=${this.appState}
         @pill-toggle:change=${this._handleTabChange}
       ></grampsjs-pill-toggle>
-    `
+    </div>`
   }
 
   renderChart() {
@@ -524,6 +632,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     // The backend finds nobody when nothing connects the two people
     if (
       this._connectedId &&
+      this._loadedUrl &&
       this._loadedUrl === this._dataUrl &&
       this._data.length === 0
     ) {
@@ -599,6 +708,13 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
       ${this.definition.renderControls?.(this) ?? ''}
       <span class="divider"></span>
       ${this.definition.exportable ? this.renderExportControls() : ''}
+      ${this.definition.settings.length ? this.renderSettingsControls() : ''}
+    `
+  }
+
+  // The button and the dialog of the chart's settings
+  renderSettingsControls() {
+    return html`
       <md-icon-button
         id="btn-controls"
         aria-label="${this._('Preferences')}"
@@ -609,6 +725,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
         >${this._('Preferences')}</grampsjs-tooltip
       >
       <grampsjs-chart-settings
+        .pluginKey=${this.definition.pluginKey}
         .settings=${this.definition.settings}
         .values=${this.settingValues}
         .appState=${this.appState}
@@ -872,14 +989,14 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
 
   // Shows `grampsId` in `chart` by going to its URL, which adds an entry to
   // the browser history, or with `replace`, replaces the current one. The
-  // relationship chart keeps the connected person, unless `connectedId`
-  // names another one.
+  // connected person stays in charts that can show the connection, unless
+  // `connectedId` names another one.
   _navigate(chart, grampsId, replace = false, connectedId = this._connectedId) {
     fireEvent(this, 'nav', {
       path: treeViewPath(
         chart,
         grampsId,
-        chart === 'relationship' ? connectedId : ''
+        chartDefinition(chart).connection ? connectedId : ''
       ),
       replace,
     })
@@ -902,25 +1019,31 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
   // the preferred chart. A URL without a person keeps the shown person, at
   // first the home person.
   //
-  // The relationship chart reads the person it connects to from
-  // /tree/relationship/<grampsId>/<connectedId>, if the backend can find the
+  // A chart with a connection reads the person it connects to from
+  // /tree/<chart>/<grampsId>/<connectedId>, if the backend can find the
   // people between the two. The connected person stays in the URL until the
   // backend's metadata, which says whether it can, has arrived.
   _readPath() {
     const {pageId, pageId2, pageId3} = this.appState?.path ?? {}
     const dbInfo = this.appState?.dbInfo
     let chart = this._chartWithoutPath
-    if (isTreeChart(pageId)) {
+    if (isTreeChart(pageId) || isTreeChartPending(pageId)) {
       chart = pageId
     } else if (pageId) {
       chart = this._preferredView
+    }
+    // The URL stays as it is until the plugins are loaded
+    this._waiting = isTreeChartPending(chart)
+    if (this._waiting) {
+      return
     }
     chart = knownTreeChart(chart)
     this._chart = chart
     this._appliedTreeDefaultView = this._preferredView
     this.grampsId = pageId2 || this.grampsId || this.settings?.homePerson || ''
     this._connectedId =
-      chart === 'relationship' && (!dbInfo || hasConnectionRule(dbInfo))
+      chartDefinition(chart).connection &&
+      (!dbInfo || hasConnectionRule(dbInfo))
         ? pageId3 || ''
         : ''
   }
@@ -938,8 +1061,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     }
   }
 
-  // The Gramps ID of the person the relationship chart shows the connection
-  // to, or ''
+  // The Gramps ID of the person the chart shows the connection to, or ''
   get connectedId() {
     return this._connectedId
   }

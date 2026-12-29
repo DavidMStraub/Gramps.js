@@ -97,6 +97,15 @@ describe('GrampsjsChartSettings', () => {
     ])
   })
 
+  it('shows a value changed elsewhere', async () => {
+    const {element, change, input} = await mount('relationship')
+    change('separation', 3)
+    vi.runAllTimers()
+    element.values = {...element.values, separation: 7}
+    await element.updateComplete
+    expect(input('separation').value).toBe('7')
+  })
+
   it('gives each setting its own input when the chart changes', async () => {
     const {element, show} = await mount('hourglass')
     const inputs = () => [

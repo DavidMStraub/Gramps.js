@@ -3,7 +3,7 @@
 > **Experimental.** No released version of Gramps Web loads plugins yet,
 > and the plugin API can still change before version 1.0 of this package.
 
-A Gramps Web plugin adds views and dashboard cards to Gramps Web. It runs in
+A Gramps Web plugin adds views, charts and dashboard cards to Gramps Web. It runs in
 the user's browser with the user's permissions, so it can read and change
 whatever they can.
 
@@ -68,10 +68,11 @@ Next to it, `manifest.json` describes the plugin:
 | `ready()`                                | Resolves once the host elements below are defined                                                             |
 | `registerView({name, tag, title, icon})` | Adds a view at `/plugin/<key>/<name>`. `title` labels it in menus, `icon` is an SVG path, e.g. from `@mdi/js` |
 | `registerCard({name, tag})`              | Adds a card at the end of the dashboard                                                                       |
-| `registerTranslations(translations)`     | `{<lang>: {<string>: <translation>}}`, used to translate view titles                                          |
+| `registerChart(chart)`                   | Adds a chart to the family tree page, see [Charts](#charts). Since plugin API 1.1                             |
+| `registerTranslations(translations)`     | `{<lang>: {<string>: <translation>}}`, used to translate the titles of views and charts and chart settings    |
 
-Element names must start with `<key>-`. Names are lowercase; view and card
-names may contain digits and hyphens. If `register()` throws, everything the
+Element names must start with `<key>-`. Names are lowercase; view, chart and
+card names may contain digits and hyphens. If `register()` throws, everything the
 plugin registered is removed again.
 
 ## Elements
@@ -109,6 +110,86 @@ class DnaStatsOverview extends GrampsjsPluginMixin(LitElement) {
 
 Keep translations in `translations/<lang>.json`, one object of strings per
 language, and bundle them into the plugin.
+
+## Charts
+
+A chart is a tab of the family tree page, next to the built-in charts, and
+users can make it their default. Gramps Web loads the people, and provides the
+toolbar, the browser history and the settings dialog; the plugin draws the
+chart. Charts need `"pluginApi": "1.1"` in the manifest.
+
+```js
+host.registerChart({
+  name: 'tree',
+  tag: 'explorer-tree',
+  title: 'Explorer',
+  icon: mdiCompassOutline,
+  settings: [
+    {
+      name: 'separation',
+      label: 'Max Degree of Separation',
+      type: 'number',
+      min: 1,
+      default: 4,
+    },
+  ],
+  connection: true,
+  request: ({grampsId, values}) => ({
+    rules: {
+      function: 'or',
+      rules: [
+        {name: 'DegreesOfSeparation', values: [grampsId, values.separation]},
+      ],
+    },
+    extend: 'event_ref_list,primary_parent_family,family_list',
+  }),
+})
+```
+
+This chart is at `/tree/explorer.tree/<Gramps ID>`.
+
+- `request({grampsId, values, connectedId, bloodOnly})` returns the people the
+  chart needs: `rules`, a filter of the Web API's `/api/people/`, and
+  optionally `extend`, a comma-separated list for its parameter of that name.
+  The people come with `profile=self`. It is called on every update, and the
+  people are fetched again when its result changes, so it must be fast and
+  depend on its arguments only.
+- `settings`, optional, are shown in the settings dialog and stored in the
+  user's browser. Each has a `name` of letters and digits, a `label`, a `type`
+  and a `default`:
+  - `number`, optionally with `min` and `max`
+  - `slider`, with `min` and `max` and optionally a `step`
+  - `select`, with `options`, a list of `{value, label}` with text values
+- `connection: true`, optional, lets the user pick a second person, to show how
+  the two are related. This needs Web API 3.27; with an older one, the user
+  cannot pick a person. `request` decides whether that changes the people to
+  load.
+
+The host sets these properties on the chart's element:
+
+| Property      | Description                                                       |
+| ------------- | ----------------------------------------------------------------- |
+| `appState`    | See below                                                         |
+| `active`      | Whether the chart is shown                                        |
+| `grampsId`    | The Gramps ID of the selected person                              |
+| `connectedId` | The Gramps ID of the second person, or `''`                       |
+| `bloodOnly`   | Whether the user restricted the connection to blood relatives     |
+| `values`      | The settings by name                                              |
+| `data`        | The people from `request`, `[]` before the first ones have loaded |
+
+When the user selects another person, `grampsId` changes at once, and `data`
+keeps the previous people, who may not include that person, until the new ones
+have loaded.
+
+The element fills the area of the chart. The toolbar and the selected person
+lie over its top left corner, about 110 pixels high.
+
+The element can fire two events:
+
+| Event                   | Detail                    | Effect                                                                                             |
+| ----------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `chart:select-person`   | `{grampsId, connectedId}` | Selects a person. `connectedId` is optional: without it the second person stays, `''` removes them |
+| `chart:change-settings` | `{values}`                | Saves some of the chart's own settings, e.g. `{values: {separation: 5}}`                           |
 
 ## `appState`
 

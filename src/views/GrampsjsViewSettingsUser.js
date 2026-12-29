@@ -39,6 +39,7 @@ import {personName} from '../personName.js'
 import {fetchLinkedPeople} from '../userPersonLink.js'
 import {applyScheme, DEFAULT_PRIMARY, DEFAULT_SECONDARY} from '../theme.js'
 import {knownTreeChart, treeCharts} from './treeChartDefinitions.js'
+import {translate} from '../plugins/registry.js'
 import {
   SYMBOL_SET_DEFAULT,
   SYMBOL_SET_OPTIONS,
@@ -114,6 +115,17 @@ export class GrampsjsViewSettingsUser extends GrampsjsView {
     this._dateFormatLoading = false
     this._dateFormatLocale = null
     this._dateFormatRequestId = 0
+    this._handlePluginsChanged = () => this.requestUpdate()
+  }
+
+  connectedCallback() {
+    super.connectedCallback()
+    window.addEventListener('plugins:changed', this._handlePluginsChanged)
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('plugins:changed', this._handlePluginsChanged)
+    super.disconnectedCallback()
   }
 
   renderContent() {
@@ -440,9 +452,9 @@ export class GrampsjsViewSettingsUser extends GrampsjsView {
           @change=${this._handleDefaultTreeViewChange}
         >
           ${treeCharts().map(
-            ({id, title}) => html`
+            ({id, title, pluginKey}) => html`
               <md-select-option value="${id}" ?selected=${id === defaultView}>
-                ${this._(title)}
+                ${translate(pluginKey, title, this.appState.i18n)}
               </md-select-option>
             `
           )}

@@ -1,19 +1,37 @@
-// Returns a number setting's value raised to its minimum
-export function clampSettingValue(setting, value) {
-  return setting.min === undefined ? value : Math.max(value, setting.min)
+// Returns a number setting's value within its limits
+export function clampSettingValue({min = -Infinity, max = Infinity}, value) {
+  return Math.min(Math.max(value, min), max)
+}
+
+// Returns the value a setting takes for `value`, or undefined if it cannot have
+// it, such as one stored before a plugin changed the setting
+export function validSettingValue(setting, value) {
+  if (setting.type === 'select') {
+    return setting.options.find(option => option.value === value)?.value
+  }
+  return Number.isFinite(value) ? clampSettingValue(setting, value) : undefined
 }
 
 // Returns the values of a chart's settings by name, from the user settings or
 // the defaults
 export function chartSettingValues(definition, settings = {}) {
   return Object.fromEntries(
-    definition.settings.map(setting => {
-      const value = settings[setting.key] ?? setting.default
-      // A stored value outside the limits counts as the nearest limit
-      return [
-        setting.name,
-        setting.type === 'number' ? clampSettingValue(setting, value) : value,
-      ]
-    })
+    definition.settings.map(setting => [
+      setting.name,
+      validSettingValue(setting, settings[setting.key]) ?? setting.default,
+    ])
+  )
+}
+
+// Returns what to save for new values by name, by the key of the setting.
+// Leaves out values that the chart's settings cannot have.
+export function chartSettingChanges(definition, values = {}) {
+  return Object.fromEntries(
+    definition.settings
+      .map(setting => [
+        setting.key,
+        validSettingValue(setting, values[setting.name]),
+      ])
+      .filter(([, value]) => value !== undefined)
   )
 }

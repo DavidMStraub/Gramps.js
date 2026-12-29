@@ -6,10 +6,12 @@ import '@material/web/button/text-button.js'
 import '@material/web/dialog/dialog.js'
 import '@material/web/select/filled-select.js'
 import '@material/web/select/select-option.js'
+import '@material/web/slider/slider.js'
 import '@material/web/textfield/filled-text-field.js'
 
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
+import {translate} from '../plugins/registry.js'
 import {fireEvent} from '../util.js'
 import {clampSettingValue} from '../views/chartSettings.js'
 
@@ -20,6 +22,7 @@ const numberSettingDelay = 600
 
 // The settings dialog of a chart. `settings` are those of the chart's
 // definition, see treeChartDefinitions.js, and `values` their values by name.
+// The plugin with the `pluginKey` translates the settings of its charts.
 // Fires `chart-settings:changed` with the `changes` to save, by the key of the
 // setting.
 export class GrampsjsChartSettings extends GrampsjsAppStateMixin(LitElement) {
@@ -36,6 +39,7 @@ export class GrampsjsChartSettings extends GrampsjsAppStateMixin(LitElement) {
 
   static get properties() {
     return {
+      pluginKey: {type: String},
       settings: {type: Array},
       values: {type: Object},
     }
@@ -43,10 +47,15 @@ export class GrampsjsChartSettings extends GrampsjsAppStateMixin(LitElement) {
 
   constructor() {
     super()
+    this.pluginKey = undefined
     this.settings = []
     this.values = {}
     // The timers of number settings waiting to be saved, by setting key
     this._settingTimers = new Map()
+  }
+
+  _label(s) {
+    return translate(this.pluginKey, s, this.appState?.i18n)
   }
 
   render() {
@@ -61,7 +70,7 @@ export class GrampsjsChartSettings extends GrampsjsAppStateMixin(LitElement) {
               setting => setting.key,
               setting => html`
                 <tr>
-                  <td>${this._(setting.label)}</td>
+                  <td>${this._label(setting.label)}</td>
                   <td>${this._renderSettingInput(setting)}</td>
                 </tr>
               `
@@ -106,10 +115,24 @@ export class GrampsjsChartSettings extends GrampsjsAppStateMixin(LitElement) {
               value="${option.value}"
               ?selected="${option.value === value}"
             >
-              <div slot="headline">${this._(option.label)}</div>
+              <div slot="headline">${this._label(option.label)}</div>
             </md-select-option>`
           )}
         </md-filled-select>
+      `
+    }
+    if (setting.type === 'slider') {
+      return html`
+        <md-slider
+          id="setting-${setting.name}"
+          aria-label=${this._label(setting.label)}
+          labeled
+          min=${setting.min}
+          max=${setting.max}
+          step=${setting.step ?? 1}
+          .value=${value}
+          @change=${e => this._changeSetting(setting, e.target.value)}
+        ></md-slider>
       `
     }
     return html`
@@ -118,6 +141,7 @@ export class GrampsjsChartSettings extends GrampsjsAppStateMixin(LitElement) {
         value=${value}
         type="number"
         min=${setting.min ?? nothing}
+        max=${setting.max ?? nothing}
         @change=${e => this._changeNumberSetting(setting, e.target)}
       ></md-filled-text-field>
     `
@@ -127,7 +151,7 @@ export class GrampsjsChartSettings extends GrampsjsAppStateMixin(LitElement) {
     this._fireChanges({[setting.key]: value})
   }
 
-  // Saves the value of a number setting's input, raised to its minimum, once it
+  // Saves the value of a number setting's input, within its limits, once it
   // has not changed for `numberSettingDelay`, and shows the saved value in the
   // input. An empty input is not saved.
   _changeNumberSetting(setting, input) {

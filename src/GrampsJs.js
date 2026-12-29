@@ -82,6 +82,7 @@ import {
   loadTreePlugins,
   pluginCodeMayRun,
 } from './plugins/loader.js'
+import {setPluginsSettled} from './plugins/registry.js'
 import {CONSENT_STORAGE_KEY, getConsent} from './plugins/install.js'
 
 const MINIMUM_API_VERSION = '3.24.0'
@@ -1004,6 +1005,7 @@ export class GrampsJs extends LitElement {
       })),
     ]
     this._pluginsSettled = true
+    setPluginsSettled()
     results
       .filter(result => result?.error)
       .forEach(result => this._showError(`Plugin: ${result.error.message}`))
@@ -1032,6 +1034,9 @@ export class GrampsJs extends LitElement {
         // only from the server's config, so a removed plugin cannot start
         // from a config this browser cached earlier
         this._loadPlugins()
+      } else if (!this._pluginsLoading) {
+        // e.g. offline: a page waiting for a plugin should not wait on
+        setPluginsSettled()
       }
     })
   }
