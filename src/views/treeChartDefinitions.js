@@ -6,6 +6,8 @@ import '@material/web/iconbutton/icon-button.js'
 import '@material/web/menu/menu'
 import '@material/web/menu/menu-item'
 import {
+  mdiChartGantt,
+  mdiFamilyTree,
   mdiMagnifyMinusOutline,
   mdiMagnifyPlusOutline,
   mdiPalette,
@@ -21,9 +23,17 @@ import '../components/GrampsjsLifespanChart.js'
 import '../components/GrampsjsRelationshipChart.js'
 import '../components/GrampsjsTooltip.js'
 import '../components/GrampsjsTreeChart.js'
+import {
+  chartFanIconPath,
+  hourglassIconPath,
+  relationshipGraphIconPath,
+} from '../icons.js'
+import {DEFAULT_TREE_VIEW} from '../treeDefaults.js'
 import {chartNameDisplayFormat, menuSelectionHandler} from '../util.js'
 
 // A chart definition describes one chart of the tree view:
+// - `title` and `icon`: how the chart is shown in the list of charts, with
+//   the icon turned by `iconRotate` degrees, if given.
 // - `settings`: the settings in the settings dialog. Each is stored in the
 //   user settings under `key` and has a `name` in the setting values, a
 //   `label`, a `type` and a `default`. A 'number' setting can have a `min`
@@ -308,6 +318,9 @@ function renderConnectionControls(view) {
 
 export const chartDefinitions = {
   ancestor: {
+    title: 'Ancestor Tree',
+    icon: mdiFamilyTree,
+    iconRotate: -90,
     settings: [
       ancestorsSetting('treeChartAnc', 3),
       orientationSetting('treeChartOrientation'),
@@ -338,6 +351,9 @@ export const chartDefinitions = {
   },
 
   descendant: {
+    title: 'Descendant Tree',
+    icon: mdiFamilyTree,
+    iconRotate: 90,
     settings: [
       descendantsSetting('descendantChartDesc', 1),
       orientationSetting('descendantChartOrientation', {descendants: true}),
@@ -369,6 +385,8 @@ export const chartDefinitions = {
   },
 
   hourglass: {
+    title: 'Hourglass Graph',
+    icon: hourglassIconPath,
     settings: [
       ancestorsSetting('hourglassChartAnc', 2),
       descendantsSetting('hourglassChartDesc', 1),
@@ -402,6 +420,8 @@ export const chartDefinitions = {
   },
 
   relationship: {
+    title: 'Relationship Graph',
+    icon: relationshipGraphIconPath,
     settings: [
       {
         name: 'separation',
@@ -447,6 +467,8 @@ export const chartDefinitions = {
   },
 
   fan: {
+    title: 'Fan Chart',
+    icon: chartFanIconPath,
     settings: [
       ancestorsSetting('fanChartAnc', 4),
       nameDisplayFormatSetting('fanChartNameDisplayFormat'),
@@ -494,6 +516,8 @@ export const chartDefinitions = {
   // buttons zoom, so touch devices can zoom it too. There is no export, and no
   // people can be added to it.
   lifespan: {
+    title: 'Lifespans',
+    icon: mdiChartGantt,
     settings: [
       ancestorsSetting('lifespanChartAnc', 3),
       nameDisplayFormatSetting('lifespanChartNameDisplayFormat'),
@@ -519,24 +543,26 @@ export const chartDefinitions = {
   },
 }
 
-// Returns a number setting's value raised to its minimum
-export function clampSettingValue(setting, value) {
-  return setting.min === undefined ? value : Math.max(value, setting.min)
+// The charts of the tree view in the order they are shown, each its definition
+// with its `id`
+export function treeCharts() {
+  return Object.entries(chartDefinitions).map(([id, definition]) => ({
+    ...definition,
+    id,
+  }))
 }
 
-// Returns the values of a chart's settings by name, from the user settings or
-// the defaults
-export function chartSettingValues(definition, settings = {}) {
-  return Object.fromEntries(
-    definition.settings.map(setting => {
-      const value = settings[setting.key] ?? setting.default
-      // A stored value outside the limits counts as the nearest limit
-      return [
-        setting.name,
-        setting.type === 'number' ? clampSettingValue(setting, value) : value,
-      ]
-    })
-  )
+export function isTreeChart(id) {
+  return Object.hasOwn(chartDefinitions, id)
+}
+
+// Returns the ID of a chart, or of the default chart if there is no such chart
+export function knownTreeChart(id) {
+  return isTreeChart(id) ? id : DEFAULT_TREE_VIEW
+}
+
+export function chartDefinition(id) {
+  return chartDefinitions[knownTreeChart(id)]
 }
 
 // Returns the API URL of the people a chart needs

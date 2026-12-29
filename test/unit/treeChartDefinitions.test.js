@@ -1,13 +1,14 @@
-import {afterEach, describe, it, expect, vi} from 'vitest'
+import {describe, it, expect, vi} from 'vitest'
 import {render} from 'lit'
 import {
   chartDataUrl,
   chartDefinitions,
-  chartSettingValues,
+  knownTreeChart,
+  treeCharts,
 } from '../../src/views/treeChartDefinitions.js'
+import {chartSettingValues} from '../../src/views/chartSettings.js'
 import {GrampsjsViewTree} from '../../src/views/GrampsjsViewTree.js'
 import {chartNameDisplayFormat} from '../../src/util.js'
-import {TREE_VIEWS} from '../../src/treeDefaults.js'
 
 const rulesOf = url =>
   JSON.parse(decodeURIComponent(/rules=([^&]*)/.exec(url)[1]))
@@ -15,6 +16,24 @@ const rulesOf = url =>
 const extendOf = url => /extend=([^&]*)/.exec(url)[1]
 
 describe('chart definitions', () => {
+  it('lists the charts in the order of the tabs', () => {
+    expect(treeCharts().map(({id, title}) => [id, title])).toEqual([
+      ['ancestor', 'Ancestor Tree'],
+      ['descendant', 'Descendant Tree'],
+      ['hourglass', 'Hourglass Graph'],
+      ['relationship', 'Relationship Graph'],
+      ['fan', 'Fan Chart'],
+      ['lifespan', 'Lifespans'],
+    ])
+  })
+
+  it('replaces an unknown chart with the default one', () => {
+    expect(knownTreeChart('fan')).toBe('fan')
+    for (const id of ['unknown', 'constructor', '', undefined]) {
+      expect(knownTreeChart(id)).toBe('ancestor')
+    }
+  })
+
   it('reads setting values from the user settings, with defaults', () => {
     const values = chartSettingValues(chartDefinitions.hourglass, {
       hourglassChartDesc: 4,
@@ -194,119 +213,6 @@ describe('GrampsjsViewTree', () => {
     settings.treeChartAnc = 6
     view._fetchIfNeeded()
     expect(apiGet).toHaveBeenCalledTimes(2)
-  })
-
-  describe('number settings', () => {
-    const separation = chartDefinitions.relationship.settings[0]
-    const ancestors = chartDefinitions.ancestor.settings[0]
-
-    function makeSettingsView() {
-      vi.useFakeTimers()
-      const {view} = makeView()
-      const updateSettings = vi.fn()
-      view.appState.updateSettings = updateSettings
-      return {view, updateSettings}
-    }
-
-    afterEach(() => {
-      vi.useRealTimers()
-    })
-
-    const input = value => ({value: String(value)})
-
-    it('saves only the last of quick changes', () => {
-      const {view, updateSettings} = makeSettingsView()
-      for (const value of [3, 4, 5]) {
-        view._changeNumberSetting(separation, input(value))
-        vi.advanceTimersByTime(200)
-      }
-      expect(updateSettings).not.toHaveBeenCalled()
-      vi.runAllTimers()
-      expect(updateSettings.mock.calls).toEqual([
-        [{relationshipChartAnc: 5}, false],
-      ])
-    })
-
-    it('saves each of two settings changed together', () => {
-      const {view, updateSettings} = makeSettingsView()
-      view._changeNumberSetting(separation, input(3))
-      view._changeNumberSetting(ancestors, input(7))
-      vi.runAllTimers()
-      expect(updateSettings.mock.calls).toEqual([
-        [{relationshipChartAnc: 3}, false],
-        [{treeChartAnc: 7}, false],
-      ])
-    })
-
-    it('saves and shows a value raised to the minimum and skips an empty field', () => {
-      const {view, updateSettings} = makeSettingsView()
-      const field = input(-3)
-      view._changeNumberSetting(separation, field)
-      vi.runAllTimers()
-      expect(field.value).toBe('0')
-      view._changeNumberSetting(separation, input(3))
-      view._changeNumberSetting(separation, input(''))
-      vi.runAllTimers()
-      expect(updateSettings.mock.calls).toEqual([
-        [{relationshipChartAnc: 0}, false],
-      ])
-    })
-
-    it('saves a high degree of separation unchanged', () => {
-      const {view, updateSettings} = makeSettingsView()
-      const field = input(40)
-      view._changeNumberSetting(separation, field)
-      vi.runAllTimers()
-      expect(field.value).toBe('40')
-      expect(updateSettings.mock.calls).toEqual([
-        [{relationshipChartAnc: 40}, false],
-      ])
-    })
-
-    it('drops a waiting change on reset and shows the default', () => {
-      const {view, updateSettings} = makeSettingsView()
-      view._currentTabId = TREE_VIEWS.indexOf('relationship')
-      const field = document.createElement('input')
-      field.id = 'setting-separation'
-      field.value = '3'
-      const root = document.createElement('div')
-      root.append(field)
-      view.renderRoot = root
-      view._changeNumberSetting(separation, field)
-      view._resetSettings()
-      vi.runAllTimers()
-      expect(field.value).toBe('2')
-      expect(updateSettings).toHaveBeenCalledOnce()
-      expect(updateSettings.mock.calls[0][0].relationshipChartAnc).toBe(2)
-    })
-  })
-
-  it('gives each setting its own input when the chart changes', () => {
-    const {view} = makeView()
-    view._ = s => s
-    const container = document.createElement('div')
-    const inputs = () =>
-      Object.fromEntries(
-        [...container.querySelectorAll('[id^="setting-"]')].map(input => [
-          input.id,
-          input,
-        ])
-      )
-    view._currentTabId = TREE_VIEWS.indexOf('hourglass')
-    render(view.renderControls(), container)
-    const hourglass = inputs()
-    // The descendant chart has one setting less before the orientation
-    view._currentTabId = TREE_VIEWS.indexOf('descendant')
-    render(view.renderControls(), container)
-    const descendant = inputs()
-    expect(Object.keys(descendant)).toEqual([
-      'setting-descendants',
-      'setting-orientation',
-      'setting-nameDisplayFormat',
-    ])
-    expect(Object.values(hourglass)).not.toContain(
-      descendant['setting-nameDisplayFormat']
-    )
   })
 
   it('records each selected person in the history, also the first one', () => {
@@ -624,7 +530,7 @@ describe('GrampsjsViewTree', () => {
     view.willUpdate(new Map())
     view._data = [{handle: 'A'}]
     view._fetchIfNeeded()
-    view._currentTabId = 3
+    view._chart = 'relationship'
     view.willUpdate(new Map())
     expect(view._data).toEqual([])
     view._fetchIfNeeded()
@@ -724,7 +630,7 @@ describe('GrampsjsViewTree', () => {
 
     it('has no viewport for the fan chart', () => {
       const {view} = makeView()
-      view._currentTabId = 4
+      view._chart = 'fan'
       expect(view._chartViewport()).toBeUndefined()
     })
   })
