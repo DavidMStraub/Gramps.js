@@ -1,8 +1,8 @@
 # Gramps Web plugin SDK
 
 > **Experimental.** The plugin API can still change before version 1.0 of
-> this package. Gramps Web 26.12 supports plugin API 1.0; later versions of
-> the API need a newer Gramps Web.
+> this package. Plugin API 1.0 needs Gramps Web 26.12.0 or later, and API 1.1
+> a version later than 26.12.1.
 
 A Gramps Web plugin adds views, charts and dashboard cards to Gramps Web. It runs in
 the user's browser with the user's permissions, so it can read and change
@@ -262,7 +262,7 @@ checks a release must pass and how to run a mirror of your own.
 
 ## Deploying Gramps Web with plugins
 
-Plugins are on by default (in Gramps Web 26.12, only with
+Plugins are on by default (up to Gramps Web 26.12.1, only with
 `pluginsEnabled: true`). None is installed until a tree owner installs it, and
 each user is asked before a plugin runs in their browser. The frontend config
 can turn plugins off or change the mirrors:
