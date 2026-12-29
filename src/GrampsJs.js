@@ -117,8 +117,7 @@ export class GrampsJs extends LitElement {
     this.loadingState = LOADING_STATE_INITIAL
     this._homePersonDetails = {}
     this._homePersonMissing = false
-    this._homePersonFetchingId = null
-    this._homePersonLoadedId = null
+    this._homePersonRequest = null
     // the tree for which the home person was looked up from the user's link
     this._linkedHomePersonTree = null
     // counts the lookups of the linked person; only the latest one applies
@@ -900,27 +899,38 @@ export class GrampsJs extends LitElement {
 
   _loadHomePersonInfo() {
     const grampsId = this.appState.settings.homePerson
-    if (!grampsId || grampsId === this._homePersonFetchingId) {
+    const locale = this.appState.settings.lang || 'en'
+    const current = this._homePersonRequest
+    if (!grampsId) {
+      this._homePersonRequest = null
       return
     }
-    this._homePersonFetchingId = grampsId
+    if (
+      current?.pending &&
+      current.grampsId === grampsId &&
+      current.locale === locale
+    ) {
+      return
+    }
+    const request = {grampsId, locale, pending: true}
+    this._homePersonRequest = request
     this._homePersonMissing = false
     this.appState
       .apiGet(
-        `/api/people/?gramps_id=${grampsId}&profile=self&extend=media_list`
+        `/api/people/?gramps_id=${grampsId}&profile=self&extend=media_list&locale=${locale}`
       )
       .then(data => {
-        if (grampsId !== this._homePersonFetchingId) {
+        // Switching back to a previous language can repeat the same URL.
+        if (request !== this._homePersonRequest) {
           return
         }
-        this._homePersonFetchingId = null
+        request.pending = false
         if ('error' in data) {
           this._showError(data.error)
-          this._homePersonLoadedId = null
+          this._homePersonRequest = null
           this._homePersonDetails = {}
           this._homePersonMissing = true
         } else if ('data' in data) {
-          this._homePersonLoadedId = grampsId
           this._homePersonDetails = data.data[0] ?? {}
           // an empty result means the person no longer exists in the tree
           this._homePersonMissing = data.data.length === 0
@@ -1197,6 +1207,16 @@ export class GrampsJs extends LitElement {
       if (this._shouldLoadStrings()) {
         this._loadStrings(grampsStrings, this.appState.settings.lang)
       }
+      // Metadata starts the first lookup, possibly before translations arrive.
+      const {lang} = this.appState.i18n
+      if (
+        this._homePersonRequest &&
+        lang !== changed.get('appState')?.i18n?.lang &&
+        lang === this.appState.settings.lang &&
+        lang !== this._homePersonRequest.locale
+      ) {
+        this._loadHomePersonInfo()
+      }
       // Re-run on any path change (covers _loadPage() and internal redirects)
       if (pathChanged) {
         this._updateTitle()
@@ -1336,8 +1356,7 @@ export class GrampsJs extends LitElement {
   _handleSettings() {
     this._updateAppState({settings: getSettings()})
     if (
-      this.appState.settings?.homePerson &&
-      this.appState.settings.homePerson !== this._homePersonLoadedId
+      this.appState.settings.homePerson !== this._homePersonRequest?.grampsId
     ) {
       this._loadHomePersonInfo()
     }
