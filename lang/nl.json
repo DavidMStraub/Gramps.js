@@ -594,5 +594,6 @@
     "Grandparents": "Grootouders",
     "Great-grandparents": "Overgrootouders",
     "Ancestors, generation %s": "Voorouders, generatie %s",
-    "Board view": "Bestuursweergave"
+    "Board view": "Bestuursweergave",
+    "Date format": "Datumnotatie"
 }
