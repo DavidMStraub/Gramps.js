@@ -1,6 +1,7 @@
 import {LitElement, html, css} from 'lit'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
+import {translate} from '../plugins/registry.js'
 
 export class GrampsjsObjectToc extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
@@ -67,7 +68,11 @@ export class GrampsjsObjectToc extends GrampsjsAppStateMixin(LitElement) {
               class="${key === this.activeSection ? 'active' : ''}"
               @click="${e => this._handleItemClick(e, key)}"
             >
-              ${this._(this.tabs[key].title)}
+              ${translate(
+                this.tabs[key].pluginKey,
+                this.tabs[key].title,
+                this.appState.i18n
+              )}
             </md-list-item>
           `
         )}

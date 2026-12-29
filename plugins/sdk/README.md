@@ -3,7 +3,7 @@
 > **Experimental.** No released version of Gramps Web loads plugins yet,
 > and the plugin API can still change before version 1.0 of this package.
 
-A Gramps Web plugin adds views, charts and dashboard cards to Gramps Web. It runs in
+A Gramps Web plugin adds views, charts, sections of object pages and dashboard cards to Gramps Web. It runs in
 the user's browser with the user's permissions, so it can read and change
 whatever they can.
 
@@ -62,17 +62,18 @@ Next to it, `manifest.json` describes the plugin:
 
 ## `host`
 
-| Member                                   | Description                                                                                                   |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `apiVersion`                             | The plugin API version of this Gramps Web                                                                     |
-| `ready()`                                | Resolves once the host elements below are defined                                                             |
-| `registerView({name, tag, title, icon})` | Adds a view at `/plugin/<key>/<name>`. `title` labels it in menus, `icon` is an SVG path, e.g. from `@mdi/js` |
-| `registerCard({name, tag})`              | Adds a card at the end of the dashboard                                                                       |
-| `registerChart(chart)`                   | Adds a chart to the family tree page, see [Charts](#charts). Since plugin API 1.1                             |
-| `registerTranslations(translations)`     | `{<lang>: {<string>: <translation>}}`, used to translate the titles of views and charts and chart settings    |
+| Member                                   | Description                                                                                                          |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `apiVersion`                             | The plugin API version of this Gramps Web                                                                            |
+| `ready()`                                | Resolves once the host elements below are defined                                                                    |
+| `registerView({name, tag, title, icon})` | Adds a view at `/plugin/<key>/<name>`. `title` labels it in menus, `icon` is an SVG path, e.g. from `@mdi/js`        |
+| `registerCard({name, tag})`              | Adds a card at the end of the dashboard                                                                              |
+| `registerChart(chart)`                   | Adds a chart to the family tree page, see [Charts](#charts). Since plugin API 1.1                                    |
+| `registerObjectSection(section)`         | Adds a section to the pages of people, places etc., see [Object sections](#object-sections). Since plugin API 1.1    |
+| `registerTranslations(translations)`     | `{<lang>: {<string>: <translation>}}`, used to translate the titles of views, charts and sections and chart settings |
 
-Element names must start with `<key>-`. Names are lowercase; view, chart and
-card names may contain digits and hyphens. If `register()` throws, everything the
+Element names must start with `<key>-`. Names are lowercase; view, chart,
+section and card names may contain digits and hyphens. If `register()` throws, everything the
 plugin registered is removed again.
 
 ## Elements
@@ -190,6 +191,49 @@ The element can fire two events:
 | ----------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
 | `chart:select-person`   | `{grampsId, connectedId}` | Selects a person. `connectedId` is optional: without it the second person stays, `''` removes them |
 | `chart:change-settings` | `{values}`                | Saves some of the chart's own settings, e.g. `{values: {separation: 5}}`                           |
+
+## Object sections
+
+A section is part of the page of a person, place or other object. It has a
+heading and an entry in the table of contents, and comes after the built-in
+sections, before the references and revisions. Sections need
+`"pluginApi": "1.1"` in the manifest.
+
+```js
+host.registerObjectSection({
+  name: 'history',
+  tag: 'gazetteer-history',
+  title: 'Historical names',
+  objectTypes: ['place'],
+  condition: data => !!data.gramps_id,
+  initiallyHidden: true,
+})
+```
+
+- `objectTypes`, optional, are the pages that have the section: `person`,
+  `family`, `event`, `place`, `source`, `citation`, `repository`, `media` and
+  `note`. Without it, all of them do.
+- `condition(data)`, optional, says whether an object has the section. It is
+  called on every update, so it must be fast.
+- `initiallyHidden`, optional, hides the section until its element shows it.
+
+The host sets these properties on the section's element:
+
+| Property     | Description                                                                           |
+| ------------ | ------------------------------------------------------------------------------------- |
+| `appState`   | See below                                                                             |
+| `objectType` | The type of the object, e.g. `place`                                                  |
+| `data`       | The object as the Web API returns it, with `profile` and `extended`. Do not change it |
+
+Each object gets a new element. When the object was edited, the element gets
+new `data`. There are no plugin sections in edit mode and in previews.
+
+The element can fire two events:
+
+| Event            | Detail      | Effect                                                                                            |
+| ---------------- | ----------- | ------------------------------------------------------------------------------------------------- |
+| `section:toggle` | `{visible}` | Shows or hides the section with its heading, e.g. when it turns out that there is nothing to show |
+| `section:reload` |             | Loads the object again. Fire it after the section has changed the object                          |
 
 ## `appState`
 

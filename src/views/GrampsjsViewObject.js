@@ -87,6 +87,11 @@ export class GrampsjsViewObject extends GrampsjsView {
     this._boundToggleEditMode = this._toggleEditMode.bind(this)
     // Reuse one function reference so disconnectedCallback can release it.
     this._boundHandleEditAction = this.handleEditAction.bind(this)
+    // A plugin section changed the object
+    this._handleSectionReload = e => {
+      e.stopPropagation()
+      this._updateData(false)
+    }
     this._dataRequestId = 0
     this._dataLang = ''
     this._boundHandleDateFormatChanged = () => {
@@ -196,6 +201,7 @@ export class GrampsjsViewObject extends GrampsjsView {
     window.addEventListener('edit-mode:delete-check', this._boundCheckDelete)
     window.addEventListener('edit-mode:toggle', this._boundToggleEditMode)
     this.addEventListener('edit:action', this._boundHandleEditAction)
+    this.addEventListener('section:reload', this._handleSectionReload)
   }
 
   disconnectedCallback() {
@@ -204,6 +210,7 @@ export class GrampsjsViewObject extends GrampsjsView {
       this._boundHandleDateFormatChanged
     )
     this.removeEventListener('edit:action', this._boundHandleEditAction)
+    this.removeEventListener('section:reload', this._handleSectionReload)
     window.removeEventListener('edit-mode:off', this._boundDisableEditMode)
     window.removeEventListener('edit-mode:delete', this._boundDeleteSelf)
     window.removeEventListener('edit-mode:delete-check', this._boundCheckDelete)
