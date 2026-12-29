@@ -15,6 +15,7 @@ import '../components/GrampsjsIcon.js'
 import {
   registerCard,
   registerChart,
+  registerObjectSection,
   registerView,
   setTranslations,
 } from './registry.js'
@@ -59,8 +60,10 @@ export function createHost(key) {
     registerCard: card => registerCard(key, card),
     // since 1.1
     registerChart: chart => registerChart(key, chart),
+    // since 1.1
+    registerObjectSection: section => registerObjectSection(key, section),
     // {<lang>: {<string>: <translation>}}, used for the titles of
-    // the plugin's views and charts and for chart settings
+    // the plugin's views, charts and sections and for chart settings
     registerTranslations: translations => setTranslations(key, translations),
     ready: async () => {
       await Promise.all(

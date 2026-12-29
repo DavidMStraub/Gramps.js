@@ -1,6 +1,9 @@
 /* eslint-disable class-methods-use-this */
 /* eslint-disable no-unused-vars */
 import {LitElement, css, html} from 'lit'
+import {keyed} from 'lit/directives/keyed.js'
+import {repeat} from 'lit/directives/repeat.js'
+import {html as staticHtml, unsafeStatic} from 'lit/static-html.js'
 
 import {mdiTableOfContents, mdiPencil} from '@mdi/js'
 
@@ -38,6 +41,7 @@ import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
 import {fireEvent, endpointToObjectClass} from '../util.js'
 import {getMediaUrl} from '../api.js'
+import {getObjectSections, translate} from '../plugins/registry.js'
 
 /*
 Define all tabs in the object view, their details, and when to display them
@@ -159,6 +163,25 @@ const _allTabs = {
   },
 }
 
+// The sections of plugins come before these
+const _lastTabs = ['references', 'revisions']
+
+// Plugin sections whose condition failed, each reported once
+const failedConditions = new Set()
+
+function sectionApplies({id, condition}, data) {
+  try {
+    return Boolean(condition(data))
+  } catch (error) {
+    if (!failedConditions.has(id)) {
+      failedConditions.add(id)
+      // eslint-disable-next-line no-console
+      console.error(`The condition of the plugin section "${id}" failed`, error)
+    }
+    return false
+  }
+}
+
 const zoomByPlaceType = {
   Country: 4,
   State: 6,
@@ -255,6 +278,10 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
           max-width: 100%;
           min-width: 0;
           flex-shrink: 1;
+        }
+
+        .row[hidden] {
+          display: none;
         }
 
         .section {
@@ -411,6 +438,7 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
       _objectIcon: {type: String},
       _showReferences: {type: Boolean},
       _wide: {type: Boolean},
+      _sectionVisibility: {type: Object},
     }
   }
 
@@ -427,6 +455,12 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
     this._sectionObserver = null
     this._currentVisibleSection = ''
     this._wide = false
+    // What plugin sections said about showing them, by ID of the section
+    this._sectionVisibility = {}
+    this._handlePluginsChanged = () => {
+      this.requestUpdate()
+      this._setupIntersectionObserver()
+    }
     this._resizeObserver = new ResizeObserver(entries => {
       this._wide = entries[0].contentRect.width >= 1200
     })
@@ -435,13 +469,25 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
   connectedCallback() {
     super.connectedCallback()
     this._resizeObserver.observe(this)
+    window.addEventListener('plugins:changed', this._handlePluginsChanged)
     this._setupIntersectionObserver()
   }
 
   disconnectedCallback() {
     super.disconnectedCallback()
     this._resizeObserver.disconnect()
+    window.removeEventListener('plugins:changed', this._handlePluginsChanged)
     this._teardownIntersectionObserver()
+  }
+
+  willUpdate(changedProperties) {
+    super.willUpdate(changedProperties)
+    if (
+      changedProperties.has('data') &&
+      changedProperties.get('data')?.handle !== this.data?.handle
+    ) {
+      this._sectionVisibility = {}
+    }
   }
 
   updated(changedProperties) {
@@ -528,12 +574,13 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
 
   renderToc(heading = true) {
     // Get all tabs/sections that should be displayed
-    const tabKeys = this._getTabs(this.edit)
+    const tabs = this._tabs
+    const tabKeys = this._getVisibleTabs()
 
     // Create object with just the tabs we need to show
     const visibleTabs = {}
     tabKeys.forEach(key => {
-      visibleTabs[key] = _allTabs[key]
+      visibleTabs[key] = tabs[key]
     })
 
     return html`
@@ -549,7 +596,7 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
 
   _handleTocItemClick(e) {
     const {sectionKey} = e.detail
-    const section = this.shadowRoot.querySelector(`#section-${sectionKey}`)
+    const section = this.shadowRoot.getElementById(`section-${sectionKey}`)
     if (section) {
       // Update the current visible section
       this._currentVisibleSection = sectionKey
@@ -597,13 +644,21 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
     if (tabKeys.length === 0) {
       return html``
     }
+    const tabs = this._tabs
+    const visibleKeys = this._getVisibleTabs()
     return html`
-      ${tabKeys.map(
-        (key, idx, tabKeysArray) => html`<div class="row">
+      ${repeat(
+        tabKeys,
+        key => key,
+        key => html`<div class="row" ?hidden=${!visibleKeys.includes(key)}>
           <div class="section" id="section-${key}">
             <h3>
-              ${this._(_allTabs[key].title)}
-              ${this.tocSidebar || tabKeysArray.length <= 1 || this.preview
+              ${translate(
+                tabs[key].pluginKey,
+                tabs[key].title,
+                this.appState.i18n
+              )}
+              ${this.tocSidebar || visibleKeys.length <= 1 || this.preview
                 ? ''
                 : html`
                     <md-icon-button
@@ -617,7 +672,9 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
                     </md-icon-button>
                   `}
             </h3>
-            ${this.renderSectionContent(key)}
+            ${tabs[key].section
+              ? this._renderPluginSection(tabs[key].section)
+              : this.renderSectionContent(key)}
           </div>
         </div>`
       )}
@@ -922,15 +979,83 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
     return html``
   }
 
-  _getTabs(edit) {
-    if (edit) {
-      return Object.keys(_allTabs).filter(key =>
-        _allTabs[key].conditionEdit(this.data)
-      )
+  // The type of the object, such as 'person'
+  get _objectType() {
+    return (endpointToObjectClass[this._objectEndpoint] ?? '').toLowerCase()
+  }
+
+  // All tabs, the built-in ones and those of plugins, in the order they are
+  // shown. Plugin sections are not part of edit mode and previews.
+  get _tabs() {
+    const sections = this.preview ? [] : getObjectSections(this._objectType)
+    const tabs = {
+      ..._allTabs,
+      ...Object.fromEntries(
+        sections.map(section => [
+          section.id,
+          {
+            title: section.title,
+            pluginKey: section.key,
+            section,
+            condition: data => sectionApplies(section, data),
+            conditionEdit: () => false,
+          },
+        ])
+      ),
     }
-    return Object.keys(_allTabs).filter(
+    for (const key of _lastTabs) {
+      delete tabs[key]
+      tabs[key] = _allTabs[key]
+    }
+    return tabs
+  }
+
+  _isTabHidden({section}) {
+    return (
+      section !== undefined &&
+      !(this._sectionVisibility[section.id] ?? !section.initiallyHidden)
+    )
+  }
+
+  // The tabs without the plugin sections that have nothing to show
+  _getVisibleTabs() {
+    const tabs = this._tabs
+    return this._getTabs(this.edit).filter(key => !this._isTabHidden(tabs[key]))
+  }
+
+  // The element of a plugin section, which is there while the section is
+  // hidden, so that it can show it. Each object gets a new element. The
+  // registry only accepts valid custom element names, so the tag is safe to
+  // put into the template.
+  _renderPluginSection({id, tag: tagName}) {
+    const tag = unsafeStatic(tagName)
+    return keyed(
+      `${id}:${this.data.handle}`,
+      staticHtml`<${tag}
+        .appState=${this.appState}
+        .objectType=${this._objectType}
+        .data=${this.data}
+        @section:toggle=${e => this._handleSectionToggle(e, id)}
+      ></${tag}>`
+    )
+  }
+
+  _handleSectionToggle(e, id) {
+    e.stopPropagation()
+    this._sectionVisibility = {
+      ...this._sectionVisibility,
+      [id]: Boolean(e.detail?.visible),
+    }
+  }
+
+  _getTabs(edit) {
+    const tabs = this._tabs
+    if (edit) {
+      return Object.keys(tabs).filter(key => tabs[key].conditionEdit(this.data))
+    }
+    return Object.keys(tabs).filter(
       key =>
-        _allTabs[key].condition(this.data) &&
+        tabs[key].condition(this.data) &&
         (this._showReferences || key !== 'references') &&
         (key !== 'revisions' || this._showRevisions())
     )
@@ -1024,7 +1149,7 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
       // Observe all sections
       const tabKeys = this._getTabs(this.edit)
       tabKeys.forEach(key => {
-        const section = this.shadowRoot?.querySelector(`#section-${key}`)
+        const section = this.shadowRoot?.getElementById(`section-${key}`)
         if (section) {
           this._sectionObserver.observe(section)
         }

@@ -9,6 +9,7 @@ element names start with `<key>-`.
 
 import {fireEvent} from '../util.js'
 import {chartId, checkChart} from './charts.js'
+import {checkObjectSection, SECTION_OBJECT_TYPES} from './objectSections.js'
 
 // Lowercase words joined by single hyphens, usable as an element name prefix
 const KEY_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/
@@ -27,6 +28,7 @@ const plugins = new Map()
 const views = new Map()
 const cards = new Map()
 const charts = new Map()
+const objectSections = new Map()
 
 // Whether the app is done loading plugins, so that no more are coming
 let settled = false
@@ -161,6 +163,35 @@ export function getChart(id) {
   return charts.get(id)
 }
 
+// Sections are shown on the pages of the given types of objects
+export function registerObjectSection(key, section) {
+  getPlugin(key)
+  checkElement(key, section)
+  checkObjectSection(section)
+  const {name, tag, title, condition = () => true} = section
+  const id = `${key}.${name}`
+  if (objectSections.has(id)) {
+    throw new Error(`Plugin section "${id}" is already registered`)
+  }
+  objectSections.set(id, {
+    id,
+    key,
+    name,
+    tag,
+    title,
+    condition,
+    objectTypes: section.objectTypes ?? SECTION_OBJECT_TYPES,
+    initiallyHidden: Boolean(section.initiallyHidden),
+  })
+  changed()
+}
+
+export function getObjectSections(objectType) {
+  return [...objectSections.values()].filter(({objectTypes}) =>
+    objectTypes.includes(objectType)
+  )
+}
+
 export function setPluginsSettled(value = true) {
   settled = value
   changed()
@@ -176,7 +207,7 @@ export function unregisterPlugin(key) {
     return
   }
   plugins.delete(key)
-  ;[views, cards, charts].forEach(registry =>
+  ;[views, cards, charts, objectSections].forEach(registry =>
     registry.forEach((item, id) => {
       if (item.key === key) {
         registry.delete(id)
