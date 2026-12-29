@@ -319,6 +319,8 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     // URL, and that person when the chart's people do not include them
     this._connectedId = ''
     this._connectedPerson = null
+    // The connected person last looked up
+    this._lookedUpId = ''
     // The expanded branches of the shown chart and person, by the handle of
     // the person, with their Gramps ID and the direction of the branch
     this._branches = new Map()
@@ -470,6 +472,12 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
     if (url && url !== this._dataUrl) {
       this._dataUrl = url
       this._fetchData(url)
+    } else if (
+      url === this._loadedUrl &&
+      this._connectedId !== this._lookedUpId
+    ) {
+      // The people of a plugin's chart may not depend on the connected person
+      this._fetchConnectedPerson()
     }
   }
 
@@ -1088,6 +1096,7 @@ export class GrampsjsViewTree extends GrampsjsStaleDataMixin(GrampsjsView) {
   // include them, because nothing connects the two
   async _fetchConnectedPerson() {
     const grampsId = this._connectedId
+    this._lookedUpId = grampsId
     if (
       !grampsId ||
       this._connectedPerson?.gramps_id === grampsId ||

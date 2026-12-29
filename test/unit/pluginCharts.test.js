@@ -133,6 +133,7 @@ describe('registerChart', () => {
     ['no request', {request: undefined}],
     ['an unknown setting type', {settings: [{...number, type: 'text'}]}],
     ['a default that is no number', {settings: [{...number, default: '1'}]}],
+    ['a fractional number', {settings: [{...number, default: 0.5}]}],
     ['a slider without limits', {settings: [{...number, type: 'slider'}]}],
     ['two settings of one name', {settings: [number, number]}],
     [
@@ -217,6 +218,22 @@ describe('a plugin chart in the tree view', () => {
       'tree/demo.tree/I2/I1',
       'tree/demo.tree/I5',
     ])
+  })
+
+  it('looks up the name of a second person once, without loading people again', async () => {
+    register()
+    const {view, apiGet} = await mountTree({path})
+    apiGet.mockClear()
+    apiGet.mockResolvedValue({data: [person('I7')]})
+    view.appState = {
+      ...view.appState,
+      path: {page: 'tree', ...path, pageId3: 'I7'},
+    }
+    await vi.waitFor(() => expect(view.connectedName).toContain('Ann'))
+    view.requestUpdate()
+    await view.updateComplete
+    expect(apiGet).toHaveBeenCalledOnce()
+    expect(apiGet.mock.calls[0][0]).toContain('gramps_id=I7')
   })
 
   it('changes only its own settings, within their limits', async () => {

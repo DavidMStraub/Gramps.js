@@ -157,7 +157,7 @@ This chart is at `/tree/explorer.tree/<Gramps ID>`.
 - `settings`, optional, are shown in the settings dialog and stored in the
   user's browser. Each has a `name` of letters and digits, a `label`, a `type`
   and a `default`:
-  - `number`, optionally with `min` and `max`
+  - `number`, a whole number, optionally with `min` and `max`
   - `slider`, with `min` and `max` and optionally a `step`
   - `select`, with `options`, a list of `{value, label}` with text values
 - `connection: true`, optional, lets the user pick a second person, to show how

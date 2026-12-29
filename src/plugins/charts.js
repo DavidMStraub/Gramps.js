@@ -48,6 +48,14 @@ function checkSetting(setting) {
   ) {
     throw new Error(`The default and limits of "${name}" must be numbers`)
   }
+  if (
+    type === 'number' &&
+    [setting.default, min ?? 0, max ?? 0].some(
+      value => !Number.isInteger(value)
+    )
+  ) {
+    throw new Error(`The setting "${name}" must have whole numbers`)
+  }
 }
 
 // Throws if a chart lacks what the tree view needs from it

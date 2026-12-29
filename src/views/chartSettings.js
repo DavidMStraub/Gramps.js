@@ -9,7 +9,13 @@ export function validSettingValue(setting, value) {
   if (setting.type === 'select') {
     return setting.options.find(option => option.value === value)?.value
   }
-  return Number.isFinite(value) ? clampSettingValue(setting, value) : undefined
+  if (!Number.isFinite(value)) {
+    return undefined
+  }
+  return clampSettingValue(
+    setting,
+    setting.type === 'number' ? Math.round(value) : value
+  )
 }
 
 // Returns the values of a chart's settings by name, from the user settings or
