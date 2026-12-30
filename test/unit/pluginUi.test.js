@@ -264,12 +264,14 @@ describe('the Plugins settings view', () => {
     available = [],
     loadResult = {error: null},
     withdrawn = [],
+    lang,
   } = {}) => {
     const state = appState({
       path: {page: 'settings', pageId: 'plugins'},
       permissions,
       treeConfig,
       frontendConfig,
+      lang,
     })
     state.updateTreeConfig = vi.fn(async patch => {
       view.appState = {
@@ -322,6 +324,39 @@ describe('the Plugins settings view', () => {
     expect(loadSwitch(view).selected).toBe(false)
     expect(button(view, 'Remove')).toBeUndefined()
     expect(view._fetchIndex).not.toHaveBeenCalled()
+  })
+
+  it('shows names and descriptions in the language of the user', async () => {
+    const translated = name => ({
+      translations: {de: {name, description: `${name}: Beschreibung`}},
+    })
+    registerPlugin('demo', {...manifest, ...translated('Entwickelt')})
+    const view = await mountView({
+      lang: 'de',
+      permissions: {canEditTree: true},
+      treeConfig: {
+        [TREE_CONFIG_PLUGINS]: [
+          entry({
+            id: 'owner/installed',
+            key: 'installed',
+            ...translated('Installiert'),
+          }),
+        ],
+      },
+      available: [
+        entry({
+          id: 'owner/offered',
+          key: 'offered',
+          releases: [],
+          ...translated('Angeboten'),
+        }),
+      ],
+    })
+    ;['Entwickelt', 'Installiert', 'Angeboten'].forEach(name => {
+      expect(text(view)).toContain(`${name}: Beschreibung`)
+    })
+    expect(text(view)).not.toContain('Demo plugin')
+    expect(text(view)).not.toContain('Shows a demo.')
   })
 
   it('shows the switch as on with consent for this version', async () => {

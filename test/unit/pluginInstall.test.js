@@ -8,6 +8,7 @@ import {
   getMirrors,
   hasConsent,
   installPatch,
+  localized,
   mirrorName,
   newerReleases,
   fetchWithdrawn,
@@ -382,6 +383,63 @@ describe('withdrawals', () => {
     })
     expect(await fetchWithdrawn(MIRROR, fetchJson)).toEqual([])
     expect(fetchJson).toHaveBeenCalledWith(`${MIRROR}/withdrawn.json`)
+  })
+})
+
+describe('translations', () => {
+  const translations = {de: {name: 'Vorführung', description: 'Eine Demo'}}
+
+  it('are kept with the installed plugin', () => {
+    const [plugin] = parseIndex(
+      {plugins: [indexPlugin({translations})]},
+      MIRROR
+    )
+    expect(plugin.translations).toEqual(translations)
+    expect(installPatch({}, plugin)).toEqual({
+      [TREE_CONFIG_PLUGINS]: [installed({translations})],
+    })
+  })
+
+  it('are read without their invalid parts', () => {
+    const [plugin] = parseIndex(
+      {
+        plugins: [
+          indexPlugin({
+            translations: {
+              de: {name: 5, description: 'Eine Demo', extra: 'x'},
+              fr: {name: ''},
+              it: null,
+              'pt-BR': {name: 'x'},
+            },
+          }),
+        ],
+      },
+      MIRROR
+    )
+    expect(plugin.translations).toEqual({de: {description: 'Eine Demo'}})
+  })
+
+  it.each([[undefined], [null], ['x'], [[]], [{}], [{de: {}}]])(
+    'are left out when they are %j',
+    value => {
+      const [plugin] = parseIndex(
+        {plugins: [indexPlugin({translations: value})]},
+        MIRROR
+      )
+      expect(plugin).not.toHaveProperty('translations')
+    }
+  )
+
+  it('fall back to the base language, then to the untranslated text', () => {
+    const plugin = installed({
+      translations: {...translations, de_AT: {name: 'Demo AT'}},
+    })
+    expect(localized(plugin, 'name', 'de_AT')).toBe('Demo AT')
+    expect(localized(plugin, 'description', 'de_AT')).toBe('Eine Demo')
+    expect(localized(plugin, 'name', 'de')).toBe('Vorführung')
+    expect(localized(plugin, 'name', 'fr')).toBe('Demo')
+    expect(localized(plugin, 'name', undefined)).toBe('Demo')
+    expect(localized(installed(), 'name', 'de')).toBe('Demo')
   })
 })
 
