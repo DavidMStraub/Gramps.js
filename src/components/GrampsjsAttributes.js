@@ -3,6 +3,7 @@ import {classMap} from 'lit/directives/class-map.js'
 import {mdiInformation} from '@mdi/js'
 
 import {GrampsjsEditableList} from './GrampsjsEditableList.js'
+import {refLists} from './refCounts.js'
 import './GrampsjsFormEditAttribute.js'
 import './GrampsjsIcon.js'
 import './GrampsjsRefDetails.js'
@@ -117,6 +118,10 @@ export class GrampsjsAttributes extends GrampsjsEditableList {
       >
       </grampsjs-form-edit-attribute>
     `
+  }
+
+  _removalDetails(i) {
+    return this.nested ? null : refLists(this.data[i])
   }
 
   _handleDelete() {

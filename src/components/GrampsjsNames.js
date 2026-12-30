@@ -6,6 +6,7 @@ import '@material/web/button/text-button.js'
 import {fireEvent, objectIconPath, typeString} from '../util.js'
 import {nameText} from '../personName.js'
 import {GrampsjsEditableList} from './GrampsjsEditableList.js'
+import {refCounts, refLists} from './refCounts.js'
 import './GrampsjsFormEditName.js'
 import './GrampsjsFormSelectObject.js'
 import './GrampsjsIcon.js'
@@ -81,8 +82,16 @@ export class GrampsjsNames extends GrampsjsEditableList {
     `
   }
 
-  _handleDelete() {
-    const handle = this._selectedIndex
+  _removalDetails(i) {
+    return refLists(this.data[i])
+  }
+
+  // a name is removed only after asking, whether or not it holds data
+  _handleRemove(e) {
+    if (refCounts(this._removalDetails(this._selectedIndex)).length > 0) {
+      super._handleRemove(e)
+      return
+    }
     this.dialogContent = html`
       <md-dialog open @cancel="${e => e.preventDefault()}">
         <span slot="headline">${this._('Are you sure?')}</span>
@@ -91,15 +100,20 @@ export class GrampsjsNames extends GrampsjsEditableList {
           <md-text-button @click="${() => this._handleNameCancel()}">
             ${this._('Cancel')}
           </md-text-button>
-          <md-text-button
-            @click="${() =>
-              this._handleNameDelete(handle, new Event('confirm'))}"
-          >
+          <md-text-button @click="${() => this._handleDelete()}">
             ${this._('Yes')}
           </md-text-button>
         </div>
       </md-dialog>
     `
+  }
+
+  _handleDelete() {
+    fireEvent(this, 'edit:action', {
+      action: 'delName',
+      data: {index: this._selectedIndex},
+    })
+    this.dialogContent = ''
   }
 
   _handleMove(from, to) {
@@ -123,16 +137,6 @@ export class GrampsjsNames extends GrampsjsEditableList {
 
   _handleNameAdd(e) {
     fireEvent(this, 'edit:action', {action: 'addName', data: e.detail.data})
-    e.preventDefault()
-    e.stopPropagation()
-    this.dialogContent = ''
-  }
-
-  _handleNameDelete(handle, e) {
-    fireEvent(this, 'edit:action', {
-      action: 'delName',
-      data: {index: handle},
-    })
     e.preventDefault()
     e.stopPropagation()
     this.dialogContent = ''

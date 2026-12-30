@@ -16,7 +16,13 @@ import './GrampsjsIcon.js'
 import '../views/GrampsjsViewMediaLightbox.js'
 import './GrampsjsFormMediaRef.js'
 import './GrampsjsRefDetails.js'
-import {refCountsStyles, refLists, renderRefCounts} from './refCounts.js'
+import {
+  refCounts,
+  refCountsStyles,
+  refLists,
+  renderRefCounts,
+  renderRemovalDialog,
+} from './refCounts.js'
 import './GrampsjsFormNewMedia.js'
 import '@material/web/iconbutton/icon-button.js'
 import {fireEvent} from '../util.js'
@@ -407,8 +413,25 @@ export class GrampsjsGallery extends GrampsjsAppStateMixin(LitElement) {
     })
   }
 
+  // removes media link after checking if it has its own data
   _handleMediaRefDel(index) {
-    fireEvent(this, 'edit:action', {action: 'delMediaRef', index})
+    const remove = () => {
+      this.dialogContent = ''
+      fireEvent(this, 'edit:action', {action: 'delMediaRef', index})
+    }
+    const lists = refLists(this.mediaRef[index])
+    if (refCounts(lists).length === 0) {
+      remove()
+      return
+    }
+    this.dialogContent = renderRemovalDialog(
+      this.appState,
+      this._('Are you sure?'),
+      this._mediaRowContent(index),
+      lists,
+      remove,
+      () => this._handleMediaRefCancel()
+    )
   }
 
   _handleRefCountsClick(e, index) {

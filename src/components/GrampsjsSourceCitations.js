@@ -8,8 +8,16 @@ import './GrampsjsFormCitation.js'
 import './GrampsjsFormNewCitation.js'
 
 export class GrampsjsSourceCitations extends GrampsjsEditableList {
+  static get properties() {
+    return {
+      // each citation, where on the object it sits if not on the object itself
+      labels: {type: Array},
+    }
+  }
+
   constructor() {
     super()
+    this.labels = []
     this.objType = 'Citation'
     this.shareTitle = 'Select an existing citation'
     this.hasReorder = true
@@ -29,6 +37,9 @@ export class GrampsjsSourceCitations extends GrampsjsEditableList {
           }
         }}"
       >
+        ${this.labels[i]
+          ? html`<span slot="overline">${this.labels[i]}</span>`
+          : ''}
         ${obj?.profile?.source?.title || this._('Source')}
         <span slot="supporting-text" class="one-line"
           >${obj.page || obj.gramps_id}</span

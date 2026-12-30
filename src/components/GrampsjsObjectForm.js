@@ -66,6 +66,13 @@ export class GrampsjsObjectForm extends GrampsjsAppStateMixin(LitElement) {
           margin-bottom: 0;
         }
 
+        /* The rows load after the dialog has opened and must not resize it */
+        grampsjs-form-select-object-list.ref {
+          display: block;
+          contain: inline-size;
+          contain-intrinsic-inline-size: 480px;
+        }
+
         md-dialog {
           max-width: 100vw;
           min-width: 50vw;
@@ -239,7 +246,7 @@ export class GrampsjsObjectForm extends GrampsjsAppStateMixin(LitElement) {
           object: {},
           handle,
         }))}"
-        class="edit"
+        class="edit ref"
       ></grampsjs-form-select-object-list>
     `
   }
@@ -456,12 +463,6 @@ export class GrampsjsObjectForm extends GrampsjsAppStateMixin(LitElement) {
     }
     if (originalTarget.id === 'ref-note-select-list') {
       this.data = {...this.data, note_list: e.detail.data ?? []}
-    }
-    if (originalTarget.id === 'personref-citation-select-list') {
-      this.data = {...this.data, citation_list: e.detail.data}
-    }
-    if (originalTarget.id === 'personref-note-select-list') {
-      this.data = {...this.data, note_list: e.detail.data}
     }
     if (originalTarget.id === 'name') {
       this.data = e.detail.data

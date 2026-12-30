@@ -6,6 +6,7 @@ import {renderPrivacyIcon, rowPrivacy} from '../objectRender.js'
 import {personProfileName} from '../personName.js'
 import {renderPersonAvatar, renderPersonDates} from './personListUtils.js'
 import {GrampsjsEditableList} from './GrampsjsEditableList.js'
+import {refLists} from './refCounts.js'
 import {getSymbols} from '../symbols.js'
 import './GrampsjsFormChildRef.js'
 import './GrampsjsFormNewChild.js'
@@ -104,6 +105,10 @@ export class GrampsjsChildren extends GrampsjsEditableList {
       ),
       summary: this._rowContent(obj, i),
     }
+  }
+
+  _removalDetails(i) {
+    return refLists(this.data[i])
   }
 
   _handleDelete() {

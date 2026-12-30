@@ -37,6 +37,12 @@ export class GrampsjsViewObjectNotes extends GrampsjsViewObjectsDetail {
         div.note-edit-meta {
           margin-bottom: 1.2em;
         }
+
+        div.note-where {
+          margin-bottom: 0.6em;
+          font-size: 0.875rem;
+          color: var(--grampsjs-text-secondary-color);
+        }
       `,
     ]
   }
@@ -80,7 +86,10 @@ export class GrampsjsViewObjectNotes extends GrampsjsViewObjectsDetail {
     const skeletonNotes = Array(this.numberOfNotes)
       .fill()
       .map(
-        () => html` <div class="note-content">
+        (el, i) => html` <div class="note-content">
+          ${this.labels[i]
+            ? html`<div class="note-where">${this.labels[i]}</div>`
+            : ''}
           <grampsjs-note-content
             framed
             content="${skeleton}"
@@ -140,6 +149,9 @@ export class GrampsjsViewObjectNotes extends GrampsjsViewObjectsDetail {
   renderNote(obj, i) {
     return html`
       <div class="note-content">
+        ${this.labels[i]
+          ? html`<div class="note-where">${this.labels[i]}</div>`
+          : ''}
         <grampsjs-note-content
           framed
           grampsId="${obj.gramps_id}"

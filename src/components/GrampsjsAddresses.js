@@ -3,6 +3,7 @@ import {classMap} from 'lit/directives/class-map.js'
 import {mdiMapMarker} from '@mdi/js'
 
 import {GrampsjsEditableList} from './GrampsjsEditableList.js'
+import {refLists} from './refCounts.js'
 import './GrampsjsFormEditAddress.js'
 import './GrampsjsIcon.js'
 import './GrampsjsRefDetails.js'
@@ -23,6 +24,14 @@ const summaryFields = [
   'postal',
   'country',
 ]
+
+// the parts of an address in one line
+export function addressSummary(address) {
+  return summaryFields
+    .map(key => address?.[key])
+    .filter(value => value)
+    .join(', ')
+}
 
 export class GrampsjsAddresses extends GrampsjsEditableList {
   static get properties() {
@@ -58,10 +67,7 @@ export class GrampsjsAddresses extends GrampsjsEditableList {
 
   _rowContent(obj, i) {
     return html`
-      ${summaryFields
-        .map(key => obj[key])
-        .filter(value => value)
-        .join(', ')}
+      ${addressSummary(obj)}
       ${renderPrivacyIcon(rowPrivacy(obj), this.appState)}
       ${this._supportingText(obj, i)}
       <grampsjs-icon
@@ -134,6 +140,10 @@ export class GrampsjsAddresses extends GrampsjsEditableList {
       >
       </grampsjs-form-edit-address>
     `
+  }
+
+  _removalDetails(i) {
+    return refLists(this.data[i])
   }
 
   _handleDelete() {

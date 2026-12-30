@@ -18,6 +18,7 @@ export class GrampsjsViewObjectsDetail extends GrampsjsView {
   static get properties() {
     return {
       handles: {type: Array},
+      labels: {type: Array},
       dialogContent: {type: String},
       _data: {type: Array},
       edit: {type: Boolean},
@@ -27,6 +28,7 @@ export class GrampsjsViewObjectsDetail extends GrampsjsView {
   constructor() {
     super()
     this.handles = []
+    this.labels = []
     this.dialogContent = ''
     this._data = []
     this.edit = false

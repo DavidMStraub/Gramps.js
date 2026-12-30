@@ -45,6 +45,12 @@ export const sharedStyles = css`
     );
   }
 
+  md-list-item [slot='overline'] {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    color: var(--grampsjs-text-secondary-color);
+  }
+
   label {
     display: inline-flex;
     place-items: center;

@@ -62,6 +62,7 @@ class GrampsjsFormRepoRef extends GrampsjsObjectForm {
         .value="${this.data.media_type}"
       >
       </grampsjs-form-select-type>
+      ${this._renderRefObjectList('note', 'Notes', this.data.note_list)}
       ${this.renderPrivate()}
     `
   }

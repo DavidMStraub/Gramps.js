@@ -3,8 +3,10 @@ import {classMap} from 'lit/directives/class-map.js'
 import {mdiAccount} from '@mdi/js'
 
 import {GrampsjsEditableList} from './GrampsjsEditableList.js'
+import {refLists} from './refCounts.js'
 import './GrampsjsFormEditAssociation.js'
 import './GrampsjsIcon.js'
+import './GrampsjsRefDetails.js'
 
 import {fireEvent} from '../util.js'
 import {personName} from '../personName.js'
@@ -38,16 +40,33 @@ export class GrampsjsAssociations extends GrampsjsEditableList {
             this._handleSelected(i)
           }
         }}"
-        >${personName(this.extended[i])}
-        ${renderPrivacyIcon(rowPrivacy(this.extended[i], obj), this.appState)}
-        <span slot="supporting-text">${this._(obj.rel)}</span>
-        <grampsjs-icon
-          slot="start"
-          path="${mdiAccount}"
-          color="var(--grampsjs-color-icon)"
-        ></grampsjs-icon>
+      >
+        ${this._rowContent(obj, i)} ${this._renderRefCounts(obj, i)}
       </md-list-item>
     `
+  }
+
+  _rowContent(obj, i) {
+    return html`
+      ${personName(this.extended[i])}
+      ${renderPrivacyIcon(rowPrivacy(this.extended[i], obj), this.appState)}
+      <span slot="supporting-text">${this._(obj.rel)}</span>
+      <grampsjs-icon
+        slot="start"
+        path="${mdiAccount}"
+        color="var(--grampsjs-color-icon)"
+      ></grampsjs-icon>
+    `
+  }
+
+  _refDetailsContext(obj, i) {
+    return {
+      title: this._('Association'),
+      intro: this._(
+        'The information below applies to the association with this person.'
+      ),
+      summary: this._rowContent(obj, i),
+    }
   }
 
   // eslint-disable-next-line class-methods-use-this
@@ -59,6 +78,7 @@ export class GrampsjsAssociations extends GrampsjsEditableList {
     this.dialogContent = html`
       <grampsjs-form-edit-association
         new
+        dialogTitle="${this._('Association')}"
         @object:save="${this._handleAssocSave}"
         @object:cancel="${this._handleDialogCancel}"
         .appState="${this.appState}"
@@ -72,6 +92,7 @@ export class GrampsjsAssociations extends GrampsjsEditableList {
     const person = this.extended[this._selectedIndex]
     this.dialogContent = html`
       <grampsjs-form-edit-association
+        dialogTitle="${this._('Association')}"
         @object:save="${this._handleAssocSaveEdit}"
         @object:cancel="${this._handleDialogCancel}"
         .appState="${this.appState}"
@@ -80,6 +101,10 @@ export class GrampsjsAssociations extends GrampsjsEditableList {
       >
       </grampsjs-form-edit-association>
     `
+  }
+
+  _removalDetails(i) {
+    return refLists(this.data[i])
   }
 
   _handleDelete() {

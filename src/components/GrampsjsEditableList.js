@@ -23,7 +23,13 @@ import {
 } from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {DragReorderController} from '../dragReorderController.js'
-import {refCountsStyles, refLists, renderRefCounts} from './refCounts.js'
+import {
+  refCounts,
+  refCountsStyles,
+  refLists,
+  renderRefCounts,
+  renderRemovalDialog,
+} from './refCounts.js'
 import './GrampsjsTooltip.js'
 
 export class GrampsjsEditableList extends GrampsjsAppStateMixin(LitElement) {
@@ -211,6 +217,40 @@ export class GrampsjsEditableList extends GrampsjsAppStateMixin(LitElement) {
 
   _handleEdit() {}
 
+  // removes selected row
+  _handleRemove(e) {
+    const details = this._removalDetails(this._selectedIndex)
+    if (!details || refCounts(details).length === 0) {
+      this._handleDelete(e)
+      return
+    }
+    this.dialogContent = renderRemovalDialog(
+      this.appState,
+      this._('Are you sure?'),
+      this._removalSummary(this._selectedIndex),
+      details,
+      () => {
+        this.dialogContent = ''
+        this._handleDelete(e)
+      },
+      () => {
+        this.dialogContent = ''
+      }
+    )
+  }
+
+  // citations, notes, attributes removed with the row at index i
+  // in list of objects that have their own
+  _removalDetails(i) {
+    return null
+  }
+
+  _removalSummary(i) {
+    return this._refDetailsContext(this.data[i], i).summary
+  }
+
+  _handleDelete(e) {}
+
   _renderActionBtns() {
     const noneSelected = this._selectedIndex === -1
     return html`
@@ -256,7 +296,7 @@ export class GrampsjsEditableList extends GrampsjsAppStateMixin(LitElement) {
         'remove',
         mdiDelete,
         this._('Remove'),
-        this._handleDelete,
+        this._handleRemove,
         noneSelected
       )}
     `

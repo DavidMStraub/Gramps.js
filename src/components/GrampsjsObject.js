@@ -40,6 +40,7 @@ import './GrampsjsObjectRevisions.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
 import {fireEvent, endpointToObjectClass} from '../util.js'
+import {subObjectRefs} from './subObjectRefs.js'
 import {getMediaUrl} from '../api.js'
 import {getObjectSections, translate} from '../plugins/registry.js'
 
@@ -118,12 +119,15 @@ const _allTabs = {
   },
   notes: {
     title: 'Notes',
-    condition: data => data?.note_list?.length > 0,
+    condition: data =>
+      data?.note_list?.length > 0 || subObjectRefs(data).notes.length > 0,
     conditionEdit: data => 'note_list' in data,
   },
   sourceCitations: {
     title: '_Source Citations',
-    condition: data => data?.citation_list?.length > 0,
+    condition: data =>
+      data?.citation_list?.length > 0 ||
+      subObjectRefs(data).citations.length > 0,
     conditionEdit: data => 'citation_list' in data,
   },
   citations: {
@@ -874,22 +878,43 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
           .extended=${this.data?.extended?.children || []}
           ?edit="${this.edit}"
         ></grampsjs-children>`
-      case 'sourceCitations':
+      case 'sourceCitations': {
+        const refs = this._subObjectRefs().citations
         return html`<grampsjs-view-source-citations
-          active
-          .appState="${this.appState}"
-          ?edit="${this.edit}"
-          .handles=${this.data?.citation_list || []}
-        ></grampsjs-view-source-citations>`
-      case 'notes':
+            active
+            .appState="${this.appState}"
+            ?edit="${this.edit}"
+            .handles=${this.data?.citation_list || []}
+          ></grampsjs-view-source-citations>
+          ${refs.length
+            ? html`<grampsjs-view-source-citations
+                active
+                .appState="${this.appState}"
+                .handles=${refs.map(ref => ref.handle)}
+                .labels=${refs.map(ref => ref.label)}
+              ></grampsjs-view-source-citations>`
+            : ''}`
+      }
+      case 'notes': {
+        const refs = this._subObjectRefs().notes
         return html` <grampsjs-view-object-notes
-          active
-          .appState="${this.appState}"
-          .handles=${this.data?.note_list || []}
-          ?edit="${this.edit}"
-          numberOfNotes="${this.data?.note_list?.length || 0}"
-          objType="${this._objectEndpoint}"
-        ></grampsjs-view-object-notes>`
+            active
+            .appState="${this.appState}"
+            .handles=${this.data?.note_list || []}
+            ?edit="${this.edit}"
+            numberOfNotes="${this.data?.note_list?.length || 0}"
+            objType="${this._objectEndpoint}"
+          ></grampsjs-view-object-notes>
+          ${refs.length
+            ? html`<grampsjs-view-object-notes
+                active
+                .appState="${this.appState}"
+                .handles=${refs.map(ref => ref.handle)}
+                .labels=${refs.map(ref => ref.label)}
+                numberOfNotes="${refs.length}"
+              ></grampsjs-view-object-notes>`
+            : ''}`
+      }
       case 'gallery':
         return html` <grampsjs-gallery
           .appState="${this.appState}"
@@ -965,6 +990,7 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
           .appState="${this.appState}"
           .data=${[this.data?.extended?.backlinks]}
           .profile=${this.data?.profile?.references || {}}
+          handle="${this.data?.handle || ''}"
         ></grampsjs-references>`
       case 'revisions':
         return html`<grampsjs-object-revisions
@@ -977,6 +1003,13 @@ export class GrampsjsObject extends GrampsjsAppStateMixin(LitElement) {
         break
     }
     return html``
+  }
+
+  // citations and notes on secondary objects which are edited over there
+  _subObjectRefs() {
+    return this.edit
+      ? {citations: [], notes: []}
+      : subObjectRefs(this.data, string => this._(string))
   }
 
   // The type of the object, such as 'person'

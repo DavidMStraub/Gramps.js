@@ -26,8 +26,11 @@ export class GrampsjsViewSourceCitations extends GrampsjsViewObjectsDetail {
     return html`
       <md-list>
         ${this.handles.map(
-          () => html`
+          (handle, i) => html`
             <md-list-item type="text">
+              ${this.labels[i]
+                ? html`<span slot="overline">${this.labels[i]}</span>`
+                : ''}
               <span class="skeleton" style="width:12em;">&nbsp;</span>
               <span slot="supporting-text" class="skeleton" style="width:6em;"
                 >&nbsp;</span
@@ -45,6 +48,7 @@ export class GrampsjsViewSourceCitations extends GrampsjsViewObjectsDetail {
       <grampsjs-source-citations
         hasShare
         .data="${this._data}"
+        .labels="${this.labels}"
         ?edit="${this.edit}"
         .appState="${this.appState}"
       >

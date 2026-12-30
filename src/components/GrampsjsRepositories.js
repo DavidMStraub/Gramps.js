@@ -3,8 +3,10 @@ import {classMap} from 'lit/directives/class-map.js'
 import {mdiArchive} from '@mdi/js'
 
 import {GrampsjsEditableList} from './GrampsjsEditableList.js'
+import {refLists} from './refCounts.js'
 import './GrampsjsIcon.js'
 import './GrampsjsFormRepoRef.js'
+import './GrampsjsRefDetails.js'
 import {fireEvent} from '../util.js'
 import {renderPrivacyIcon, rowPrivacy} from '../objectRender.js'
 
@@ -39,22 +41,38 @@ export class GrampsjsRepositories extends GrampsjsEditableList {
           }
         }}"
       >
-        ${this.extended[i]?.name ?? ''}
-        ${renderPrivacyIcon(rowPrivacy(this.extended[i], obj), this.appState)}
-        ${obj.call_number || obj.media_type
-          ? html`<span slot="supporting-text"
-              >${[obj.call_number, this._(obj.media_type ?? '')]
-                .filter(Boolean)
-                .join(' • ')}</span
-            >`
-          : ''}
-        <grampsjs-icon
-          slot="start"
-          path="${mdiArchive}"
-          color="var(--grampsjs-color-icon)"
-        ></grampsjs-icon>
+        ${this._rowContent(obj, i)} ${this._renderRefCounts(obj, i)}
       </md-list-item>
     `
+  }
+
+  _rowContent(obj, i) {
+    return html`
+      ${this.extended[i]?.name ?? ''}
+      ${renderPrivacyIcon(rowPrivacy(this.extended[i], obj), this.appState)}
+      ${obj.call_number || obj.media_type
+        ? html`<span slot="supporting-text"
+            >${[obj.call_number, this._(obj.media_type ?? '')]
+              .filter(Boolean)
+              .join(' • ')}</span
+          >`
+        : ''}
+      <grampsjs-icon
+        slot="start"
+        path="${mdiArchive}"
+        color="var(--grampsjs-color-icon)"
+      ></grampsjs-icon>
+    `
+  }
+
+  _refDetailsContext(obj, i) {
+    return {
+      title: this._('Repository'),
+      intro: this._(
+        'The information below applies to this repository for this source.'
+      ),
+      summary: this._rowContent(obj, i),
+    }
   }
 
   _handleAdd() {
@@ -115,6 +133,10 @@ export class GrampsjsRepositories extends GrampsjsEditableList {
 
   _handleDialogCancel() {
     this.dialogContent = ''
+  }
+
+  _removalDetails(i) {
+    return refLists(this.data[i])
   }
 
   _handleDelete() {
