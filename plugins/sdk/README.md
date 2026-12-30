@@ -60,6 +60,23 @@ Next to it, `manifest.json` describes the plugin:
   plugin for `"1.2"` loads in every Gramps Web with API 1.2 or a later 1.x.
   A new major version removes or changes something, and plugins written for
   an earlier one no longer load until they are updated.
+- `translations`, optional, has the plugin's `name` and `description` in
+  other languages, for the Plugins tab in the settings:
+
+  ```json
+  "translations": {
+    "de": {
+      "name": "DNA-Statistik",
+      "description": "Statistiken zu den DNA-Treffern des Stammbaums."
+    }
+  }
+  ```
+
+  Languages are named as in Gramps Web, such as `de` or `pt_BR`. Both fields
+  are optional. A text missing for `de_AT` is taken from `de`, then from the
+  untranslated `name` or `description`, which should be in English. Earlier
+  versions of Gramps Web ignore `translations`. The rest of the plugin is
+  translated with `registerTranslations()` and the mixin below.
 
 ## `host`
 

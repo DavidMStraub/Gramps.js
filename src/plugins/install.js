@@ -3,10 +3,10 @@ Installing plugins from mirrors, which owners do for the tree, and loading
 them, which each user consents to for themselves.
 
 An installed plugin is an entry in the tree config:
-{mirror, id, sha, sha256, key, name, description, version, license}. The
-hash, the manifest fields and the licence are copied from the mirror's
-index.json at install, so the Plugins tab can show a plugin before anything
-is fetched for it.
+{mirror, id, sha, sha256, key, name, description, translations, version,
+license}, where translations and license are optional. The hash, the manifest
+fields and the licence are copied from the mirror's index.json at install, so
+the Plugins tab can show a plugin before anything is fetched for it.
 */
 
 import {TREE_CONFIG_PLUGINS, TREE_CONFIG_PLUGIN_MENU} from '../api.js'
@@ -28,6 +28,12 @@ const SHA256_PATTERN = /^[0-9a-f]{64}$/
 // shaped like an SPDX licence identifier, such as MIT or GPL-3.0; which
 // licences a mirror accepts is up to the mirror
 const LICENSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/
+
+// language codes as in src/strings.js, such as de or pt_BR
+const LANG_PATTERN = /^[a-z]{2,3}(_[A-Z]{2})?$/
+const TRANSLATED_FIELDS = ['name', 'description']
+
+const isText = value => typeof value === 'string' && value !== ''
 
 export const normalizeUrl = url => `${url ?? ''}`.replace(/\/+$/, '')
 
@@ -70,6 +76,34 @@ export function getInstalled(treeConfig) {
   return Array.isArray(entries) ? entries.filter(isValidEntry) : []
 }
 
+// The valid part of a plugin's `translations`, {<lang>: {name, description}}
+// with each field optional; undefined if nothing is left
+function parseTranslations(translations) {
+  const parsed = Object.entries(translations ?? {})
+    .filter(([lang]) => LANG_PATTERN.test(lang))
+    .map(([lang, fields]) => [
+      lang,
+      Object.fromEntries(
+        TRANSLATED_FIELDS.filter(field => isText(fields?.[field])).map(
+          field => [field, fields[field]]
+        )
+      ),
+    ])
+    .filter(([, fields]) => Object.keys(fields).length > 0)
+  return parsed.length > 0 ? Object.fromEntries(parsed) : undefined
+}
+
+// The `name` or `description` of a plugin, an index or tree config entry or
+// a manifest, in the user's language. Falls back from e.g. de_AT to de, then
+// to the untranslated text.
+export function localized(plugin, field, lang) {
+  const languages = [lang, `${lang ?? ''}`.split('_')[0]]
+  return (
+    languages.map(code => plugin.translations?.[code]?.[field]).find(isText) ??
+    plugin[field]
+  )
+}
+
 const RELEASE_LIMIT = 20
 
 // The plugins a mirror's index.json offers, each at the newest version this
@@ -100,6 +134,7 @@ export function parseIndex(data, mirror) {
         return null
       }
       const [newest] = releases
+      const translations = parseTranslations(plugin.translations)
       return {
         mirror: normalizeUrl(mirror),
         id: plugin.id,
@@ -108,6 +143,7 @@ export function parseIndex(data, mirror) {
         key: plugin.key,
         name: plugin.name,
         description: plugin.description,
+        ...(translations ? {translations} : {}),
         version: newest.version,
         ...(typeof plugin.license === 'string' &&
         LICENSE_PATTERN.test(plugin.license)
@@ -190,8 +226,18 @@ async function defaultFetchJson(url) {
 // The tree config change that installs `plugin`, or replaces the installed
 // version of it. Throws if another installed plugin has its key.
 export function installPatch(treeConfig, available) {
-  const {mirror, id, sha, sha256, key, name, description, version, license} =
-    available
+  const {
+    mirror,
+    id,
+    sha,
+    sha256,
+    key,
+    name,
+    description,
+    translations,
+    version,
+    license,
+  } = available
   const plugin = {
     mirror,
     id,
@@ -200,6 +246,7 @@ export function installPatch(treeConfig, available) {
     key,
     name,
     description,
+    ...(translations ? {translations} : {}),
     version,
     ...(license ? {license} : {}),
   }
