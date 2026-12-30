@@ -6,7 +6,7 @@ import {
   connectPluginConfig,
   removePluginUserConfigs,
   USER_CONFIG_STORAGE_KEY,
-} from '../../src/plugins/config.js'
+} from '../../src/plugins/pluginConfig.js'
 
 const jwt = claims => `x.${btoa(JSON.stringify(claims))}.x`
 

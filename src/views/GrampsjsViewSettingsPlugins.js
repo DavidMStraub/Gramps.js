@@ -15,7 +15,7 @@ import {GrampsjsView} from './GrampsjsView.js'
 import '../components/GrampsjsIcon.js'
 import {TREE_CONFIG_PLUGIN_MENU, getTreeId} from '../api.js'
 import {getPlugins, getViews, translate} from '../plugins/registry.js'
-import {removePluginUserConfigs} from '../plugins/config.js'
+import {removePluginUserConfigs} from '../plugins/pluginConfig.js'
 import {
   canLoadPlugins,
   getWithdrawn,

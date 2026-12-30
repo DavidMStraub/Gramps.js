@@ -10,7 +10,7 @@ is fetched for it.
 */
 
 import {TREE_CONFIG_PLUGINS, TREE_CONFIG_PLUGIN_MENU} from '../api.js'
-import {treeConfigKey} from './config.js'
+import {treeConfigKey} from './pluginConfig.js'
 import {isCompatibleApi} from './host.js'
 import {isValidKey} from './registry.js'
 

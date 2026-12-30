@@ -83,7 +83,7 @@ import {
   pluginCodeMayRun,
 } from './plugins/loader.js'
 import {setPluginsSettled} from './plugins/registry.js'
-import {connectPluginConfig} from './plugins/config.js'
+import {connectPluginConfig} from './plugins/pluginConfig.js'
 import {CONSENT_STORAGE_KEY, getConsent} from './plugins/install.js'
 
 const MINIMUM_API_VERSION = '3.24.0'

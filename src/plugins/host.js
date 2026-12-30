@@ -17,7 +17,7 @@ import {
   getPluginUserConfig,
   setPluginTreeConfig,
   setPluginUserConfig,
-} from './config.js'
+} from './pluginConfig.js'
 import {
   registerCard,
   registerChart,
