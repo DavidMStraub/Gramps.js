@@ -5,6 +5,7 @@ Loads plugins and calls their register(host)
 import {createHost, isCompatibleApi, PLUGIN_API_VERSION} from './host.js'
 import {isValidKey, registerPlugin, unregisterPlugin} from './registry.js'
 import {
+  arePluginsEnabled,
   fetchWithdrawn,
   findWithdrawal,
   getInstalled,
@@ -262,9 +263,9 @@ export async function loadInstalledPlugin(
 }
 
 // Whether this session may load the tree's plugins: the frontend config
-// enables them, and the user's role is not above owner
+// does not turn them off, and the user's role is not above owner
 export function canLoadPlugins(permissions, config = window.grampsjsConfig) {
-  return !!config?.pluginsEnabled && !permissions?.canViewOtherTree
+  return arePluginsEnabled(config) && !permissions?.canViewOtherTree
 }
 
 // Loads the installed plugins the user consented to, `consent` being

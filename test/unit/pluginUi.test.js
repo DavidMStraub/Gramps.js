@@ -213,10 +213,17 @@ describe('the Plugins settings tab', () => {
     expect(await labelsFor({frontendConfig: enabled})).not.toContain('Plugins')
     expect(
       await labelsFor({
+        frontendConfig: {pluginsEnabled: false},
         permissions: {canEditTree: true},
         treeConfig: {[TREE_CONFIG_PLUGINS]: [entry()]},
       })
     ).not.toContain('Plugins')
+  })
+
+  it('appears for owners without any config', async () => {
+    expect(await labelsFor({permissions: {canEditTree: true}})).toContain(
+      'Plugins'
+    )
   })
 
   it('selects its tab when permissions arrive after the first render', async () => {

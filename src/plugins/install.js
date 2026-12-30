@@ -30,6 +30,11 @@ const LICENSE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9.+-]*$/
 
 export const normalizeUrl = url => `${url ?? ''}`.replace(/\/+$/, '')
 
+// Plugins are on unless the frontend config sets pluginsEnabled to false
+export function arePluginsEnabled(config) {
+  return !!(config?.pluginsEnabled ?? true)
+}
+
 export function getMirrors(config) {
   return Array.isArray(config?.pluginMirrors)
     ? config.pluginMirrors

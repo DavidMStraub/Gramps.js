@@ -25,6 +25,7 @@ import {
   loadDevPlugin,
   loadInstalledPlugin,
   loadMirrorPlugin,
+  canLoadPlugins,
   loadTreePlugins,
   sha256Hex,
   validateManifest,
@@ -505,7 +506,7 @@ describe('loading the tree plugins', () => {
     expect(results).toEqual([{key: 'a', error: null}])
   })
 
-  it('loads nothing unless plugins are enabled', async () => {
+  it('loads plugins unless the config turns them off', async () => {
     const d = deps()
     const results = await loadTreePlugins(
       {
@@ -517,10 +518,9 @@ describe('loading the tree plugins', () => {
       d
     )
     expect(results).toEqual([])
-    expect(
-      await loadTreePlugins({treeConfig, permissions, consent, config: {}}, d)
-    ).toEqual([])
     expect(d.fetchManifest).not.toHaveBeenCalled()
+    expect(canLoadPlugins(permissions, {})).toBe(true)
+    expect(canLoadPlugins(permissions, {pluginsEnabled: false})).toBe(false)
   })
 
   it('loads nothing for roles above owner', async () => {
@@ -561,7 +561,7 @@ describe('loading the tree plugins', () => {
         },
         permissions,
         consent,
-        config: {pluginsEnabled: true},
+        config: {},
       },
       d
     )

@@ -7,7 +7,7 @@ import {fireEvent} from '../util.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {getPlugins} from '../plugins/registry.js'
-import {getInstalled} from '../plugins/install.js'
+import {arePluginsEnabled, getInstalled} from '../plugins/install.js'
 
 const tabs = {
   people: 'People',
@@ -148,7 +148,7 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
     if (getPlugins().length > 0) {
       return true
     }
-    if (!this.appState.frontendConfig?.pluginsEnabled) {
+    if (!arePluginsEnabled(this.appState.frontendConfig)) {
       return false
     }
     return (

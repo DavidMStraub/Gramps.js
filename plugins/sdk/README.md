@@ -1,7 +1,8 @@
 # Gramps Web plugin SDK
 
-> **Experimental.** No released version of Gramps Web loads plugins yet,
-> and the plugin API can still change before version 1.0 of this package.
+> **Experimental.** The plugin API can still change before version 1.0 of
+> this package. Plugin API 1.0 needs Gramps Web 26.12.0 or later, and API 1.1
+> a version later than 26.12.1.
 
 A Gramps Web plugin adds views, charts, sections of object pages and dashboard cards to Gramps Web. It runs in
 the user's browser with the user's permissions, so it can read and change
@@ -305,12 +306,21 @@ checks a release must pass and how to run a mirror of your own.
 
 ## Deploying Gramps Web with plugins
 
-Plugins are off unless the frontend config turns them on:
+Plugins are on by default (up to Gramps Web 26.12.1, only with
+`pluginsEnabled: true`). None is installed until a tree owner installs it, and
+each user is asked before a plugin runs in their browser. The frontend config
+can turn plugins off or change the mirrors:
 
 ```js
 window.grampsjsConfig = {
-  pluginsEnabled: true,
-  // optional; the official mirror is the default
+  // no plugin can be installed or loaded
+  pluginsEnabled: false,
+}
+```
+
+```js
+window.grampsjsConfig = {
+  // replaces the official mirror
   pluginMirrors: [{name: 'Gramps Web', url: 'https://plugins.grampsweb.org'}],
 }
 ```
