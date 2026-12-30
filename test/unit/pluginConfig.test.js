@@ -71,6 +71,7 @@ describe('user config of a plugin', () => {
 describe('tree config of a plugin', () => {
   let server
   let failing
+  let appState
 
   // a server that keeps the config, as /api/trees/-/config does
   beforeEach(() => {
@@ -89,7 +90,8 @@ describe('tree config of a plugin', () => {
         return new Response(JSON.stringify(server), {status: 200})
       })
     )
-    connectPluginConfig(getInitialAppState())
+    appState = getInitialAppState()
+    connectPluginConfig(appState)
   })
 
   it('is saved under the key of the plugin', async () => {
@@ -114,6 +116,15 @@ describe('tree config of a plugin', () => {
       createHost('b').setTreeConfig({y: 1}),
     ])
     expect(server).toEqual({'plugin.a': {x: 1}, 'plugin.b': {y: 1}})
+  })
+
+  it('does not undo a config imported during a save', async () => {
+    server = {'frontend.appTitle': 'Old'}
+    await Promise.all([
+      createHost('a').setTreeConfig({x: 1}),
+      appState.replaceTreeConfig({'frontend.appTitle': 'Imported'}),
+    ])
+    expect(server).toEqual({'frontend.appTitle': 'Imported'})
   })
 
   it.each(['GET', 'PUT'])('returns the error of a failed %s', async method => {
