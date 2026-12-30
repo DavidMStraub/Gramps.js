@@ -83,6 +83,7 @@ import {
   pluginCodeMayRun,
 } from './plugins/loader.js'
 import {setPluginsSettled} from './plugins/registry.js'
+import {connectPluginConfig} from './plugins/config.js'
 import {CONSENT_STORAGE_KEY, getConsent} from './plugins/install.js'
 
 const MINIMUM_API_VERSION = '3.24.0'
@@ -996,6 +997,7 @@ export class GrampsJs extends LitElement {
       return
     }
     this._pluginsLoading = true
+    connectPluginConfig(this.appState)
     const results = [
       await loadDevPlugin(),
       ...(await loadTreePlugins({

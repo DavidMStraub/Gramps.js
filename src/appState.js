@@ -30,6 +30,30 @@ export function getInitialAppState() {
   let activeSaveCount = 0
   let lastSaveSucceeded = true
   const dateFormatOptionsByLocale = new Map()
+  let treeConfigUpdate = Promise.resolve()
+
+  // The endpoint replaces the whole config, so the patch is applied to the
+  // server's current one: the copy in this browser may lack changes made
+  // elsewhere
+  async function patchTreeConfig(patch) {
+    const current = await apiGet(auth, '/api/trees/-/config')
+    if ('error' in current) {
+      return current
+    }
+    const merged = {...current.data, ...patch}
+    const res = await apiPutPostDelete(
+      auth,
+      'PUT',
+      '/api/trees/-/config',
+      merged,
+      {saving: false, dbChanged: false}
+    )
+    if (!('error' in res)) {
+      setTreeConfig(merged)
+      fireEvent(window, 'treeconfig:changed', merged)
+    }
+    return res
+  }
 
   function dateFormatLocaleKey(locale) {
     return (locale || '').replaceAll('-', '_').toLowerCase()
@@ -457,20 +481,11 @@ export function getInitialAppState() {
     signout: () => auth.signout(),
     updateSettings: (settings = {}, tree = false) =>
       updateSettings(settings, tree),
-    updateTreeConfig: async (patch = {}) => {
-      const merged = {...getTreeConfig(), ...patch}
-      const res = await apiPutPostDelete(
-        auth,
-        'PUT',
-        '/api/trees/-/config',
-        merged,
-        {saving: false, dbChanged: false}
-      )
-      if (!('error' in res)) {
-        setTreeConfig(merged)
-        fireEvent(window, 'treeconfig:changed', merged)
-      }
-      return res
+    // One update at a time, so that each one builds on the one before
+    updateTreeConfig: (patch = {}) => {
+      const update = treeConfigUpdate.then(() => patchTreeConfig(patch))
+      treeConfigUpdate = update.catch(() => {})
+      return update
     },
     replaceTreeConfig: async (config = {}) => {
       const res = await apiPutPostDelete(

@@ -15,6 +15,7 @@ import {GrampsjsView} from './GrampsjsView.js'
 import '../components/GrampsjsIcon.js'
 import {TREE_CONFIG_PLUGIN_MENU, getTreeId} from '../api.js'
 import {getPlugins, getViews, translate} from '../plugins/registry.js'
+import {removePluginUserConfigs} from '../plugins/config.js'
 import {
   canLoadPlugins,
   getWithdrawn,
@@ -626,6 +627,7 @@ export class GrampsjsViewSettingsPlugins extends GrampsjsView {
       return
     }
     this._setUserConsent(entry.id, null)
+    removePluginUserConfigs(entry.key)
     if (this._isLoaded(entry.key)) {
       this._reload()
     }
