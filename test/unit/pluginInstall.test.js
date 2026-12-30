@@ -239,13 +239,17 @@ describe('installing', () => {
     ).toThrow(/already used by owner\/repo/)
   })
 
-  it('removes a plugin and its menu entries', () => {
+  it('removes a plugin, its menu entries and its configuration', () => {
     const other = installed({id: 'other/repo', key: 'other'})
     const treeConfig = {
       [TREE_CONFIG_PLUGINS]: [installed(), other],
       [TREE_CONFIG_PLUGIN_MENU]: ['demo/main', 'other/main', 'demos/main'],
+      'plugin.demo': {a: 1},
+      'plugin.other': {b: 2},
     }
-    expect(removePatch(treeConfig, 'owner/repo')).toEqual({
+    const patch = removePatch(treeConfig, 'owner/repo')
+    expect(JSON.parse(JSON.stringify({...treeConfig, ...patch}))).toEqual({
+      'plugin.other': {b: 2},
       [TREE_CONFIG_PLUGINS]: [other],
       [TREE_CONFIG_PLUGIN_MENU]: ['other/main', 'demos/main'],
     })

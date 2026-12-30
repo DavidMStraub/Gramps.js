@@ -13,6 +13,12 @@ import '@material/web/progress/circular-progress.js'
 import '../components/GrampsjsIcon.js'
 
 import {
+  getPluginTreeConfig,
+  getPluginUserConfig,
+  setPluginTreeConfig,
+  setPluginUserConfig,
+} from './pluginConfig.js'
+import {
   registerCard,
   registerChart,
   registerObjectSection,
@@ -65,6 +71,12 @@ export function createHost(key) {
     // {<lang>: {<string>: <translation>}}, used for the titles of
     // the plugin's views, charts and sections and for chart settings
     registerTranslations: translations => setTranslations(key, translations),
+    // since 1.1: the plugin's configuration for the tree, which owners write
+    getTreeConfig: () => getPluginTreeConfig(key),
+    setTreeConfig: config => setPluginTreeConfig(key, config),
+    // since 1.1: its configuration for the user, kept in the browser
+    getUserConfig: () => getPluginUserConfig(key),
+    setUserConfig: config => setPluginUserConfig(key, config),
     ready: async () => {
       await Promise.all(
         PLUGIN_ELEMENTS.map(tag => window.customElements.whenDefined(tag))

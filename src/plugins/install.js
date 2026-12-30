@@ -10,6 +10,7 @@ is fetched for it.
 */
 
 import {TREE_CONFIG_PLUGINS, TREE_CONFIG_PLUGIN_MENU} from '../api.js'
+import {treeConfigKey} from './pluginConfig.js'
 import {isCompatibleApi} from './host.js'
 import {isValidKey} from './registry.js'
 
@@ -217,7 +218,8 @@ export function installPatch(treeConfig, available) {
   return {[TREE_CONFIG_PLUGINS]: entries}
 }
 
-// The tree config change that removes the plugin and its menu entries
+// The tree config change that removes the plugin, its menu entries and its
+// configuration; undefined values are not saved
 export function removePatch(treeConfig, id) {
   const installed = getInstalled(treeConfig)
   const removed = installed.find(entry => entry.id === id)
@@ -227,6 +229,7 @@ export function removePatch(treeConfig, id) {
     [TREE_CONFIG_PLUGIN_MENU]: Array.isArray(menu)
       ? menu.filter(viewId => !viewId.startsWith(`${removed?.key}/`))
       : [],
+    ...(removed ? {[treeConfigKey(removed.key)]: undefined} : {}),
   }
 }
 

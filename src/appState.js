@@ -30,6 +30,40 @@ export function getInitialAppState() {
   let activeSaveCount = 0
   let lastSaveSucceeded = true
   const dateFormatOptionsByLocale = new Map()
+  let lastTreeConfigChange = Promise.resolve()
+
+  // One change at a time, so that each one builds on the one before
+  function queueTreeConfigChange(change) {
+    const result = lastTreeConfigChange.then(change)
+    lastTreeConfigChange = result.catch(() => {})
+    return result
+  }
+
+  async function saveTreeConfig(config) {
+    const res = await apiPutPostDelete(
+      auth,
+      'PUT',
+      '/api/trees/-/config',
+      config,
+      {saving: false, dbChanged: false}
+    )
+    if (!('error' in res)) {
+      setTreeConfig(config)
+      fireEvent(window, 'treeconfig:changed', config)
+    }
+    return res
+  }
+
+  // The endpoint replaces the whole config, so the patch is applied to the
+  // server's current one: the copy in this browser may lack changes made
+  // elsewhere
+  async function patchTreeConfig(patch) {
+    const current = await apiGet(auth, '/api/trees/-/config')
+    if ('error' in current) {
+      return current
+    }
+    return saveTreeConfig({...current.data, ...patch})
+  }
 
   function dateFormatLocaleKey(locale) {
     return (locale || '').replaceAll('-', '_').toLowerCase()
@@ -457,35 +491,10 @@ export function getInitialAppState() {
     signout: () => auth.signout(),
     updateSettings: (settings = {}, tree = false) =>
       updateSettings(settings, tree),
-    updateTreeConfig: async (patch = {}) => {
-      const merged = {...getTreeConfig(), ...patch}
-      const res = await apiPutPostDelete(
-        auth,
-        'PUT',
-        '/api/trees/-/config',
-        merged,
-        {saving: false, dbChanged: false}
-      )
-      if (!('error' in res)) {
-        setTreeConfig(merged)
-        fireEvent(window, 'treeconfig:changed', merged)
-      }
-      return res
-    },
-    replaceTreeConfig: async (config = {}) => {
-      const res = await apiPutPostDelete(
-        auth,
-        'PUT',
-        '/api/trees/-/config',
-        config,
-        {saving: false, dbChanged: false}
-      )
-      if (!('error' in res)) {
-        setTreeConfig(config)
-        fireEvent(window, 'treeconfig:changed', config)
-      }
-      return res
-    },
+    updateTreeConfig: (patch = {}) =>
+      queueTreeConfigChange(() => patchTreeConfig(patch)),
+    replaceTreeConfig: (config = {}) =>
+      queueTreeConfigChange(() => saveTreeConfig(config)),
     cacheTreeConfig: config => {
       setTreeConfig(config)
       fireEvent(window, 'treeconfig:changed', config)

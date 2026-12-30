@@ -63,15 +63,17 @@ Next to it, `manifest.json` describes the plugin:
 
 ## `host`
 
-| Member                                   | Description                                                                                                          |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `apiVersion`                             | The plugin API version of this Gramps Web                                                                            |
-| `ready()`                                | Resolves once the host elements below are defined                                                                    |
-| `registerView({name, tag, title, icon})` | Adds a view at `/plugin/<key>/<name>`. `title` labels it in menus, `icon` is an SVG path, e.g. from `@mdi/js`        |
-| `registerCard({name, tag})`              | Adds a card at the end of the dashboard                                                                              |
-| `registerChart(chart)`                   | Adds a chart to the family tree page, see [Charts](#charts). Since plugin API 1.1                                    |
-| `registerObjectSection(section)`         | Adds a section to the pages of people, places etc., see [Object sections](#object-sections). Since plugin API 1.1    |
-| `registerTranslations(translations)`     | `{<lang>: {<string>: <translation>}}`, used to translate the titles of views, charts and sections and chart settings |
+| Member                                     | Description                                                                                                          |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `apiVersion`                               | The plugin API version of this Gramps Web                                                                            |
+| `ready()`                                  | Resolves once the host elements below are defined                                                                    |
+| `registerView({name, tag, title, icon})`   | Adds a view at `/plugin/<key>/<name>`. `title` labels it in menus, `icon` is an SVG path, e.g. from `@mdi/js`        |
+| `registerCard({name, tag})`                | Adds a card at the end of the dashboard                                                                              |
+| `registerChart(chart)`                     | Adds a chart to the family tree page, see [Charts](#charts). Since plugin API 1.1                                    |
+| `registerObjectSection(section)`           | Adds a section to the pages of people, places etc., see [Object sections](#object-sections). Since plugin API 1.1    |
+| `registerTranslations(translations)`       | `{<lang>: {<string>: <translation>}}`, used to translate the titles of views, charts and sections and chart settings |
+| `getTreeConfig()`, `setTreeConfig(config)` | The plugin's configuration for the tree, see [Configuration](#configuration). Since plugin API 1.1                   |
+| `getUserConfig()`, `setUserConfig(config)` | The plugin's configuration for the user, see [Configuration](#configuration). Since plugin API 1.1                   |
 
 Element names must start with `<key>-`. Names are lowercase; view, chart,
 section and card names may contain digits and hyphens. If `register()` throws, everything the
@@ -235,6 +237,38 @@ The element can fire two events:
 | ---------------- | ----------- | ------------------------------------------------------------------------------------------------- |
 | `section:toggle` | `{visible}` | Shows or hides the section with its heading, e.g. when it turns out that there is nothing to show |
 | `section:reload` |             | Loads the object again. Fire it after the section has changed the object                          |
+
+## Configuration
+
+A plugin can keep two objects of settings, one for the tree and one for the
+user. Both need `"pluginApi": "1.1"` in the manifest.
+
+```js
+const {region = 'all'} = host.getTreeConfig()
+const {error} = await host.setTreeConfig({region: 'north'})
+
+const {sort = 'name'} = host.getUserConfig()
+await host.setUserConfig({sort: 'date'})
+```
+
+|               | Tree                                                 | User                                                                     |
+| ------------- | ---------------------------------------------------- | ------------------------------------------------------------------------ |
+| Kept in       | The tree's configuration on the server               | The browser, for this user and tree                                      |
+| Who can read  | Everyone with access to the tree, including guests   | Anyone using the same browser profile                                    |
+| Who can write | Owners, i.e. with `appState.permissions.canEditTree` | The user                                                                 |
+| Limits        | 64 KB, shared with Gramps Web and all plugins        | Not on the user's other devices; lost when the browser's data is cleared |
+
+- The getters return a copy, `{}` if nothing was saved. The setters replace
+  the whole object, which must be serializable as JSON, and resolve to
+  `{data}` or `{error}`.
+- After a change, elements get a new `appState`, so they re-render.
+- Do not keep passwords or API keys in either.
+- Genealogical data belongs in the Gramps database, not here.
+- Removing the plugin deletes its configuration for the tree, and that for
+  users in the browser it is removed in.
+
+Do not write to `/api/trees/-/config` directly: that replaces the whole
+configuration, including the list of installed plugins.
 
 ## `appState`
 
