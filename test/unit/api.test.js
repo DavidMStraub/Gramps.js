@@ -10,6 +10,7 @@ import {
   apiPutPostDelete,
   Auth,
   createFirstTree,
+  doLogout,
   getSettings,
   isTreeMismatch,
   REGISTER_RETRY_DELAY_MS,
@@ -780,6 +781,16 @@ describe('Auth.signout', () => {
 
     expect(fetch).not.toHaveBeenCalled()
     expect(events[0].detail.redirecting).toBe(false)
+  })
+
+  it('is told apart from a session that ended', async () => {
+    localStorage.setItem('access_token', makeToken({sub: 'alice'}))
+
+    await new Auth().signout()
+    doLogout()
+
+    expect(events[0].detail.expired).toBeFalsy()
+    expect(events[1].detail.expired).toBe(true)
   })
 })
 

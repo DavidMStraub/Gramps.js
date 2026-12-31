@@ -17,6 +17,7 @@ import {
   apiGetRegistrationEnabled,
   apiOIDCLogin,
 } from '../api.js'
+import {takeReturnPath} from '../oidc.js'
 import {fireEvent} from '../util.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
@@ -466,7 +467,7 @@ class GrampsjsLogin extends GrampsjsAppStateMixin(LitElement) {
         this._loggingIn = false
         this._showError(res.error)
       } else {
-        document.location.href = '/'
+        window.location.href = takeReturnPath()
       }
     })
   }

@@ -61,9 +61,23 @@ export async function handleOIDCCallback(errorCallback) {
 // the browser returns to; see GrampsjsOidcAccounts.
 export const OIDC_LINK_RESULT_KEY = 'oidc_link_result'
 
-// Where a sign-in through the provider returns to instead of the home page,
-// e.g. the settings page after signing in again there.
+// Where a sign-in returns to instead of the home page, e.g. the page that was
+// opened while signed out, or the settings page after signing in again there.
 export const OIDC_RETURN_PATH_KEY = 'oidc_return_path'
+
+// Pages that are part of signing in, which a sign-in never returns to
+const SIGN_IN_PAGES = ['login', 'register', 'firstrun', 'oidc']
+
+export function rememberReturnPath(pathname) {
+  if (SIGN_IN_PAGES.includes(pathname.split('/')[1])) {
+    return
+  }
+  try {
+    sessionStorage.setItem(OIDC_RETURN_PATH_KEY, pathname)
+  } catch {
+    // then the sign-in ends on the home page
+  }
+}
 
 export function takeReturnPath() {
   try {

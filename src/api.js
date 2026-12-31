@@ -12,9 +12,8 @@ export function doLogout() {
   localStorage.removeItem('access_token_expires')
   localStorage.removeItem('refresh_token')
   localStorage.removeItem('id_token')
-  window.dispatchEvent(
-    new CustomEvent('user:loggedout', {bubbles: true, composed: true})
-  )
+  // `expired`: the session ended by itself, unlike in `Auth.signout`
+  fireEvent(window, 'user:loggedout', {expired: true})
 }
 
 export function storeAuthToken(authToken, expires) {

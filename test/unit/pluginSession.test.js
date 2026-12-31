@@ -10,6 +10,7 @@ import {
   pluginCodeMayRun,
 } from '../../src/plugins/loader.js'
 import {unregisterPlugin} from '../../src/plugins/registry.js'
+import {OIDC_RETURN_PATH_KEY} from '../../src/oidc.js'
 
 const MIRROR = 'https://mirror.example.org'
 const CODE = new TextEncoder().encode('export function register() {}')
@@ -46,6 +47,7 @@ function makeApp() {
     cacheTreeConfig: vi.fn(),
   }
   app._historyPoller = {stop: vi.fn()}
+  app._loadPage = vi.fn()
   app._handleTreeConfig = vi.fn()
   app._handleSettings = vi.fn()
   return app
@@ -56,9 +58,12 @@ let reload
 
 beforeEach(() => {
   localStorage.clear()
+  sessionStorage.clear()
   navigatedTo = null
   reload = vi.fn()
+  vi.spyOn(window.history, 'replaceState').mockImplementation(() => {})
   vi.stubGlobal('location', {
+    pathname: '/person/I0001',
     get href() {
       return 'https://gramps.example.com/'
     },
@@ -70,6 +75,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   unregisterPlugin('demo')
 })
@@ -97,7 +103,7 @@ describe('loading the tree config', () => {
 // The loader's record of tried plugins lasts as long as the page, so these
 // tests run in order: first without any plugin, then with one.
 describe('signing out', () => {
-  it('stays on the page when no plugin was loaded', () => {
+  it('loads no fresh page when no plugin was loaded', () => {
     expect(pluginCodeMayRun()).toBe(false)
     const app = makeApp()
     app._pluginsLoading = true
@@ -121,6 +127,15 @@ describe('signing out', () => {
     app._pluginsSettled = true
     app._handleLogout()
     expect(navigatedTo).toBe('/')
+  })
+
+  it('loads the login page after a session that ended, to return to the page', () => {
+    const app = makeApp()
+    app._pluginsLoading = true
+    app._pluginsSettled = true
+    app._handleLogout({detail: {expired: true}})
+    expect(navigatedTo).toBe('/login')
+    expect(sessionStorage.getItem(OIDC_RETURN_PATH_KEY)).toBe('/person/I0001')
   })
 
   it('leaves the navigation to the identity provider', () => {

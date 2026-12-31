@@ -75,7 +75,11 @@ import './components/GrampsjsPluginObjectPicker.js'
 import '@material/web/dialog/dialog.js'
 import {sharedStyles} from './SharedStyles.js'
 import {applyScheme, DEFAULT_PRIMARY, DEFAULT_SECONDARY} from './theme.js'
-import {handleOIDCCallback, handleOIDCComplete} from './oidc.js'
+import {
+  handleOIDCCallback,
+  handleOIDCComplete,
+  rememberReturnPath,
+} from './oidc.js'
 import {
   getTriedPlugins,
   isStillAllowed,
@@ -512,6 +516,10 @@ export class GrampsJs extends LitElement {
       window.location.href = decision.redirect
     }
     if (decision.navigateTo) {
+      if (decision.view === 'login') {
+        // signing in returns to the page the login view replaces
+        rememberReturnPath(window.location.pathname)
+      }
       window.history.pushState({}, '', decision.navigateTo)
     }
     switch (decision.view) {
@@ -1312,6 +1320,7 @@ export class GrampsJs extends LitElement {
   }
 
   _handleLogout(e) {
+    const {redirecting = false, expired = false} = e?.detail ?? {}
     this._historyPoller.stop()
     this._linkedPersonGeneration += 1
     this._updateAppState({linkedPerson: null})
@@ -1319,15 +1328,31 @@ export class GrampsJs extends LitElement {
     // On an OIDC logout the browser is about to leave for the identity
     // provider; showing the login view here would re-enter the OIDC flow
     // before that happens (#1325).
-    if (!e?.detail?.redirecting) {
+    if (!redirecting) {
       this.loadingState = LOADING_STATE_UNAUTHORIZED
     }
     this.appState.auth.unpinTree()
     clearMediaCaches()
+    if (redirecting) {
+      return
+    }
     // A plugin's code keeps running until the page loads again, so the next
     // sign-in starts on a fresh page
-    if (this._pluginCodeMayRun && !e?.detail?.redirecting) {
+    const freshPage = this._pluginCodeMayRun
+    if (expired) {
+      // Signing in again returns to the page. The login view remembers it,
+      // and a fresh page starts on /login, which keeps what is remembered.
+      if (freshPage) {
+        rememberReturnPath(window.location.pathname)
+        window.location.href = '/login'
+      }
+    } else if (freshPage) {
       window.location.href = '/'
+    } else {
+      // Signing out ends on the home page, so that the login view replaces
+      // it and not the page the user left
+      window.history.replaceState({}, '', '/')
+      this._loadPage('/')
     }
   }
 

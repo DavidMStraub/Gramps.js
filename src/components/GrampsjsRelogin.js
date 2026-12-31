@@ -9,7 +9,7 @@ import './GrampsjsOidcButton.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {apiGetOIDCConfig, apiGetTokens, apiOIDCLogin} from '../api.js'
-import {OIDC_RETURN_PATH_KEY, reloginProviders} from '../oidc.js'
+import {reloginProviders, rememberReturnPath} from '../oidc.js'
 import {fireEvent} from '../util.js'
 
 class GrampsjsRelogin extends GrampsjsAppStateMixin(LitElement) {
@@ -159,11 +159,7 @@ class GrampsjsRelogin extends GrampsjsAppStateMixin(LitElement) {
   // Signing in through the provider leaves the page and comes back to it.
   async _handleOIDCLogin(providerId) {
     fireEvent(this, 'relogin-redirect')
-    try {
-      sessionStorage.setItem(OIDC_RETURN_PATH_KEY, window.location.pathname)
-    } catch {
-      // then the sign-in ends on the home page
-    }
+    rememberReturnPath(window.location.pathname)
     const res = await apiOIDCLogin(providerId)
     if (res?.error) {
       fireEvent(this, 'grampsjs:error', {message: res.error})

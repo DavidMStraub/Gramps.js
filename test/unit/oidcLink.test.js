@@ -1,9 +1,10 @@
-import {describe, it, expect, vi, beforeEach} from 'vitest'
+import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest'
 import {
   completeLink,
   OIDC_LINK_RESULT_KEY,
   OIDC_RETURN_PATH_KEY,
   reloginProviders,
+  rememberReturnPath,
   takeReturnPath,
 } from '../../src/oidc.js'
 
@@ -65,6 +66,52 @@ describe('returning after signing in through the provider', () => {
       sessionStorage.setItem(OIDC_RETURN_PATH_KEY, path)
       expect(takeReturnPath()).toBe('/')
     }
+  })
+})
+
+describe('remembering the page to return to after signing in', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('returns to the remembered page once', () => {
+    rememberReturnPath('/person/I0001')
+    expect(takeReturnPath()).toBe('/person/I0001')
+    expect(takeReturnPath()).toBe('/')
+  })
+
+  it.each([
+    '/login',
+    '/login/tree1',
+    '/register',
+    '/register/tree1',
+    '/firstrun',
+    '/oidc/complete',
+  ])('keeps the remembered page on %s', path => {
+    rememberReturnPath('/person/I0001')
+    rememberReturnPath(path)
+    expect(takeReturnPath()).toBe('/person/I0001')
+  })
+
+  it('replaces the remembered page with any other page, also the home page', () => {
+    rememberReturnPath('/person/I0001')
+    rememberReturnPath('/media/M0001')
+    expect(sessionStorage.getItem(OIDC_RETURN_PATH_KEY)).toBe('/media/M0001')
+    rememberReturnPath('/')
+    expect(takeReturnPath()).toBe('/')
+  })
+
+  it('does without storage that cannot be written', () => {
+    vi.stubGlobal('sessionStorage', {
+      setItem() {
+        throw new Error('denied')
+      },
+    })
+    expect(() => rememberReturnPath('/person/I0001')).not.toThrow()
   })
 })
 
