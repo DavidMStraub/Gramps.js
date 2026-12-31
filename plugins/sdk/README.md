@@ -92,6 +92,7 @@ Next to it, `manifest.json` describes the plugin:
 | `getTreeConfig()`, `setTreeConfig(config)` | The plugin's configuration for the tree, see [Configuration](#configuration). Since plugin API 1.1                   |
 | `getUserConfig()`, `setUserConfig(config)` | The plugin's configuration for the user, see [Configuration](#configuration). Since plugin API 1.1                   |
 | `getThumbnailUrl(options)`                 | The URL of a thumbnail, for charts, see [Thumbnails](#thumbnails). Since plugin API 1.1                              |
+| `pickObject(options)`                      | Lets the user pick a person, place etc., see [Picking objects](#picking-objects). Since plugin API 1.1               |
 
 Element names must start with `<key>-`. Names are lowercase; view, chart,
 section and card names may contain digits and hyphens. If `register()` throws, everything the
@@ -317,6 +318,8 @@ After `host.ready()`, these elements can be used by tag:
 - `grampsjs-icon`, with `path` (an SVG path), `color`, `height` and `width`
 - `grampsjs-img`, a thumbnail, see [Thumbnails](#thumbnails). Since plugin API
   1.1
+- since plugin API 1.1, for forms: `md-filled-text-field`, `md-filled-select`
+  with `md-select-option`, and `md-checkbox`
 
 Do not define elements of your own with these names. For colours, use the
 Material theme's custom properties, such as `--md-sys-color-primary` and
@@ -367,15 +370,42 @@ It takes `handle`, `size`, `rect`, `square` and `checksum`. The URL contains the
 user's access token, which expires. Get a new one each time you draw, and never
 store it, show it, or send it to another server.
 
+## Picking objects
+
+`host.pickObject()` opens the dialog in which Gramps Web lets users pick an
+object, by searching or from the ones they changed, visited or bookmarked. It
+needs `"pluginApi": "1.1"` in the manifest.
+
+```js
+const picked = await host.pickObject({types: ['person'], exclude: [handle]})
+if (picked) {
+  const {type, handle, object} = picked
+}
+```
+
+All options are optional:
+
+- `types` are the types to offer: `person`, `family`, `event`, `place`,
+  `source`, `citation`, `repository`, `media` and `note`. Without it, all of
+  them are.
+- `exclude` is a list of handles not to offer.
+- `query` is a text to search for at first.
+
+It resolves once the dialog is closed, to `null` if the user picked nothing, or
+if a dialog of `pickObject()` was open already. `object` is the object as the
+Web API returns it, with its `profile`. For more, such as `extended`, get the
+object by its `handle`.
+
 ## Events
 
 Fire events with `fireEvent(target, name, detail)` from this SDK, so they
 cross shadow roots.
 
-| Event            | Detail      | Effect                                             |
-| ---------------- | ----------- | -------------------------------------------------- |
-| `nav`            | `{path}`    | Goes to a page of the app, e.g. `{path: 'people'}` |
-| `grampsjs:error` | `{message}` | Shows an error message                             |
+| Event                   | Detail      | Effect                                             |
+| ----------------------- | ----------- | -------------------------------------------------- |
+| `nav`                   | `{path}`    | Goes to a page of the app, e.g. `{path: 'people'}` |
+| `grampsjs:error`        | `{message}` | Shows an error message                             |
+| `grampsjs:notification` | `{message}` | Shows a message, e.g. that something was saved     |
 
 Gramps Web fires `db:changed` on `window` after any change to the tree, so a
 plugin can reload what it shows.

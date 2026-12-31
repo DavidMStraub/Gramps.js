@@ -10,6 +10,10 @@ import '@material/web/list/list.js'
 import '@material/web/list/list-item.js'
 import '@material/web/dialog/dialog.js'
 import '@material/web/progress/circular-progress.js'
+import '@material/web/textfield/filled-text-field.js'
+import '@material/web/select/filled-select.js'
+import '@material/web/select/select-option.js'
+import '@material/web/checkbox/checkbox.js'
 import '../components/GrampsjsIcon.js'
 import '../components/GrampsjsImg.js'
 
@@ -20,6 +24,7 @@ import {
   setPluginTreeConfig,
   setPluginUserConfig,
 } from './pluginConfig.js'
+import {pickObject} from './objectPicker.js'
 import {
   registerCard,
   registerChart,
@@ -60,6 +65,10 @@ export const PLUGIN_ELEMENTS = [
   'grampsjs-icon',
   // since 1.1
   'grampsjs-img',
+  'md-filled-text-field',
+  'md-filled-select',
+  'md-select-option',
+  'md-checkbox',
 ]
 
 // The URL of a thumbnail, of the whole file without a valid `rect`. It
@@ -88,6 +97,8 @@ export function createHost(key) {
     setUserConfig: config => setPluginUserConfig(key, config),
     // since 1.1: for charts; other elements use grampsjs-img
     getThumbnailUrl: options => thumbnailUrl(options),
+    // since 1.1: resolves to {type, handle, object} or null
+    pickObject: options => pickObject(options),
     ready: async () => {
       await Promise.all(
         PLUGIN_ELEMENTS.map(tag => window.customElements.whenDefined(tag))

@@ -71,6 +71,7 @@ import './components/GrampsjsUpdateAvailable.js'
 import './components/GrampsjsUpgradeDb.js'
 import './components/GrampsjsObjectLink.js'
 import './components/GrampsjsObjectPreview.js'
+import './components/GrampsjsPluginObjectPicker.js'
 import '@material/web/dialog/dialog.js'
 import {sharedStyles} from './SharedStyles.js'
 import {applyScheme, DEFAULT_PRIMARY, DEFAULT_SECONDARY} from './theme.js'
@@ -297,6 +298,9 @@ export class GrampsJs extends LitElement {
       <grampsjs-object-preview
         .appState="${this.appState}"
       ></grampsjs-object-preview>
+      <grampsjs-plugin-object-picker
+        .appState="${this.appState}"
+      ></grampsjs-plugin-object-picker>
     `
   }
 
