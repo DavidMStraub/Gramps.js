@@ -51,7 +51,8 @@ const ATTENTION = {
   owner: tree => tree.owners?.length === 0,
   limit: tree =>
     isCloseToLimit(tree.usage_people, tree.quota_people) ||
-    isCloseToLimit(tree.usage_media, tree.quota_media),
+    isCloseToLimit(tree.usage_media, tree.quota_media) ||
+    isCloseToLimit(tree.usage_ai, tree.quota_ai),
 }
 
 // The trees to show: those whose name, ID or owner contains the text and that

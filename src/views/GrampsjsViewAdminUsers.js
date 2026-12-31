@@ -8,7 +8,7 @@ the users are linked to, not even that of the user's own tree.
 
 import {html} from 'lit'
 
-import {ROLE_OWNER, isOwner} from '../adminConsole.js'
+import {ROLE_OWNER, adminUsersUrl, isOwner} from '../adminConsole.js'
 import {GrampsjsViewUserManagement} from './GrampsjsViewUserManagement.js'
 
 export class GrampsjsViewAdminUsers extends GrampsjsViewUserManagement {
@@ -31,8 +31,8 @@ export class GrampsjsViewAdminUsers extends GrampsjsViewUserManagement {
     return true
   }
 
-  get _listedTree() {
-    return this.tree
+  get _usersUrl() {
+    return adminUsersUrl(this.dbInfo, this.tree ? {tree: this.tree} : {})
   }
 
   get _registrationTree() {

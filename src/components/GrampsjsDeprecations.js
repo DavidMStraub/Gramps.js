@@ -76,11 +76,7 @@ export class GrampsjsDeprecations extends GrampsjsAppStateMixin(LitElement) {
     }
     return html`
       <h3>${this._('Warnings')}</h3>
-      <p>
-        ${this._(
-          'The server uses configuration options that are no longer supported.'
-        )}
-      </p>
+      <p>${this._('The server uses deprecated configuration options.')}</p>
       <div class="deprecations">
         ${deprecations.map(
           deprecation => html`

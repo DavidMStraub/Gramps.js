@@ -21,7 +21,12 @@ import {
 
 import {GrampsjsView} from './GrampsjsView.js'
 import {getTreeId} from '../api.js'
-import {isDisabled, treeActions, treesWithOwners} from '../adminConsole.js'
+import {
+  adminUsersUrl,
+  isDisabled,
+  treeActions,
+  treesWithOwners,
+} from '../adminConsole.js'
 import {
   STATUS_RULE,
   filterTrees,
@@ -132,9 +137,13 @@ export class GrampsjsViewAdminTrees extends GrampsjsView {
         this._trees = data
       }),
       // owners, and admins who belong to a tree
-      this._fetch('/api/users/?role=4,5', request, data => {
-        this._users = data
-      }),
+      this._fetch(
+        adminUsersUrl(this.appState.dbInfo, {role: '4,5'}),
+        request,
+        data => {
+          this._users = data
+        }
+      ),
     ])
     if (request === this._request) {
       this.loading = false

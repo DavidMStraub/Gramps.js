@@ -12,12 +12,20 @@ import '@material/web/button/text-button.js'
 import '@material/web/textfield/filled-text-field.js'
 
 import {sharedStyles} from '../SharedStyles.js'
+import {supportsLimitRemoval} from '../adminConsole.js'
 import {getTreeId, joinTree} from '../api.js'
 import {fireEvent} from '../util.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
 // The unit of the media limit, as in formatBytes
 const GIGABYTE = 1e9
+
+// The limits by their field, with the unit they are entered in
+const LIMITS = {
+  people: {key: 'quota_people', unit: 1},
+  media: {key: 'quota_media', unit: GIGABYTE},
+  ai: {key: 'quota_ai', unit: 1},
+}
 
 const toText = (limit, unit) =>
   limit === null || limit === undefined ? '' : String(limit / unit)
@@ -99,31 +107,52 @@ class GrampsjsTreeActions extends GrampsjsAppStateMixin(LitElement) {
   _initialFields(tree) {
     return {
       name: tree.name ?? '',
-      people: toText(tree.quota_people, 1),
-      media: toText(tree.quota_media, GIGABYTE),
+      ...Object.fromEntries(
+        Object.entries(LIMITS).map(([field, {key, unit}]) => [
+          field,
+          toText(tree[key], unit),
+        ])
+      ),
     }
   }
 
+  get _canRemoveLimits() {
+    return supportsLimitRemoval(this.appState.dbInfo)
+  }
+
   // What to send to the API for the changed fields, or null if one of them is
-  // invalid. The API cannot remove a limit.
+  // invalid
   get _changes() {
     const initial = this._initialFields(this._tree)
-    const changed = key => this._fields[key].trim() !== initial[key]
     const changes = {}
-    if (changed('name')) {
-      changes.name = this._fields.name.trim()
+    const name = this._fields.name.trim()
+    if (name === '') {
+      return null
     }
-    if (changed('people')) {
-      changes.quota_people = Number(this._fields.people)
+    if (name !== initial.name) {
+      changes.name = name
     }
-    if (changed('media')) {
-      changes.quota_media = Math.round(Number(this._fields.media) * GIGABYTE)
+    const changed = Object.keys(LIMITS).filter(
+      field => this._fields[field].trim() !== initial[field]
+    )
+    for (const field of changed) {
+      const {key, unit} = LIMITS[field]
+      const text = this._fields[field].trim()
+      // a fraction of a gigabyte is a whole number of bytes
+      const amount = Number(text) * unit
+      const limit = unit === 1 ? amount : Math.round(amount)
+      if (text === '') {
+        if (!this._canRemoveLimits) {
+          return null
+        }
+        changes[key] = null
+      } else if (Number.isInteger(limit) && limit >= 0) {
+        changes[key] = limit
+      } else {
+        return null
+      }
     }
-    const {name, ...limits} = changes
-    const isValid =
-      name !== '' &&
-      Object.values(limits).every(limit => Number.isInteger(limit) && limit > 0)
-    return isValid ? changes : null
+    return changes
   }
 
   render() {
@@ -195,19 +224,28 @@ class GrampsjsTreeActions extends GrampsjsAppStateMixin(LitElement) {
   }
 
   _renderFields() {
-    const limit = {type: 'number', hint: this._('Leave empty for no limit')}
-    // shown instead of the hint when there is a limit already
-    const kept = this._('A limit can be changed, but not removed.')
+    const hintFor = field =>
+      this._tree[LIMITS[field].key] == null || this._canRemoveLimits
+        ? this._('Leave empty for no limit')
+        : this._('A limit can be changed, but not removed.')
     return html`
       ${this._renderField('name', this._('Tree name'))}
       ${this._renderField('people', this._('Maximum number of people'), {
-        ...limit,
-        ...(this._tree.quota_people != null ? {hint: kept} : {}),
+        type: 'number',
+        hint: hintFor('people'),
       })}
       ${this._renderField('media', this._('Maximum size of media files (GB)'), {
-        ...limit,
-        ...(this._tree.quota_media != null ? {hint: kept} : {}),
+        type: 'number',
+        hint: hintFor('media'),
       })}
+      ${this._canRemoveLimits && this.appState.dbInfo?.server?.chat
+        ? this._renderField('ai', this._('Maximum number of chat messages'), {
+            type: 'number',
+            hint: this._(
+              'Counted in total and not per month. Leave empty for no limit.'
+            ),
+          })
+        : ''}
     `
   }
 

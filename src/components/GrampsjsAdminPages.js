@@ -32,8 +32,13 @@ class GrampsjsAdminPages extends GrampsjsAppStateMixin(LitElement) {
     ]
   }
 
+  // What the pages request depends on the version of the API, which for an
+  // admin without a tree is loaded only after they are shown
   render() {
-    const {path} = this.appState
+    const {path, dbInfo} = this.appState
+    if (!dbInfo?.gramps_webapi) {
+      return ''
+    }
     const isActive = pageId => path.page === 'admin' && path.pageId === pageId
     return html`
       <grampsjs-view-admin-trees
@@ -51,7 +56,7 @@ class GrampsjsAdminPages extends GrampsjsAppStateMixin(LitElement) {
         class="page"
         ?active="${isActive('users')}"
         .appState="${this.appState}"
-        .dbInfo="${this.appState.dbInfo}"
+        .dbInfo="${dbInfo}"
       ></grampsjs-view-admin-users>
       <grampsjs-view-admin-info
         class="page"

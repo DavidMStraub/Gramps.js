@@ -6,6 +6,7 @@ but belongs to no tree, so that admins without a tree can use it as well.
 
 import {getTreeId} from './api.js'
 import {isAccountPath, isAdminPath} from './routing.js'
+import {apiVersionAtLeast} from './util.js'
 
 // Whether the user may use the console. Until the server's metadata has
 // loaded, only an admin without a tree is known to be on a multi-tree server.
@@ -23,6 +24,22 @@ export function isConsolePage(appState) {
     isAdminPath(appState?.path) ||
     (isAccountPath(appState?.path) && !getTreeId() && canUseConsole(appState))
   )
+}
+
+// Whether limits can be removed, and AI limits set, which is new in API 3.28.0
+export function supportsLimitRemoval(dbInfo) {
+  return apiVersionAtLeast(dbInfo, 3, 28)
+}
+
+// The URL of the users matching the query. The console does not need the people
+// they are linked to; since API 3.28.0, the server can skip checking them, for
+// which it opens the database of each tree. Earlier ones refuse the parameter.
+export function adminUsersUrl(dbInfo, query = {}) {
+  const params = new URLSearchParams({
+    ...query,
+    ...(apiVersionAtLeast(dbInfo, 3, 28) ? {check_person_links: false} : {}),
+  }).toString()
+  return `/api/users/${params ? `?${params}` : ''}`
 }
 
 export const ROLE_OWNER = 4

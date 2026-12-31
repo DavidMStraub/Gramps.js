@@ -22,7 +22,7 @@ import '../components/GrampsjsRelogin.js'
 
 /*
 The users of the user's own tree. GrampsjsViewAdminUsers extends it for other
-trees, with the getters from _listedTree to _listOptions.
+trees, with the getters from _usersUrl to _listOptions.
 */
 export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
   GrampsjsView
@@ -79,8 +79,8 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     this._people = {}
     this._peopleRequest = 0
     this._usersRequest = 0
-    // the tree the users were last fetched for
-    this._fetchedTree = null
+    // where the users were last fetched from
+    this._fetchedUrl = ''
     // known once the authentication config has loaded
     this._localAuth = false
     // false once the server says nobody can register in this tree
@@ -103,10 +103,12 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     return supportsPersonLink(this.dbInfo)
   }
 
-  // The tree whose users are listed. Without one, the API returns all users the
-  // own ones may see, which on single-tree servers are those of the tree.
-  get _listedTree() {
-    return this._isMulti ? this._ownTree : ''
+  // Without a tree, the API returns all users the own one may see, which on
+  // single-tree servers are those of the tree
+  get _usersUrl() {
+    return this._isMulti
+      ? `/api/users/?tree=${encodeURIComponent(this._ownTree)}`
+      : '/api/users/'
   }
 
   // Until the metadata has loaded, it is not known whether a site admin would
@@ -500,7 +502,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     if (
       changed.has('dbInfo') &&
       this._canFetchUsers &&
-      this._fetchedTree !== this._listedTree
+      this._fetchedUrl !== this._usersUrl
     ) {
       this._fetchUserData()
     }
@@ -535,23 +537,18 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     if (!this._canFetchUsers) {
       return
     }
-    const tree = this._listedTree
-    this._fetchedTree = tree
+    this._fetchedUrl = this._usersUrl
     this._usersRequest += 1
     const request = this._usersRequest
     this._fetchRegistrationEnabled(request)
     this.loading = true
-    const query = tree ? `?tree=${encodeURIComponent(tree)}` : ''
-    this.appState.apiGet(`/api/users/${query}`).then(data => {
+    this.appState.apiGet(this._fetchedUrl).then(data => {
       if (request !== this._usersRequest) {
         return
       }
       if ('data' in data) {
         this.error = false
-        // older servers ignore the query and return the users of all trees
-        this.userData = tree
-          ? data.data.filter(user => user.tree === tree)
-          : data.data
+        this.userData = data.data
         this._loaded = true
         this.updateComplete.then(() => this._resumeMerge())
       } else if ('error' in data) {

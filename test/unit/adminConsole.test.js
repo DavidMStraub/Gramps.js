@@ -1,6 +1,7 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest'
 import {GrampsJs} from '../../src/GrampsJs.js'
 import {
+  adminUsersUrl,
   canUseConsole,
   isConsolePage,
   treeActions,
@@ -79,6 +80,24 @@ describe('canUseConsole', () => {
     expect(canUseConsole({permissions, dbInfo: {}})).toBe(true)
     signIn({...ADMIN, tree: 'id-smith'})
     expect(canUseConsole({permissions, dbInfo: {}})).toBe(false)
+  })
+})
+
+describe('adminUsersUrl', () => {
+  const dbInfo = version => ({gramps_webapi: {version}})
+
+  it('skips the linked people where the API can', () => {
+    expect(adminUsersUrl(dbInfo('3.28.0'))).toBe(
+      '/api/users/?check_person_links=false'
+    )
+    expect(adminUsersUrl(dbInfo('3.28.0'), {tree: 'a'})).toBe(
+      '/api/users/?tree=a&check_person_links=false'
+    )
+    // these refuse unknown parameters
+    expect(adminUsersUrl(dbInfo('3.27.4'), {tree: 'a'})).toBe(
+      '/api/users/?tree=a'
+    )
+    expect(adminUsersUrl({})).toBe('/api/users/')
   })
 })
 
@@ -431,7 +450,7 @@ describe('tree actions', () => {
   it('saves only what was changed', async () => {
     const {el, state, events, confirm} = await mountActions()
     el.edit(TREE)
-    expect(el._fields).toEqual({name: 'Smith', people: '', media: '5'})
+    expect(el._fields).toEqual({name: 'Smith', people: '', media: '5', ai: ''})
     el._fields = {...el._fields, media: '1.5', people: '100'}
     await confirm()
     expect(state.apiPut).toHaveBeenCalledWith(
@@ -455,6 +474,28 @@ describe('tree actions', () => {
     expect(changesWith({media: ''})).toBeNull()
     expect(changesWith({people: '1.5'})).toBeNull()
     expect(changesWith({people: '-1'})).toBeNull()
+  })
+
+  it('removes limits and sets the one for AI since API 3.28', async () => {
+    const dbInfo = {gramps_webapi: {version: '3.28.0'}, server: {chat: true}}
+    const {el, state, confirm} = await mountActions({...appState(), dbInfo})
+    el.edit(TREE)
+    await el.updateComplete
+    expect(el.renderRoot.getElementById('ai')).not.toBeNull()
+    el._fields = {...el._fields, media: '', ai: '0'}
+    await confirm()
+    expect(state.apiPut.mock.calls[0][1]).toEqual({
+      quota_media: null,
+      quota_ai: 0,
+    })
+  })
+
+  it('has no field for AI before', async () => {
+    const dbInfo = {gramps_webapi: {version: '3.27.4'}, server: {chat: true}}
+    const {el} = await mountActions({...appState(), dbInfo})
+    el.edit(TREE)
+    await el.updateComplete
+    expect(el.renderRoot.getElementById('ai')).toBeNull()
   })
 
   it('disables a tree once confirmed, and enables it at once', async () => {
@@ -503,7 +544,11 @@ describe('tree page', () => {
     settings: {},
     apiGet: vi.fn(async url => {
       if (url.startsWith('/api/trees/')) return {data: tree}
-      return {data: url.startsWith('/api/users/?') ? USERS : {name: 'root'}}
+      return {
+        data: url.startsWith('/api/users/?')
+          ? USERS.filter(user => user.tree === tree.id)
+          : {name: 'root'},
+      }
     }),
     apiPost: vi.fn().mockResolvedValue({data: {}}),
   })
@@ -545,7 +590,6 @@ describe('tree page', () => {
 
   it('shows and adds users of this tree only', async () => {
     signIn(ADMIN)
-    // the server ignores the query, like older ones
     const {users, appState} = await mountPage(TREES[1])
     expect(users.userData.map(user => user.name)).toEqual(['bob'])
     expect(users._lacksOwner).toBe(true)
@@ -596,6 +640,35 @@ describe('tree page', () => {
   })
 })
 
+describe('tree usage', () => {
+  async function usageOf(data, chat = true) {
+    const el = await mount('grampsjs-tree-quotas', {
+      treeId: 'id-smith',
+      appState: {
+        i18n: {strings: {}, lang: 'en'},
+        dbInfo: {server: {chat}},
+        apiGet: vi.fn().mockResolvedValue({data}),
+      },
+    })
+    await settle()
+    await el.updateComplete
+    return el.renderRoot.textContent.replace(/\s+/g, ' ')
+  }
+
+  it('shows a limit of zero as reached and not as missing', async () => {
+    const text = await usageOf({usage_people: 5, quota_people: 0})
+    expect(text).toContain('100%')
+    expect(text).not.toContain('∞')
+    expect(await usageOf({usage_people: 5, quota_people: null})).toContain('∞')
+  })
+
+  it('counts chat messages only on servers with chat', async () => {
+    const data = {usage_ai: 3, quota_ai: 10}
+    expect(await usageOf(data)).toContain('Chat messages')
+    expect(await usageOf(data, false)).not.toContain('Chat messages')
+  })
+})
+
 describe('users in the settings', () => {
   const ADMIN_PERMISSIONS = {canViewOtherTree: true}
 
@@ -611,7 +684,11 @@ describe('users in the settings', () => {
       auth: {claims: {tree: 'id-smith'}},
       settings: {},
       apiGet: vi.fn(async url => ({
-        data: url.startsWith('/api/users/-/') ? {name: 'root'} : USERS,
+        data: url.startsWith('/api/users/-/')
+          ? {name: 'root'}
+          : USERS.filter(
+              ({tree}) => !url.includes('?tree=') || url.endsWith(`=${tree}`)
+            ),
       })),
     }
     const el = await mount(tag, {
