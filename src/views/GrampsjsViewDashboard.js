@@ -193,6 +193,20 @@ export class GrampsjsViewDashboard extends GrampsjsView {
             'note';
         }
 
+        /* a note or image that cannot be loaded, for example because it was
+           deleted, leaves no trace */
+        .welcome-image:has(> [error]),
+        .welcome-note:has(> [error]) {
+          display: none;
+        }
+
+        .welcome:has(> .welcome-image > [error]) {
+          grid-template-columns: minmax(0, 70ch);
+          grid-template-areas:
+            'title'
+            'note';
+        }
+
         .welcome h2 {
           grid-area: title;
           margin: 0 0 12px 0;
@@ -260,6 +274,7 @@ export class GrampsjsViewDashboard extends GrampsjsView {
                 handle="${noteHandle}"
                 .framed="${false}"
                 .appState="${this.appState}"
+                @grampsjs:error="${e => e.stopPropagation()}"
               ></grampsjs-connected-note>
             </div>`
           : ''}

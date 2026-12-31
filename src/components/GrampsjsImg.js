@@ -110,7 +110,8 @@ class GrampsjsImg extends LitElement {
       radius: {type: Number},
       checksum: {type: String},
       fallbackIcon: {type: String},
-      _error: {type: Boolean},
+      // reflected, so a container can hide an image that failed to load
+      _error: {type: Boolean, attribute: 'error', reflect: true},
       _imgGeneration: {type: Number},
     }
   }

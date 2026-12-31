@@ -218,6 +218,7 @@ export class GrampsjsViewAdminSettings extends GrampsjsView {
     this._secondaryColor = DEFAULT_SECONDARY
     this._importDialogOpen = false
     this._importFileReady = false
+    // null while loading, false if the object could not be loaded
     this._homePageNoteGrampsId = null
     this._homePageImageGrampsId = null
     this._tags = []
@@ -399,7 +400,11 @@ export class GrampsjsViewAdminSettings extends GrampsjsView {
                   ? html`<span class="skeleton" style="width:4em;"
                       >&nbsp;</span
                     >`
-                  : html`<span>${this._homePageNoteGrampsId}</span>`}
+                  : html`<span
+                      >${this._homePageNoteGrampsId === false
+                        ? this._('The note could not be loaded.')
+                        : this._homePageNoteGrampsId}</span
+                    >`}
                 <md-outlined-button @click="${this._clearHomePageNote}"
                   >${this._('Remove')}</md-outlined-button
                 >
@@ -422,7 +427,11 @@ export class GrampsjsViewAdminSettings extends GrampsjsView {
                   ? html`<span class="skeleton" style="width:4em;"
                       >&nbsp;</span
                     >`
-                  : html`<span>${this._homePageImageGrampsId}</span>`}
+                  : html`<span
+                      >${this._homePageImageGrampsId === false
+                        ? this._('The image could not be loaded.')
+                        : this._homePageImageGrampsId}</span
+                    >`}
                 <md-outlined-button @click="${this._clearHomePageImage}"
                   >${this._('Remove')}</md-outlined-button
                 >
@@ -1059,24 +1068,29 @@ export class GrampsjsViewAdminSettings extends GrampsjsView {
   }
 
   async _fetchHomePageGrampsIds() {
-    const noteHandle = this.appState.treeConfig?.[TREE_CONFIG_HOME_PAGE_NOTE]
-    const imageHandle = this.appState.treeConfig?.[TREE_CONFIG_HOME_PAGE_IMAGE]
-    if (noteHandle) {
-      const data = await this.appState.apiGet(
-        `/api/notes/${noteHandle}?profile=self`
-      )
-      if (!('error' in data)) {
-        this._homePageNoteGrampsId = data.data?.gramps_id || ''
-      }
-    }
-    if (imageHandle) {
-      const data = await this.appState.apiGet(
-        `/api/media/${imageHandle}?profile=self`
-      )
-      if (!('error' in data)) {
-        this._homePageImageGrampsId = data.data?.gramps_id || ''
-      }
-    }
+    await Promise.all([
+      this._fetchHomePageGrampsId(
+        TREE_CONFIG_HOME_PAGE_NOTE,
+        'notes',
+        '_homePageNoteGrampsId'
+      ),
+      this._fetchHomePageGrampsId(
+        TREE_CONFIG_HOME_PAGE_IMAGE,
+        'media',
+        '_homePageImageGrampsId'
+      ),
+    ])
+  }
+
+  async _fetchHomePageGrampsId(configKey, endpoint, property) {
+    const handle = this.appState.treeConfig?.[configKey]
+    if (!handle) return
+    const data = await this.appState.apiGet(
+      `/api/${endpoint}/${handle}?profile=self`
+    )
+    // another object was selected in the meantime
+    if (this.appState.treeConfig?.[configKey] !== handle) return
+    this[property] = 'error' in data ? false : data.data?.gramps_id || ''
   }
 
   _handleExportTreeConfig() {
