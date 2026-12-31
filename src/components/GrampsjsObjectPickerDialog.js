@@ -204,7 +204,7 @@ class GrampsjsObjectPickerDialog extends GrampsjsAppStateMixin(LitElement) {
 
   render() {
     return html`
-      <md-dialog>
+      <md-dialog @closed="${this._handleClosed}">
         <div slot="content" class="content-wrapper">
           <md-filled-text-field
             id="textfield"
@@ -576,6 +576,11 @@ class GrampsjsObjectPickerDialog extends GrampsjsAppStateMixin(LitElement) {
     if (e.detail.loading) return
     this._close()
     fireEvent(this, 'select-object:selected', e.detail)
+  }
+
+  // Tells the owner that the dialog is gone, with or without a selection
+  _handleClosed() {
+    this.dispatchEvent(new CustomEvent('closed'))
   }
 
   _handleCancel() {
