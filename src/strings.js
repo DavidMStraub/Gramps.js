@@ -375,6 +375,7 @@ export const grampsStrings = [
   'Family Note',
   'Family Tree',
   'Family Tree name',
+  'Family Trees',
   'Family',
   'Fan Chart',
   'Fan chart type',

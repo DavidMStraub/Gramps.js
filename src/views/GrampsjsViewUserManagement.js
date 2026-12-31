@@ -20,6 +20,10 @@ import '../components/GrampsjsShareUrl.js'
 import '../components/GrampsjsChatPermissions.js'
 import '../components/GrampsjsRelogin.js'
 
+/*
+The users of the user's own tree. GrampsjsViewAdminUsers extends it for other
+trees, with the getters from _listedTree to _listOptions.
+*/
 export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
   GrampsjsView
 ) {
@@ -56,6 +60,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
   static get properties() {
     return {
       userData: {type: Array},
+      _loaded: {state: true},
       dbInfo: {type: Object},
       _ownName: {type: String},
       _people: {type: Object},
@@ -68,11 +73,14 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
   constructor() {
     super()
     this.userData = []
+    this._loaded = false
     this.dbInfo = {}
     this._ownName = ''
     this._people = {}
     this._peopleRequest = 0
     this._usersRequest = 0
+    // the tree the users were last fetched for
+    this._fetchedTree = null
     // known once the authentication config has loaded
     this._localAuth = false
     // false once the server says nobody can register in this tree
@@ -95,6 +103,37 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     return supportsPersonLink(this.dbInfo)
   }
 
+  // The tree whose users are listed. Without one, the API returns all users the
+  // own ones may see, which on single-tree servers are those of the tree.
+  get _listedTree() {
+    return this._isMulti ? this._ownTree : ''
+  }
+
+  // Until the metadata has loaded, it is not known whether a site admin would
+  // get the users of other trees as well
+  get _canFetchUsers() {
+    return (
+      !this.appState?.permissions?.canViewOtherTree || !!this.dbInfo?.server
+    )
+  }
+
+  // The tree people can register in
+  get _registrationTree() {
+    return this._ownTree
+  }
+
+  // What to add to the data of a new user: the API adds users to the own tree
+  // eslint-disable-next-line class-methods-use-this
+  get _newUserTree() {
+    return {}
+  }
+
+  // Further properties of <grampsjs-users>
+  // eslint-disable-next-line class-methods-use-this
+  get _listOptions() {
+    return {}
+  }
+
   get _isMulti() {
     return !!this.dbInfo?.server?.multi_tree
   }
@@ -113,22 +152,29 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     )
   }
 
-  // eslint-disable-next-line class-methods-use-this
   get _registerUrl() {
     const url = new URL(document.URL)
-    const {tree} = this.appState.auth.claims
-    return `${url.origin}/register/${tree}`
+    return `${url.origin}/register/${this._registrationTree}`
   }
 
   // The link leads to the registration of this tree, which only multi-tree
   // servers need: single-tree servers offer it on the login page.
   get _showRegisterLink() {
     return (
-      !!this.dbInfo?.server?.multi_tree && this._registrationEnabled !== false
+      !!this._registrationTree &&
+      this._isMulti &&
+      this._registrationEnabled !== false
     )
   }
 
   renderContent() {
+    return html`
+      ${this._renderRegistration()} ${this._renderAssistant()}
+      ${this._renderUsers()}
+    `
+  }
+
+  _renderRegistration() {
     return html`
       ${this._showRegisterLink
         ? html`<grampsjs-collapsible-section
@@ -151,6 +197,11 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
             </p>
           </grampsjs-collapsible-section>`
         : ''}
+    `
+  }
+
+  _renderAssistant() {
+    return html`
       ${this.dbInfo?.server?.chat
         ? html`<grampsjs-collapsible-section
             heading="${this._('Assistant')}"
@@ -161,6 +212,18 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
             ></grampsjs-chat-permissions>
           </grampsjs-collapsible-section>`
         : ''}
+    `
+  }
+
+  _renderUsers() {
+    const {
+      trees = null,
+      nocreate = false,
+      nofiles = false,
+      showempty = false,
+      newRole = 0,
+    } = this._listOptions
+    return html`
       <grampsjs-users
         .appState="${this.appState}"
         .data="${this.userData}"
@@ -172,6 +235,11 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
         ownTree="${this._ownTree}"
         .people="${this._people}"
         .providers="${this._oidcProviders}"
+        .trees="${trees}"
+        ?nocreate="${nocreate}"
+        ?nofiles="${nofiles}"
+        ?showempty="${showempty}"
+        .newRole="${newRole}"
         @user:updated="${this._handleUserChanged}"
         @user:added="${this._handleUserAdded}"
         @user:deleted="${this._handleUserDeleted}"
@@ -193,11 +261,18 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     this._fetchUserData()
     this._fetchOwnName()
     this._fetchAuthConfig()
-    this._fetchRegistrationEnabled()
   }
 
-  async _fetchRegistrationEnabled() {
-    this._registrationEnabled = await apiGetRegistrationEnabled(this._ownTree)
+  // Nobody can register in a tree without an owner, so this can change with
+  // the users
+  async _fetchRegistrationEnabled(request) {
+    if (!this._registrationTree) {
+      return
+    }
+    const enabled = await apiGetRegistrationEnabled(this._registrationTree)
+    if (request === this._usersRequest) {
+      this._registrationEnabled = enabled
+    }
   }
 
   async _fetchAuthConfig() {
@@ -303,6 +378,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
         email: data.email,
         full_name: data.full_name,
         password: data.password,
+        ...this._newUserTree,
       },
       data.person_handle
     )
@@ -337,6 +413,7 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
         role: data.role,
         email: data.email,
         full_name: data.full_name,
+        ...this._newUserTree,
       },
     ])
     if ('error' in res) {
@@ -420,6 +497,13 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
     if (changed.has('userData') || changed.has('dbInfo')) {
       this._fetchPeople()
     }
+    if (
+      changed.has('dbInfo') &&
+      this._canFetchUsers &&
+      this._fetchedTree !== this._listedTree
+    ) {
+      this._fetchUserData()
+    }
   }
 
   // The people the users of this tree are linked to
@@ -448,16 +532,27 @@ export class GrampsjsViewUserManagement extends GrampsjsStaleDataMixin(
   // the list several times: only the last reload may show it, as an earlier
   // one can answer last with the list before the later changes.
   _fetchUserData() {
+    if (!this._canFetchUsers) {
+      return
+    }
+    const tree = this._listedTree
+    this._fetchedTree = tree
     this._usersRequest += 1
     const request = this._usersRequest
+    this._fetchRegistrationEnabled(request)
     this.loading = true
-    this.appState.apiGet('/api/users/').then(data => {
+    const query = tree ? `?tree=${encodeURIComponent(tree)}` : ''
+    this.appState.apiGet(`/api/users/${query}`).then(data => {
       if (request !== this._usersRequest) {
         return
       }
       if ('data' in data) {
         this.error = false
-        this.userData = data.data
+        // older servers ignore the query and return the users of all trees
+        this.userData = tree
+          ? data.data.filter(user => user.tree === tree)
+          : data.data
+        this._loaded = true
         this.updateComplete.then(() => this._resumeMerge())
       } else if ('error' in data) {
         this.error = true

@@ -447,7 +447,12 @@ export class GrampsjsFilters extends GrampsjsAppStateMixin(LitElement) {
   _handleSectionChange(e) {
     e.stopPropagation()
     const {section} = e.target.closest('.section-content').dataset
-    this._setPills(setSectionRules(this._pills, section, e.detail.rules))
+    this.setRules(section, e.detail.rules)
+  }
+
+  // Lets a view change the rules of a section from outside of the panel
+  setRules(sectionId, rules) {
+    this._setPills(setSectionRules(this._pills, sectionId, rules))
   }
 
   _removePill(i) {

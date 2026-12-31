@@ -130,3 +130,37 @@ describe('grampsjs-table sort header', () => {
     ])
   })
 })
+
+describe('grampsjs-table paging', () => {
+  const rows = count =>
+    Array.from({length: count}, (_, i) => [String(i).padStart(2, '0'), '', ''])
+  const pagination = el => el.shadowRoot.querySelector('grampsjs-pagination')
+
+  it('shows one page of the sorted rows', async () => {
+    const el = await mount({data: rows(25), pageSize: 10, sort: 0})
+    expect(firstColumn(el)).toHaveLength(10)
+    pagination(el).dispatchEvent(
+      new CustomEvent('page:changed', {detail: {page: 3}})
+    )
+    await el.updateComplete
+    expect(firstColumn(el)).toEqual(['20', '21', '22', '23', '24'])
+    // another order starts on the first page, with the rows of all pages
+    el.descending = true
+    await el.updateComplete
+    expect(firstColumn(el)[0]).toBe('24')
+    expect(firstColumn(el)).toHaveLength(10)
+  })
+
+  it('returns to the first page when rows are filtered', async () => {
+    const el = await mount({data: rows(25), pageSize: 10})
+    el._page = 3
+    el.data = rows(12)
+    await el.updateComplete
+    expect(firstColumn(el)[0]).toBe('00')
+  })
+
+  it('needs no buttons for a single page', async () => {
+    expect(pagination(await mount({data: rows(10), pageSize: 10}))).toBeNull()
+    expect(pagination(await mount({data: rows(10)}))).toBeNull()
+  })
+})

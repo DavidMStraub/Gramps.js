@@ -9,7 +9,7 @@ import {
   apiOIDCLogin,
   apiPutPostDelete,
   Auth,
-  createFirstTree,
+  createTree,
   doLogout,
   getSettings,
   isTreeMismatch,
@@ -210,7 +210,7 @@ describe('apiGetTokens error handling', () => {
   })
 })
 
-describe('createFirstTree', () => {
+describe('createTree', () => {
   function makeAppState({postResult, putResult} = {}) {
     return {
       apiPost: vi
@@ -221,51 +221,57 @@ describe('createFirstTree', () => {
     }
   }
 
-  it('creates the tree, assigns it, and refreshes the token', async () => {
+  it('leaves the user without the tree unless asked', async () => {
     const appState = makeAppState()
 
-    const result = await createFirstTree(appState, 'My Family Tree')
+    const result = await createTree(appState, 'Smith')
 
     expect(appState.apiPost).toHaveBeenCalledWith(
       '/api/trees/',
-      {name: 'My Family Tree'},
+      {name: 'Smith'},
       {dbChanged: false}
     )
+    expect(appState.apiPut).not.toHaveBeenCalled()
+    expect(appState.refreshTokenIfNeeded).not.toHaveBeenCalled()
+    expect(result).toEqual({data: {id: 'tree-123'}})
+  })
+
+  it('makes the tree the own one and refreshes the token', async () => {
+    const appState = makeAppState()
+
+    const result = await createTree(appState, 'Smith', {own: true})
+
     expect(appState.apiPut).toHaveBeenCalledWith(
       '/api/users/-/',
       {tree: 'tree-123'},
       {dbChanged: false}
     )
     expect(appState.refreshTokenIfNeeded).toHaveBeenCalledWith(true)
-    expect(result).toEqual({})
+    expect(result).toEqual({data: {id: 'tree-123'}})
   })
 
-  it('propagates an error from creating the tree without assigning it', async () => {
-    const appState = makeAppState({postResult: {error: 'Tree is required'}})
-
-    const result = await createFirstTree(appState, 'My Family Tree')
-
-    expect(result).toEqual({error: 'Tree is required'})
-    expect(appState.apiPut).not.toHaveBeenCalled()
-    expect(appState.refreshTokenIfNeeded).not.toHaveBeenCalled()
+  it('returns an error if no tree was created', async () => {
+    const failed = makeAppState({postResult: {error: 'Not allowed'}})
+    expect(await createTree(failed, 'Smith', {own: true})).toEqual({
+      error: 'Not allowed',
+    })
+    const noId = makeAppState({postResult: {data: {}}})
+    expect((await createTree(noId, 'Smith', {own: true})).error).to.be.a(
+      'string'
+    )
+    expect(failed.apiPut).not.toHaveBeenCalled()
+    expect(noId.apiPut).not.toHaveBeenCalled()
   })
 
-  it('returns an error without assigning when the created tree has no id', async () => {
-    const appState = makeAppState({postResult: {data: {}}})
-
-    const result = await createFirstTree(appState, 'My Family Tree')
-
-    expect(result.error).to.be.a('string')
-    expect(appState.apiPut).not.toHaveBeenCalled()
-    expect(appState.refreshTokenIfNeeded).not.toHaveBeenCalled()
-  })
-
-  it('propagates an error from assigning the tree without refreshing the token', async () => {
+  it('tells a failed assignment from a failed creation', async () => {
     const appState = makeAppState({putResult: {error: 'Not authorized'}})
 
-    const result = await createFirstTree(appState, 'My Family Tree')
+    const result = await createTree(appState, 'Smith', {own: true})
 
-    expect(result).toEqual({error: 'Not authorized'})
+    expect(result).toEqual({
+      data: {id: 'tree-123'},
+      ownError: 'Not authorized',
+    })
     expect(appState.refreshTokenIfNeeded).not.toHaveBeenCalled()
   })
 })

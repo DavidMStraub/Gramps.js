@@ -1,11 +1,11 @@
 import {describe, it, expect, vi, beforeEach} from 'vitest'
 import {GrampsJs} from '../../src/GrampsJs.js'
-import {apiGetTokens, createFirstTree} from '../../src/api.js'
+import {apiGetTokens} from '../../src/api.js'
 import {passwordsMismatch} from '../../src/components/GrampsjsFirstRun.js'
 
 vi.mock('../../src/api.js', async importActual => {
   const actual = await importActual()
-  return {...actual, apiGetTokens: vi.fn(), createFirstTree: vi.fn()}
+  return {...actual, apiGetTokens: vi.fn()}
 })
 
 const fakeJwt = claims => `header.${btoa(JSON.stringify(claims))}.signature`
@@ -95,33 +95,30 @@ describe('first run submit', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
-    createFirstTree.mockResolvedValue({})
   })
 
-  it('skips tree creation when the login token has a tree', async () => {
-    apiGetTokens.mockImplementation(async () => {
-      localStorage.setItem('access_token', fakeJwt({tree: 'Queen'}))
-      return {}
-    })
-    const element = makeElement()
-
-    await element._submit()
-
-    expect(createFirstTree).not.toHaveBeenCalled()
-    expect(element._hasTree).to.equal(true)
-  })
-
-  it('creates the first tree when the login token has no tree', async () => {
+  it('creates no tree and offers to start once signed in', async () => {
     apiGetTokens.mockImplementation(async () => {
       localStorage.setItem('access_token', fakeJwt({}))
       return {}
     })
     const element = makeElement()
+    element.appState.apiPost = vi.fn()
 
     await element._submit()
 
-    expect(createFirstTree).toHaveBeenCalledOnce()
-    expect(element._hasTree).to.equal(false)
+    expect(element._signedIn).to.equal(true)
+    expect(element.appState.apiPost).not.toHaveBeenCalled()
+  })
+
+  it('does not offer to start if signing in failed', async () => {
+    apiGetTokens.mockResolvedValue({error: 'Forbidden'})
+    const element = makeElement()
+
+    await element._submit()
+
+    expect(element._signedIn).to.equal(false)
+    expect(element._errorUser).to.equal('Forbidden')
   })
 
   it('stores no server configuration', async () => {

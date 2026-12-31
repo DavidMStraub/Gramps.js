@@ -8,6 +8,7 @@ import {
   LOADING_STATE_NO_TREE,
   LOADING_STATE_READY,
   selectPreReadyView,
+  pageTitleParts,
   treeFromPath,
   parsePath,
 } from '../../src/routing.js'
@@ -119,13 +120,37 @@ describe('selectPreReadyView', () => {
   })
 
   describe('no tree', () => {
-    it('shows the create-tree view for a server administrator', () => {
-      expect(
-        selectPreReadyView(LOADING_STATE_NO_TREE, {
-          page: 'home',
-          permissions: {canViewOtherTree: true},
-        })
-      ).toEqual({view: 'create-tree', navigateTo: 'create-tree'})
+    it('leads a server administrator to the console from any other page', () => {
+      const permissions = {canViewOtherTree: true}
+      const pages = [
+        {page: 'home', pageId: ''},
+        {page: 'create-tree', pageId: ''},
+        {page: 'settings', pageId: 'users'},
+        {page: 'admin', pageId: ''},
+        {page: 'admin', pageId: 'unknown'},
+      ]
+      pages.forEach(path => {
+        expect(
+          selectPreReadyView(LOADING_STATE_NO_TREE, {...path, permissions})
+        ).toEqual({view: 'console', navigateTo: 'admin/trees'})
+      })
+    })
+
+    it('keeps a server administrator on a page of the console', () => {
+      const pages = [
+        {page: 'admin', pageId: 'trees'},
+        {page: 'admin', pageId: 'users'},
+        // their own settings need no tree
+        {page: 'settings', pageId: 'user'},
+      ]
+      pages.forEach(path => {
+        expect(
+          selectPreReadyView(LOADING_STATE_NO_TREE, {
+            ...path,
+            permissions: {canViewOtherTree: true},
+          })
+        ).toEqual({view: 'console', navigateTo: null})
+      })
     })
 
     it('shows the waiting view for a non-administrator', () => {
@@ -141,9 +166,9 @@ describe('selectPreReadyView', () => {
       expect(
         selectPreReadyView(LOADING_STATE_NO_TREE, {
           page: 'create-tree',
-          permissions: {canViewOtherTree: true},
+          permissions: {canViewOtherTree: false},
         })
-      ).toEqual({view: 'create-tree', navigateTo: null})
+      ).toEqual({view: 'no-tree-wait', navigateTo: null})
     })
 
     it('treats missing permissions as non-administrator', () => {
@@ -184,5 +209,24 @@ describe('treeFromPath', () => {
   it('ignores the ID of the page the login view replaces', () => {
     expect(treeFromPath({page: 'settings', pageId: 'users'})).toBe('')
     expect(treeFromPath({page: 'person', pageId: 'I0001'})).toBe('')
+  })
+})
+
+describe('pageTitleParts in the server administration', () => {
+  const path = {page: 'admin', pageId: 'trees', pageId2: 'id-smith'}
+
+  it('names the tree once it has loaded', () => {
+    const list = {title: 'Family Trees', href: '/admin/trees'}
+    expect(pageTitleParts(path)).toEqual([list])
+    expect(pageTitleParts(path, 'Smith')).toEqual([
+      list,
+      {title: 'Smith', literal: true},
+    ])
+  })
+
+  it('ignores the name of a tree on the list', () => {
+    expect(pageTitleParts({...path, pageId2: ''}, 'Smith')).toEqual([
+      {title: 'Family Trees'},
+    ])
   })
 })

@@ -784,27 +784,36 @@ export async function apiGetTokens(username, password) {
   }
 }
 
-// Creates the first tree for a user whose token has no `tree` claim yet,
-// assigns it via the one-time `PUT /users/-/` onboarding write, and
-// refreshes the stored access token so it picks up the new claim.
-// db:changed is suppressed for the intermediate calls: firing it before the
-// token refresh completes would send <gramps-js> back into the "no tree"
-// state via its own db:changed handler, even though this is about to succeed.
-export async function createFirstTree(appState, name) {
-  const res = await appState.apiPost('/api/trees/', {name}, {dbChanged: false})
-  if ('error' in res) return res
-  const treeId = res.data?.id
-  if (!treeId) {
-    return {error: 'Tree creation did not return an id'}
-  }
-  const res2 = await appState.apiPut(
+// Makes the user, who has no tree, a user of this one. The caller reloads the
+// app's data, as db:changed would do so before the token names the tree.
+export async function joinTree(appState, treeId) {
+  const res = await appState.apiPut(
     '/api/users/-/',
     {tree: treeId},
     {dbChanged: false}
   )
-  if ('error' in res2) return res2
+  if ('error' in res) return {error: res.error}
   await appState.refreshTokenIfNeeded(true)
   return {}
+}
+
+// Creates a family tree and returns {data: tree} or {error}. With `own`, a user
+// without a tree becomes a user of the new one. If only that fails, the tree
+// exists nevertheless, so the message is returned as `ownError` with the data.
+//
+// db:changed is suppressed, as it stands for a change in the user's own tree,
+// and between the two requests the user has none yet.
+export async function createTree(appState, name, {own = false} = {}) {
+  const res = await appState.apiPost('/api/trees/', {name}, {dbChanged: false})
+  if ('error' in res) return {error: res.error}
+  const treeId = res.data?.id
+  if (!treeId) {
+    return {error: 'Tree creation did not return an id'}
+  }
+  if (!own) return {data: res.data}
+  const res2 = await joinTree(appState, treeId)
+  if ('error' in res2) return {data: res.data, ownError: res2.error}
+  return {data: res.data}
 }
 
 export function getExporterUrl(id, options) {

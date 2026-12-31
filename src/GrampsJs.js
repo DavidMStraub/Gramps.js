@@ -6,6 +6,7 @@ import {LitElement, css, html} from 'lit'
 import {installMediaQueryWatcher} from 'pwa-helpers/media-query.js'
 import {installRouter} from 'pwa-helpers/router.js'
 import {
+  getPermissions,
   getSettings,
   getTreeConfig,
   getTreeId,
@@ -33,6 +34,7 @@ import {
 } from './util.js'
 import {DATE_FORMATS_ENDPOINT_MIN_VERSION} from './date.js'
 
+import {canUseConsole, isConsolePage} from './adminConsole.js'
 import {appStateUpdatePermissions, getInitialAppState} from './appState.js'
 import {HistoryPoller, historyNotifications} from './historyPoller.js'
 import {fetchLinkedPerson, supportsPersonLink} from './userPersonLink.js'
@@ -49,11 +51,12 @@ import {
   OBJECT_PAGES,
   PAGE_TITLES,
   pageTitleDetail,
+  pageTitleParts,
   parsePath,
 } from './routing.js'
+import './components/GrampsjsAdminPages.js'
 import './components/GrampsjsAppBar.js'
 import './components/GrampsjsDnaTabBar.js'
-import './components/GrampsjsCreateTree.js'
 import './components/GrampsjsFirstRun.js'
 import './components/GrampsjsIcon.js'
 import './components/GrampsjsFormRegister.js'
@@ -484,15 +487,6 @@ export class GrampsJs extends LitElement {
     `
   }
 
-  _renderCreateTree() {
-    return html`
-      <grampsjs-create-tree
-        .appState="${this.appState}"
-        @tree:created="${this._handleTreeCreated}"
-      ></grampsjs-create-tree>
-    `
-  }
-
   _renderNoTreeWait() {
     return html`<div class="center-xy">
       <div>
@@ -510,8 +504,25 @@ export class GrampsJs extends LitElement {
     </div>`
   }
 
+  // Any other address leads to the console's home page, whose path the menu
+  // and the title need as well
+  _renderConsole({navigateTo}) {
+    if (navigateTo) {
+      if (!this.hasUpdated) {
+        // the router has not read the address yet
+        return this._renderInitial()
+      }
+      window.history.replaceState({}, '', navigateTo)
+      this._updateAppState({path: parsePath(navigateTo)})
+    }
+    return this._renderShell()
+  }
+
   // Turn a selectPreReadyView() decision into navigation side-effects + render.
   _renderPreReadyView(decision) {
+    if (decision.view === 'console') {
+      return this._renderConsole(decision)
+    }
     if (decision.redirect) {
       window.location.href = decision.redirect
     }
@@ -533,8 +544,6 @@ export class GrampsJs extends LitElement {
         return this._renderLogin()
       case 'firstrun':
         return this._renderFirstRun()
-      case 'create-tree':
-        return this._renderCreateTree()
       case 'no-tree-wait':
         return this._renderNoTreeWait()
       default:
@@ -545,6 +554,7 @@ export class GrampsJs extends LitElement {
   renderContent() {
     const decision = selectPreReadyView(this.loadingState, {
       page: this.appState.path.page,
+      pageId: this.appState.path.pageId,
       permissions: this.appState.permissions,
       frontendConfig: this.appState.frontendConfig,
     })
@@ -575,7 +585,15 @@ export class GrampsJs extends LitElement {
         path: {page: 'settings', pageId: 'user', pageId2: '', pageId3: ''},
       })
     }
+    return this._renderShell()
+  }
+
+  // The tree's pages stay while its admin visits the server administration.
+  // Without a tree, there are none.
+  _renderShell() {
     const drawerMode = this._drawerMode
+    const showConsole = canUseConsole(this.appState)
+    const hasTree = this.loadingState !== LOADING_STATE_NO_TREE
     return html`
       <div class="shell">
         <grampsjs-nav-drawer
@@ -600,17 +618,25 @@ export class GrampsJs extends LitElement {
             <grampsjs-dna-tab-bar
               .appState="${this.appState}"
             ></grampsjs-dna-tab-bar>
-            <grampsjs-pages
-              .appState="${this.appState}"
-              .dbInfo="${this.appState.dbInfo}"
-              .homePersonDetails=${this._homePersonDetails}
-              .homePersonMissing=${this._homePersonMissing}
-              .settings="${this.appState.settings}"
-              .page="${this.appState.path.page}"
-              .pageId="${this.appState.path.pageId}"
-              .pageId2="${this.appState.path.pageId2}"
-            >
-            </grampsjs-pages>
+            ${hasTree
+              ? html`<grampsjs-pages
+                  .appState="${this.appState}"
+                  .dbInfo="${this.appState.dbInfo}"
+                  .homePersonDetails=${this._homePersonDetails}
+                  .homePersonMissing=${this._homePersonMissing}
+                  .settings="${this.appState.settings}"
+                  .page="${this.appState.path.page}"
+                  .pageId="${this.appState.path.pageId}"
+                  .pageId2="${this.appState.path.pageId2}"
+                >
+                </grampsjs-pages>`
+              : ''}
+            ${showConsole
+              ? html`<grampsjs-admin-pages
+                  .appState="${this.appState}"
+                  @tree:joined="${this._handleTreeJoined}"
+                ></grampsjs-admin-pages>`
+              : ''}
           </main>
         </div>
       </div>
@@ -662,7 +688,10 @@ export class GrampsJs extends LitElement {
     document.location.href = '/'
   }
 
-  _handleTreeCreated() {
+  // An admin without a tree now has one, which opens like after signing in
+  _handleTreeJoined() {
+    window.history.pushState({}, '', '/')
+    this._loadPage('/')
     this.loadingState = LOADING_STATE_INITIAL
     this._loadDbInfo()
   }
@@ -703,7 +732,7 @@ export class GrampsJs extends LitElement {
       return
     }
 
-    if (this.appState.auth.refreshToken) {
+    if (this.appState.auth.refreshToken && !this._isTreelessAdmin) {
       this.loadingState = LOADING_STATE_READY
       this.progress = true
     }
@@ -724,7 +753,8 @@ export class GrampsJs extends LitElement {
   }
 
   _applyColorScheme() {
-    const treeConfig = getTreeConfig()
+    // the server administration has the colours of no tree
+    const treeConfig = isConsolePage(this.appState) ? {} : getTreeConfig()
     try {
       applyScheme(
         treeConfig[TREE_CONFIG_PRIMARY_COLOR] || DEFAULT_PRIMARY,
@@ -780,7 +810,49 @@ export class GrampsJs extends LitElement {
     this._updateAppState({i18n: {strings, lang}})
   }
 
+  // Known from the stored token, so that no page of a tree is ever shown
+  // eslint-disable-next-line class-methods-use-this
+  get _isTreelessAdmin() {
+    return !getTreeId() && getPermissions().includes('ViewOtherTree')
+  }
+
+  // What an admin without a tree gets in place of the tree's metadata
+  async _loadServerInfo() {
+    this.setPermissions()
+    this.loadingState = LOADING_STATE_NO_TREE
+    const data = await this.appState.apiGet('/api/metadata/server/')
+    if (!this._isTreelessAdmin) {
+      // the request refreshed the token, and the user has a tree by now or is
+      // no longer an admin; or they signed out
+      if (this.appState.auth.refreshToken) {
+        this.loadingState = LOADING_STATE_INITIAL
+        this._loadDbInfo()
+      }
+      return
+    }
+    if ('data' in data) {
+      this._updateAppState({dbInfo: data.data})
+      this._checkApiVersion()
+      return
+    }
+    const status = data.errorDetail?.status
+    if (data.error === 'Network error') {
+      this.loadingState = LOADING_STATE_UNAUTHORIZED_NOCONNECTION
+    } else if (status === 404) {
+      // an older server; the entry lets the translations load
+      this._updateAppState({dbInfo: {gramps_webapi: {}}})
+    } else if (status >= 500) {
+      this._showError(data.error)
+    } else {
+      this._fetchOnboardingToken()
+    }
+  }
+
   _loadDbInfo(setReady = true) {
+    if (this._isTreelessAdmin) {
+      this._loadServerInfo()
+      return
+    }
     this.appState.apiGet('/api/metadata/').then(async data => {
       if ('error' in data) {
         if (data.error === 'Network error') {
@@ -1081,6 +1153,14 @@ export class GrampsJs extends LitElement {
 
   _updateTitle() {
     const {page, pageId} = this.appState.path
+    if (isConsolePage(this.appState)) {
+      const detail = pageTitleDetail(this.appState.path, this._pageTitle)
+      const {title, literal} = pageTitleParts(this.appState.path, detail).at(-1)
+      document.title = `${literal ? title : this._(title)} · ${this._(
+        'Server administration'
+      )}`
+      return
+    }
     const suffix = getTreeName(this.appState) || 'Gramps Web'
     if (OBJECT_PAGES.has(page) && pageId) {
       document.title = `${pageId} · ${suffix}`
@@ -1239,6 +1319,10 @@ export class GrampsJs extends LitElement {
       // Re-run on any path change (covers _loadPage() and internal redirects)
       if (pathChanged) {
         this._updateTitle()
+        const wasConsole = isConsolePage(changed.get('appState'))
+        if (wasConsole !== isConsolePage(this.appState)) {
+          this._applyColorScheme()
+        }
       }
       // Re-run whenever strings are replaced (frontend + backend load separately)
       if (

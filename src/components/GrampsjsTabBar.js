@@ -3,6 +3,7 @@ import {html, css, LitElement} from 'lit'
 import '@material/web/tabs/tabs'
 import '@material/web/tabs/primary-tab'
 
+import {isConsolePage} from '../adminConsole.js'
 import {fireEvent} from '../util.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
@@ -67,7 +68,8 @@ class GrampsjsTabBar extends GrampsjsAppStateMixin(LitElement) {
 
   render() {
     const currentKey = this.appState.path.pageId || this.appState.path.page
-    if (!(this.appState.path.page in tabs)) {
+    // without a tree, there is only one page of settings
+    if (!(this.appState.path.page in tabs) || isConsolePage(this.appState)) {
       return ''
     }
     if (

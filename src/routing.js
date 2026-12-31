@@ -22,6 +22,24 @@ export function parsePath(path) {
   return {page, pageId, pageId2, pageId3}
 }
 
+// The pages of the server administration at /admin/<page>, with their titles
+export const ADMIN_PAGES = {
+  trees: 'Family Trees',
+  users: 'Users',
+  info: 'System Information',
+}
+
+export const ADMIN_HOME = 'admin/trees'
+
+export function isAdminPath({page, pageId} = {}) {
+  return page === 'admin' && Object.hasOwn(ADMIN_PAGES, pageId)
+}
+
+// The user's own settings, which need no tree
+export function isAccountPath({page, pageId} = {}) {
+  return page === 'settings' && pageId === 'user'
+}
+
 // Decide which pre-ready view (if any) to show for a given loading state.
 //
 // Pure: no `this`, no window, no rendering. Returns an object describing the
@@ -36,7 +54,7 @@ export function parsePath(path) {
 //                                  logic (schema mismatch, main app, etc.)
 export function selectPreReadyView(
   loadingState,
-  {page, permissions = {}, frontendConfig = {}} = {}
+  {page, pageId, permissions = {}, frontendConfig = {}} = {}
 ) {
   switch (loadingState) {
     case LOADING_STATE_INITIAL:
@@ -65,10 +83,21 @@ export function selectPreReadyView(
         navigateTo: page !== 'firstrun' ? 'firstrun' : null,
       }
     case LOADING_STATE_NO_TREE:
+      // Server Administrators (canViewOtherTree) need no tree: they manage the
+      // server's trees in the console. Besides it, only their own settings
+      // need no tree.
+      if (permissions.canViewOtherTree) {
+        return {
+          view: 'console',
+          navigateTo:
+            isAdminPath({page, pageId}) || isAccountPath({page, pageId})
+              ? null
+              : ADMIN_HOME,
+        }
+      }
       return {
-        // Only server Administrators (canViewOtherTree) can create a tree;
-        // everyone else waits for one to be assigned.
-        view: permissions.canViewOtherTree ? 'create-tree' : 'no-tree-wait',
+        // everyone but server Administrators waits for a tree to be assigned
+        view: 'no-tree-wait',
         navigateTo: page !== 'create-tree' ? 'create-tree' : null,
       }
     default:
@@ -213,6 +242,16 @@ export function pageTitleParts({page, pageId, pageId2}, detail = '') {
       {title: 'Settings', href: '/settings/user'},
       {title: SETTINGS_TABS[pageId]},
     ]
+  }
+  if (isAdminPath({page, pageId})) {
+    if (pageId === 'trees' && pageId2) {
+      // the page of a tree, named by it once loaded
+      return [
+        {title: ADMIN_PAGES.trees, href: `/${ADMIN_HOME}`},
+        ...(detail ? [{title: detail, literal: true}] : []),
+      ]
+    }
+    return [{title: ADMIN_PAGES[pageId]}]
   }
   const title = PAGE_TITLES[page]
   return title ? [{title}] : []

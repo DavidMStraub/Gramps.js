@@ -32,6 +32,7 @@ import {getTreeName} from '../api.js'
 import {pageTitleParts, pageTitleDetail} from '../routing.js'
 import {getViews, translate} from '../plugins/registry.js'
 import {sharedStyles, appBarIconButtonStyles} from '../SharedStyles.js'
+import {isConsolePage} from '../adminConsole.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 
 class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
@@ -342,6 +343,9 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
   // The keyboard shortcut: focuses the field in the bar, which the search page
   // and edit mode do not show
   _focusSearch() {
+    if (isConsolePage(this.appState)) {
+      return
+    }
     if (this.editMode || this.appState.path.page === 'search') {
       this._handleNav('search')
     } else if (this._small) {
@@ -378,7 +382,10 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
         ? this._pluginTitleParts(path)
         : pageTitleParts(path, pageTitleDetail(path, this.pageTitle))
     const parts = this._small ? allParts.slice(-1) : allParts
-    const treeName = this.showTreeName ? getTreeName(this.appState) : ''
+    const contextName = isConsolePage(this.appState)
+      ? this._('Server administration')
+      : getTreeName(this.appState)
+    const treeName = this.showTreeName ? contextName : ''
     return html`
       ${treeName
         ? html`<span class="tree" title="${treeName}">${treeName}</span>
@@ -484,7 +491,21 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
     `
   }
 
+  // The server administration has no tree to search, add to or be notified of
   _renderActions() {
+    return html`
+      ${isConsolePage(this.appState) ? '' : this._renderTreeActions()}
+      <grampsjs-settings-menu
+        .appState="${this.appState}"
+        id="button-settings"
+      ></grampsjs-settings-menu>
+      <grampsjs-tooltip for="button-settings" .appState="${this.appState}"
+        >${this._('Settings')}</grampsjs-tooltip
+      >
+    `
+  }
+
+  _renderTreeActions() {
     const onSearchPage = this.appState.path.page === 'search'
     return html`
       ${this._small || onSearchPage ? '' : this._renderSearchField()}
@@ -501,13 +522,6 @@ class GrampsjsAppBar extends GrampsjsAppStateMixin(LitElement) {
       ></grampsjs-notification-menu>
       <grampsjs-tooltip for="button-notifications" .appState="${this.appState}"
         >${this._('Notifications')}</grampsjs-tooltip
-      >
-      <grampsjs-settings-menu
-        .appState="${this.appState}"
-        id="button-settings"
-      ></grampsjs-settings-menu>
-      <grampsjs-tooltip for="button-settings" .appState="${this.appState}"
-        >${this._('Settings')}</grampsjs-tooltip
       >
     `
   }

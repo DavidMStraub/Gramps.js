@@ -5,12 +5,7 @@ import '@material/web/textfield/outlined-text-field.js'
 
 import {mdiCheckCircle} from '@mdi/js'
 import {sharedStyles} from '../SharedStyles.js'
-import {
-  __APIHOST__,
-  apiGetTokens,
-  createFirstTree,
-  getTreeFromToken,
-} from '../api.js'
+import {__APIHOST__, apiGetTokens} from '../api.js'
 import {fireEvent} from '../util.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {renderIcon} from '../icons.js'
@@ -83,11 +78,8 @@ class GrampsjsFirstRun extends GrampsjsAppStateMixin(LitElement) {
     return {
       token: {type: String},
       stateUser: {type: Number},
-      stateTree: {type: Number},
       _errorUser: {type: String},
-      _errorTree: {type: String},
-      _tree: {type: String},
-      _hasTree: {type: Boolean},
+      _signedIn: {type: Boolean},
     }
   }
 
@@ -95,13 +87,10 @@ class GrampsjsFirstRun extends GrampsjsAppStateMixin(LitElement) {
     super()
     this.token = ''
     this.stateUser = STATE_INITIAL
-    this.stateTree = STATE_INITIAL
     this._errorUser = ''
-    this._errorTree = ''
-    this._tree = ''
-    // True once the owner's login token carries a tree claim, which is the
-    // case in single-tree installs, where no tree needs to be created.
-    this._hasTree = false
+    // True once the tokens of the new account are stored, so that the app
+    // opens signed in
+    this._signedIn = false
   }
 
   // Drives the confirmation field's own validity, so checkValidity() and the
@@ -182,22 +171,6 @@ class GrampsjsFirstRun extends GrampsjsAppStateMixin(LitElement) {
             type="text"
           ></md-outlined-text-field>
 
-          ${this._tree
-            ? ''
-            : html`
-                <h3>${this._('Name your first tree')}</h3>
-                <p>
-                  ${this._(
-                    'Choose a name for your family tree. You can change this later.'
-                  )}
-                </p>
-                <md-outlined-text-field
-                  id="tree_name"
-                  label="${this._('Tree name')}"
-                  type="text"
-                  value="${this._('My Family Tree')}"
-                ></md-outlined-text-field>
-              `}
           <h3>${this._('Submit')}</h3>
 
           <md-filled-button
@@ -214,21 +187,9 @@ class GrampsjsFirstRun extends GrampsjsAppStateMixin(LitElement) {
               this.stateUser,
               this._errorUser
             )}
-            ${this._tree || this._hasTree
-              ? ''
-              : this._showProgress(
-                  this._('Creating your first tree'),
-                  this.stateTree,
-                  this._errorTree
-                )}
           </p>
 
-          <div
-            style="visibility:${this.stateUser === STATE_DONE &&
-            (this._tree || this._hasTree || this.stateTree === STATE_DONE)
-              ? 'visible'
-              : 'hidden'};"
-          >
+          <div style="visibility:${this._signedIn ? 'visible' : 'hidden'};">
             <md-filled-button id="start-btn" @click="${this._done}">
               ${this._('Get started')}
             </md-filled-button>
@@ -269,11 +230,7 @@ class GrampsjsFirstRun extends GrampsjsAppStateMixin(LitElement) {
       this._errorUser = resp.error || ''
       return
     }
-    this._hasTree = !!getTreeFromToken(localStorage.getItem('access_token'))
-
-    if (!this._tree && !this._hasTree) {
-      await this._submitTree()
-    }
+    this._signedIn = true
   }
 
   async _submitUser(username, password, email, fullName) {
@@ -321,19 +278,6 @@ class GrampsjsFirstRun extends GrampsjsAppStateMixin(LitElement) {
     }
   }
 
-  async _submitTree() {
-    this.stateTree = STATE_PROGRESS
-    const field = this.shadowRoot.querySelector('#tree_name')
-    const name = field?.value || this._('My Family Tree')
-    const res = await createFirstTree(this.appState, name)
-    if ('error' in res) {
-      this.stateTree = STATE_ERROR
-      this._errorTree = res.error || ''
-      return
-    }
-    this.stateTree = STATE_DONE
-  }
-
   _done() {
     fireEvent(this, 'firstrun:done')
   }
@@ -360,12 +304,6 @@ class GrampsjsFirstRun extends GrampsjsAppStateMixin(LitElement) {
         email?.validity?.valid) ||
       false
     )
-  }
-
-  updated(changed) {
-    if (changed.has('token')) {
-      this._tree = getTreeFromToken(this.token) || ''
-    }
   }
 }
 

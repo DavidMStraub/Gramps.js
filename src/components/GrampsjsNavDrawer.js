@@ -11,6 +11,7 @@ import {sharedStyles, appBarIconButtonStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {fireEvent} from '../util.js'
 import {getTreeName} from '../api.js'
+import {isConsolePage} from '../adminConsole.js'
 import './GrampsjsIcon.js'
 import './GrampsjsMainMenu.js'
 
@@ -167,7 +168,9 @@ class GrampsjsNavDrawer extends GrampsjsAppStateMixin(LitElement) {
 
   render() {
     const rail = this.mode === DRAWER_RAIL
-    const treeName = getTreeName(this.appState) || 'Gramps Web'
+    const treeName = isConsolePage(this.appState)
+      ? this._('Server administration')
+      : getTreeName(this.appState) || 'Gramps Web'
     const content = html`
       <div class="header">
         <md-icon-button

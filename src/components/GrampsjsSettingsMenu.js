@@ -19,15 +19,26 @@ import {
   mdiHelpCircleOutline,
   mdiCloudOutline,
   mdiOpenInNew,
+  mdiServer,
 } from '@mdi/js'
 import {sharedStyles, appBarIconButtonStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
+import {ADMIN_HOME} from '../routing.js'
 import './GrampsjsIcon.js'
 import {clickKeyHandler} from '../util.js'
 import {getImageUrl} from '../charts/util.js'
+import {getTreeId} from '../api.js'
+import {canUseConsole} from '../adminConsole.js'
 
-const menuItems = [
-  ['User settings', '/settings/user', mdiAccountCogOutline, false],
+// The user's own settings, the only item that needs no tree
+const accountItem = [
+  'User settings',
+  '/settings/user',
+  mdiAccountCogOutline,
+  false,
+]
+
+const treeItems = [
   ['Administration', '/settings/administration', mdiWrenchOutline, true],
   ['Manage users', '/settings/users', mdiAccountMultipleOutline, true],
   ['System Information', '/settings/info', mdiInformationOutline, false],
@@ -113,25 +124,67 @@ class GrampsjsSettingsMenu extends GrampsjsAppStateMixin(LitElement) {
           anchor-corner="start-end"
           menu-corner="end-end"
         >
-          ${menuItems.map(menuItem => this._menuItem(...menuItem))}
-          ${this._renderAccountItem()}
-          <md-divider inset role="separator" tabindex="-1"></md-divider>
-          <md-menu-item
-            class="red"
-            @click="${() => this.appState.signout()}"
-            @keydown="${clickKeyHandler}"
-          >
-            <div slot="headline">${this._('Log out')}</div>
-            <grampsjs-icon
-              slot="start"
-              path="${mdiLogout}"
-              color="var(--icon-color)"
-              height="20"
-              width="20"
-            ></grampsjs-icon>
-          </md-menu-item>
+          ${this._renderGroups()}
         </md-menu>
       </div>
+    `
+  }
+
+  // The groups that have items, with a line between them
+  _renderGroups() {
+    return [
+      this._renderSettingsItems(),
+      this._renderConsoleItem(),
+      this._renderAccountItem(),
+      this._renderLogoutItem(),
+    ]
+      .filter(Boolean)
+      .map(
+        (group, index) => html`
+          ${index > 0
+            ? html`<md-divider
+                inset
+                role="separator"
+                tabindex="-1"
+              ></md-divider>`
+            : ''}
+          ${group}
+        `
+      )
+  }
+
+  _renderSettingsItems() {
+    const items = [accountItem, ...(getTreeId() ? treeItems : [])]
+    return html`${items.map(menuItem => this._menuItem(...menuItem))}`
+  }
+
+  _renderConsoleItem() {
+    return getTreeId() && canUseConsole(this.appState)
+      ? this._menuItem(
+          'Server administration',
+          `/${ADMIN_HOME}`,
+          mdiServer,
+          false
+        )
+      : ''
+  }
+
+  _renderLogoutItem() {
+    return html`
+      <md-menu-item
+        class="red"
+        @click="${() => this.appState.signout()}"
+        @keydown="${clickKeyHandler}"
+      >
+        <div slot="headline">${this._('Log out')}</div>
+        <grampsjs-icon
+          slot="start"
+          path="${mdiLogout}"
+          color="var(--icon-color)"
+          height="20"
+          width="20"
+        ></grampsjs-icon>
+      </md-menu-item>
     `
   }
 
@@ -171,7 +224,6 @@ class GrampsjsSettingsMenu extends GrampsjsAppStateMixin(LitElement) {
       return ''
     }
     return html`
-      <md-divider inset role="separator" tabindex="-1"></md-divider>
       <md-menu-item href="${accountUrl}" target="_blank">
         <div slot="headline">${accountName}</div>
         <grampsjs-icon

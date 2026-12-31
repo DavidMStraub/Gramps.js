@@ -62,6 +62,18 @@ export class GrampsjsTreeQuotas extends GrampsjsConnectedComponent {
     ]
   }
 
+  static get properties() {
+    return {
+      // the user's own tree if empty
+      treeId: {type: String},
+    }
+  }
+
+  constructor() {
+    super()
+    this.treeId = ''
+  }
+
   renderContent() {
     const {data} = this._data
     if (!data) {
@@ -159,9 +171,8 @@ export class GrampsjsTreeQuotas extends GrampsjsConnectedComponent {
     `
   }
 
-  // eslint-disable-next-line class-methods-use-this
   getUrl() {
-    return '/api/trees/-'
+    return `/api/trees/${this.treeId || '-'}`
   }
 }
 

@@ -42,6 +42,9 @@ import './GrampsjsTooltip.js'
 import './GrampsjsIcon.js'
 import './GrampsjsHelpButton.js'
 
+// The users shown at once: a server can have thousands of them
+const PAGE_SIZE = 50
+
 export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
     return [
@@ -131,6 +134,16 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
       people: {type: Object},
       // the sign-in providers of the server, see linkedProviderNames
       providers: {type: Array},
+      // the names of the trees by ID, to show the tree of each user
+      trees: {type: Object},
+      // hides the buttons that add users
+      nocreate: {type: Boolean},
+      // hides the import and export of users
+      nofiles: {type: Boolean},
+      // whether to offer adding users when there are none
+      showempty: {type: Boolean},
+      // the role a new user has at first
+      newRole: {type: Number},
       _downloadUrl: {type: String},
       _userData: {type: Array},
       // the rules of the filters, which all apply here
@@ -152,6 +165,11 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
     this.ownTree = ''
     this.people = {}
     this.providers = []
+    this.trees = null
+    this.nocreate = false
+    this.nofiles = false
+    this.showempty = false
+    this.newRole = 0
     this._mergeTarget = ''
     this._downloadUrl = ''
     this._userData = []
@@ -164,17 +182,20 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
     return filterUsers(
       this.data.filter(user => !isPending(user)),
       this._localFilters,
-      user => this._linkedPersonName(user)
+      user => `${this._linkedPersonName(user)} ${this._treeName(user)}`
     )
   }
 
   render() {
-    if (this.data.length === 0) {
+    if (this.data.length === 0 && !this.showempty) {
       return html``
     }
     return html`
-      ${this._renderHeading()} ${this._renderButtons()} ${this._renderPending()}
-      ${this._renderFilters()} ${this._renderTable(this._filteredData)}
+      ${this._renderHeading()} ${this.nocreate ? '' : this._renderButtons()}
+      ${this._renderPending()}
+      ${this.data.length > 0
+        ? html`${this._renderFilters()} ${this._renderTable(this._filteredData)}`
+        : ''}
       ${this._renderUserMenu()} ${this.dialogContent}
     `
   }
@@ -207,6 +228,7 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
         ? [linkedProviderNames(user, this.providers).join(', ')]
         : []),
       ...(this.personlink ? [this._linkedPerson(user)] : []),
+      ...(this.trees ? [user] : []),
       {user, index},
     ])
     return html`<grampsjs-table
@@ -215,7 +237,19 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
       .data="${data}"
       sortable
       .sort="${0}"
+      pageSize="${PAGE_SIZE}"
     ></grampsjs-table>`
+  }
+
+  // The name of the user's tree, or its ID until the names have loaded
+  _treeName(user) {
+    return this.trees && user.tree ? this.trees[user.tree] ?? user.tree : ''
+  }
+
+  _renderTree(user) {
+    return user.tree
+      ? html`<a href="/admin/trees/${user.tree}">${this._treeName(user)}</a>`
+      : ''
   }
 
   // Only servers with sign-in providers can have linked accounts
@@ -265,6 +299,15 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
               format: person => this._renderPerson(person),
               sortValue: person => lower(person ? personName(person) : ''),
               hideWhenEmpty: true,
+            },
+          ]
+        : []),
+      ...(this.trees
+        ? [
+            {
+              name: 'Family Tree',
+              format: user => this._renderTree(user),
+              sortValue: user => lower(this._treeName(user)),
             },
           ]
         : []),
@@ -503,23 +546,29 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
           ></grampsjs-icon>
           ${this._('Add a new user')}
         </md-outlined-button>
-        <md-outlined-button @click="${this._handleImportClick}">
-          <grampsjs-icon
-            slot="icon"
-            path="${mdiAccountMultiplePlus}"
-            color="currentColor"
-          ></grampsjs-icon>
-          ${this._('Import')}
-        </md-outlined-button>
-        <md-outlined-button @click="${this._handleExportClick}">
-          <grampsjs-icon
-            slot="icon"
-            path="${mdiDownload}"
-            color="currentColor"
-          ></grampsjs-icon>
-          ${this._('Export')}
-        </md-outlined-button>
+        ${this.nofiles ? '' : this._renderFileButtons()}
       </div>
+    `
+  }
+
+  _renderFileButtons() {
+    return html`
+      <md-outlined-button @click="${this._handleImportClick}">
+        <grampsjs-icon
+          slot="icon"
+          path="${mdiAccountMultiplePlus}"
+          color="currentColor"
+        ></grampsjs-icon>
+        ${this._('Import')}
+      </md-outlined-button>
+      <md-outlined-button @click="${this._handleExportClick}">
+        <grampsjs-icon
+          slot="icon"
+          path="${mdiDownload}"
+          color="currentColor"
+        ></grampsjs-icon>
+        ${this._('Export')}
+      </md-outlined-button>
       <a
         download="grampsweb-export-users.json"
         href="${this._downloadUrl}"
@@ -817,6 +866,7 @@ export class GrampsjsUsers extends GrampsjsAppStateMixin(LitElement) {
         <div slot="content">
           <grampsjs-form-user
             newUser
+            .data="${{role: this.newRole}}"
             .appState="${this.appState}"
             ?ismulti="${this.ismulti}"
             ?canwelcome="${this.canwelcome}"

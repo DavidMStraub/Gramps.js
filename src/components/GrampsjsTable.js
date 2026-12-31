@@ -17,6 +17,7 @@ import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
 import {sharedStyles} from '../SharedStyles.js'
 import {clickKeyHandler, fireEvent} from '../util.js'
 import {renderIconSvg} from '../icons.js'
+import './GrampsjsPagination.js'
 
 export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
   static get styles() {
@@ -324,6 +325,9 @@ export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
       sortDescriptor: {type: String},
       selectable: {type: Boolean},
       selectionKey: {type: Number},
+      // splits the rows into pages of this size, 0 for a single page
+      pageSize: {type: Number},
+      _page: {state: true},
       _containerWidth: {type: Number},
       _selectedIndices: {type: Object},
     }
@@ -346,8 +350,22 @@ export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
     this.sortDescriptor = ''
     this.selectable = false
     this.selectionKey = 0
+    this.pageSize = 0
+    this._page = 1
     this._containerWidth = -1
     this._selectedIndices = new Set()
+  }
+
+  // Other rows, e.g. after filtering, and another order start on the first page
+  willUpdate(changed) {
+    super.willUpdate(changed)
+    if (
+      changed.has('sort') ||
+      changed.has('descending') ||
+      (changed.has('data') && changed.get('data')?.length !== this.data.length)
+    ) {
+      this._page = 1
+    }
   }
 
   updated(changed) {
@@ -397,7 +415,7 @@ export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
             </tr>
           </thead>
           <tbody>
-            ${this._sortedRows().map(
+            ${this._pageRows().map(
               ({item, index}) => html`
                 <tr
                   class="${this._selectedIndices.has(index) ? 'selected' : ''}"
@@ -458,7 +476,32 @@ export class GrampsjsTable extends GrampsjsAppStateMixin(LitElement) {
           </tbody>
         </table>
       </div>
+      ${this._renderPagination()}
     `
+  }
+
+  _pageRows() {
+    const rows = this._sortedRows()
+    return this.pageSize > 0
+      ? rows.slice((this._page - 1) * this.pageSize, this._page * this.pageSize)
+      : rows
+  }
+
+  _renderPagination() {
+    if (this.pageSize <= 0 || this.data.length <= this.pageSize) {
+      return ''
+    }
+    return html`<grampsjs-pagination
+      .appState="${this.appState}"
+      page="${this._page}"
+      pages="${Math.ceil(this.data.length / this.pageSize)}"
+      total="${this.data.length}"
+      pageSize="${this.pageSize}"
+      @page:changed="${e => {
+        e.stopPropagation()
+        this._page = e.detail.page
+      }}"
+    ></grampsjs-pagination>`
   }
 
   _renderMobileSort() {

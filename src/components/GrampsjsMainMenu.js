@@ -7,6 +7,9 @@ import '@material/web/ripple/ripple.js'
 import '@material/web/focus/md-focus-ring.js'
 
 import {
+  mdiAccountMultipleOutline,
+  mdiArrowLeft,
+  mdiInformationOutline,
   mdiFamilyTree,
   mdiCreation,
   mdiCreationOutline,
@@ -34,8 +37,9 @@ import {
 } from '@mdi/js'
 import {sharedStyles} from '../SharedStyles.js'
 import {GrampsjsAppStateMixin} from '../mixins/GrampsjsAppStateMixin.js'
-import {LISTS_PAGES} from '../routing.js'
-import {TREE_CONFIG_PLUGIN_MENU} from '../api.js'
+import {ADMIN_PAGES, LISTS_PAGES} from '../routing.js'
+import {TREE_CONFIG_PLUGIN_MENU, getTreeId} from '../api.js'
+import {isConsolePage} from '../adminConsole.js'
 import {getViews, translate} from '../plugins/registry.js'
 import './GrampsjsIcon.js'
 import './GrampsjsTooltip.js'
@@ -108,6 +112,13 @@ const ICONS = {
   reports: [mdiFileExportOutline, mdiFileExport],
   export: [mdiDownloadOutline, mdiDownload],
   revisions: [mdiSourceCommit],
+}
+
+// The icons of the pages in ADMIN_PAGES
+const ADMIN_ICONS = {
+  trees: mdiFamilyTree,
+  users: mdiAccountMultipleOutline,
+  info: mdiInformationOutline,
 }
 
 class GrampsjsMainMenu extends GrampsjsAppStateMixin(LitElement) {
@@ -284,17 +295,51 @@ class GrampsjsMainMenu extends GrampsjsAppStateMixin(LitElement) {
     `
   }
 
+  // The pages of the server administration, and the way back for admins who
+  // have a tree
+  _consoleGroups() {
+    return [
+      Object.entries(ADMIN_PAGES).map(([id, title]) =>
+        this._link({
+          id: `admin-${id}`,
+          href: `/admin/${id}`,
+          selected: this.appState.path.pageId === id,
+          text: this._(title),
+          outline: ADMIN_ICONS[id],
+        })
+      ),
+      getTreeId()
+        ? [
+            this._link({
+              id: 'admin-back',
+              href: '/',
+              selected: false,
+              text: this._('Back to family tree'),
+              outline: mdiArrowLeft,
+            }),
+          ]
+        : [],
+    ]
+  }
+
+  _treeGroups() {
+    return [
+      ...GROUPS.map(group =>
+        group
+          .filter(item => this._isShown(item.id))
+          .map(item => this._item(item))
+      ),
+      this._pluginItems(),
+    ]
+  }
+
   render() {
+    const groups = isConsolePage(this.appState)
+      ? this._consoleGroups()
+      : this._treeGroups()
     return html`
       <nav aria-label="${this._('Menu')}">
-        ${[
-          ...GROUPS.map(group =>
-            group
-              .filter(item => this._isShown(item.id))
-              .map(item => this._item(item))
-          ),
-          this._pluginItems(),
-        ]
+        ${groups
           .filter(group => group.length > 0)
           .map(group => html`<div class="group">${group}</div>`)}
       </nav>
