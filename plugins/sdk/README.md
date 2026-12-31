@@ -91,6 +91,7 @@ Next to it, `manifest.json` describes the plugin:
 | `registerTranslations(translations)`       | `{<lang>: {<string>: <translation>}}`, used to translate the titles of views, charts and sections and chart settings |
 | `getTreeConfig()`, `setTreeConfig(config)` | The plugin's configuration for the tree, see [Configuration](#configuration). Since plugin API 1.1                   |
 | `getUserConfig()`, `setUserConfig(config)` | The plugin's configuration for the user, see [Configuration](#configuration). Since plugin API 1.1                   |
+| `getThumbnailUrl(options)`                 | The URL of a thumbnail, for charts, see [Thumbnails](#thumbnails). Since plugin API 1.1                              |
 
 Element names must start with `<key>-`. Names are lowercase; view, chart,
 section and card names may contain digits and hyphens. If `register()` throws, everything the
@@ -314,11 +315,57 @@ After `host.ready()`, these elements can be used by tag:
 - `md-dialog`
 - `md-circular-progress`
 - `grampsjs-icon`, with `path` (an SVG path), `color`, `height` and `width`
+- `grampsjs-img`, a thumbnail, see [Thumbnails](#thumbnails). Since plugin API
+  1.1
 
 Do not define elements of your own with these names. For colours, use the
 Material theme's custom properties, such as `--md-sys-color-primary` and
 `--md-sys-color-on-surface`; they follow the tree's colours and the user's
 light or dark theme.
+
+## Thumbnails
+
+Show images from the tree with the `grampsjs-img` element. It loads them as the
+user, in the resolution of the screen, and shows an icon for a file that has no
+thumbnail. It needs `"pluginApi": "1.1"` in the manifest.
+
+```js
+const [mediaRef] = person.media_list
+return mediaRef
+  ? html`<grampsjs-img
+      handle="${mediaRef.ref}"
+      .rect="${mediaRef.rect}"
+      size="100"
+      square
+      circle
+    ></grampsjs-img>`
+  : ''
+```
+
+| Property   | Description                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| `handle`   | The handle of the media object                                                                   |
+| `size`     | The length of the longer side in pixels. Always set it                                           |
+| `rect`     | The region to show, as in a media reference: `[x1, y1, x2, y2]` in percent. Optional             |
+| `square`   | Crops the thumbnail to a square                                                                  |
+| `circle`   | Rounds the thumbnail, a circle together with `square`                                            |
+| `mime`     | The media object's `mime`, if known, so that files without a thumbnail get their icon right away |
+| `checksum` | The media object's `checksum`, if known, so that a replaced file gets a new thumbnail            |
+
+A chart that draws in SVG or on a canvas can use a URL instead:
+
+```js
+const url = host.getThumbnailUrl({
+  handle: mediaRef.ref,
+  rect: mediaRef.rect,
+  size: 100,
+  square: true,
+})
+```
+
+It takes `handle`, `size`, `rect`, `square` and `checksum`. The URL contains the
+user's access token, which expires. Get a new one each time you draw, and never
+store it, show it, or send it to another server.
 
 ## Events
 

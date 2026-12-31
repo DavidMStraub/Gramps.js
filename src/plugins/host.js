@@ -11,7 +11,9 @@ import '@material/web/list/list-item.js'
 import '@material/web/dialog/dialog.js'
 import '@material/web/progress/circular-progress.js'
 import '../components/GrampsjsIcon.js'
+import '../components/GrampsjsImg.js'
 
+import {getThumbnailUrlCropped} from '../api.js'
 import {
   getPluginTreeConfig,
   getPluginUserConfig,
@@ -56,7 +58,14 @@ export const PLUGIN_ELEMENTS = [
   'md-dialog',
   'md-circular-progress',
   'grampsjs-icon',
+  // since 1.1
+  'grampsjs-img',
 ]
+
+// The URL of a thumbnail, of the whole file without a valid `rect`. It
+// carries the user's access token.
+const thumbnailUrl = ({handle, size, rect, square = false, checksum = null}) =>
+  getThumbnailUrlCropped(handle, rect, size, square, checksum)
 
 // `key` is the plugin's key from its manifest
 export function createHost(key) {
@@ -77,6 +86,8 @@ export function createHost(key) {
     // since 1.1: its configuration for the user, kept in the browser
     getUserConfig: () => getPluginUserConfig(key),
     setUserConfig: config => setPluginUserConfig(key, config),
+    // since 1.1: for charts; other elements use grampsjs-img
+    getThumbnailUrl: options => thumbnailUrl(options),
     ready: async () => {
       await Promise.all(
         PLUGIN_ELEMENTS.map(tag => window.customElements.whenDefined(tag))
