@@ -193,10 +193,10 @@ export class GrampsjsViewDashboard extends GrampsjsView {
             'note';
         }
 
-        /* a note or image that cannot be loaded, for example because it was
-           deleted, leaves no trace */
-        .welcome-image:has(> [error]),
-        .welcome-note:has(> [error]) {
+        /* an image that cannot be loaded, for example because it was deleted,
+           leaves no trace. A note renders nothing then, and must not be hidden,
+           as it only reloads while visible */
+        .welcome-image:has(> [error]) {
           display: none;
         }
 
